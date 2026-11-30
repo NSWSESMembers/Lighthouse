@@ -36,7 +36,10 @@ const createJobUrl = (result, at = null) => {
         geo.longitude = at.lng;
         if (!geo.pretty_address) geo.pretty_address = `${at.lat.toFixed(6)}, ${at.lng.toFixed(6)}`;
     }
-    const obj = { additional: result?.Title ?? '', geo };
+    // Pinned at the click, the address is only the nearest one: say so
+    const title = (result?.Title || result?.Address?.Label || '').trim();
+    const additional = at && title ? `Near ${title}` : title;
+    const obj = { additional, geo };
     return `${source}/Jobs/Create?lhquickCreate=${encode(obj)}`;
 }
 
