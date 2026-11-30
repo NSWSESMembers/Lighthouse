@@ -2081,13 +2081,6 @@ body.dark-mode .hq-coverage-watermark.is-visible {
   margin-top: 2px;
 }
 
-/* Results full width, tall */
-.results {
-  height: 80px;
-  overflow: auto;
-  border: 1px solid #dee2e6;
-  border-radius: 0.25rem;
-}
 .result-item {
   display: flex;
   justify-content: space-between;

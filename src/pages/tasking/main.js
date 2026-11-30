@@ -404,6 +404,12 @@ if (gsEl) {
     L.DomEvent.on(gsEl, "wheel", L.DomEvent.stopPropagation);
     // optional: stop trackpad pinch-zoom triggering map zoom
     L.DomEvent.on(gsEl, "mousewheel", L.DomEvent.stopPropagation);
+
+    // Close it on a click anywhere else, like the toggle does (the text and
+    // the found marker stay). Capture phase: the map and lists stop some clicks.
+    document.addEventListener("pointerdown", (e) => {
+        if (gsEl.classList.contains("active") && !gsEl.contains(e.target)) searchControl.close();
+    }, true);
 }
 
 

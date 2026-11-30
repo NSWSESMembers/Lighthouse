@@ -18,6 +18,13 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Create an incident from a map click
+
+*30 November 2026*
+
+- **Create Incident here.** Right-click the map and choose **Create Incident here**. LAD finds the nearest address and shows it with a **Create Incident** button, which opens Beacon's *Create New Incident* page with the incident pinned where you clicked. The red pin from **Geocode here** has the same button now. See [Creating Incidents from the Map](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#creating-incidents-from-the-map).
+- **Tidier address search.** The search box now closes when you click anywhere else, and no longer leaves an empty box under it after you pick a result. In dark mode the results are now readable. Picking a result goes straight to that address, without searching again for its name. See [Address Search](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#address-search).
+
 ## Clearer when Beacon refuses LAD's login
 
 *26 November 2026*
