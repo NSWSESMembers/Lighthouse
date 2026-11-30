@@ -68,7 +68,7 @@
     "chroma-js": "^3.3.0",
     "crossfilter2": "^1.5.4",
     "d3": "^7.9.2",
-    "d3-cloud": "^1.2.9",
+    "d3-cloud": "^2.0.0",
     "dc": "^4.2.7",
     "esri-leaflet": "^3.0.19",
     "esri-leaflet-vector": "^4.3.2",
