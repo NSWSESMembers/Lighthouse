@@ -170,19 +170,19 @@ const essentialIcon = chrome.runtime.getURL('icons/essential.png');
             <ul class="sub-sub-menu">
             <li class="clearfix">
             <span id="toggleRmsIncidentsBtn" class="label tag tag-lh-filter tag-disabled">
-            <img style="max-width: 16px;vertical-align: top;margin-right: 4px;" src="https://www.livetraffic.com/assets/icons/map/general-hazards/moderate-now.svg" />
+            <img style="max-width: 16px;vertical-align: top;margin-right: 4px;" src="https://www.livetraffic.com/map-icons/general-hazards/moderate-now.svg" />
             <span class="tag-text">RMS Incidents</span>
             </span>
             <span id="toggleRmsFloodingBtn" class="label tag tag-lh-filter tag-disabled">
-            <img style="max-width: 16px;vertical-align: top;margin-right: 4px;" src="https://www.livetraffic.com/assets/icons/map/other-hazards/flood.svg" />
+            <img style="max-width: 16px;vertical-align: top;margin-right: 4px;" src="https://www.livetraffic.com/map-icons/other-hazards/flood.svg" />
             <span class="tag-text">RMS Flood Reports</span>
             </span>
             <span id="toggleRmsLocalBtn" class="label tag tag-lh-filter tag-disabled">
-            <img style="max-width: 16px;vertical-align: top;margin-right: 4px;" src="https://www.livetraffic.com/assets/icons/map/general-hazards/low-now.svg" />
+            <img style="max-width: 16px;vertical-align: top;margin-right: 4px;" src="https://www.livetraffic.com/map-icons/general-hazards/low-now.svg" />
             <span class="tag-text">Local Council Incidents</span>
             </span>
             <span id="toggleRmsCamerasBtn" class="label tag tag-lh-filter tag-disabled">
-            <img style="max-width: 16px; background: #fff;vertical-align: top;margin-right: 4px;" src="https://www.livetraffic.com/assets/icons/map/others/camera-N.svg" />
+            <img style="max-width: 16px; background: #fff;vertical-align: top;margin-right: 4px;" src="https://www.livetraffic.com/map-icons/others/camera-N.svg" />
             <span class="tag-text">RMS Cameras</span>
             </span>
             </li>

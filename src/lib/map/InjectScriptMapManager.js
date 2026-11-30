@@ -327,7 +327,7 @@ function showTransportCameras(mapLayer, data) {
 
       if (feature.geometry.type.toLowerCase() === 'point') {
         //default incase that fucks up.
-        var icon = `https://www.livetraffic.com/assets/icons/map/others/camera-${feature.properties.direction}.svg`;
+        var icon = `https://www.livetraffic.com/map-icons/others/camera-${feature.properties.direction}.svg`;
 
         let lat = feature.geometry.coordinates[1];
         let lon = feature.geometry.coordinates[0];
@@ -368,7 +368,7 @@ function showTransportFlooding(mapLayer, data) {
       let feature = data.features[i];
 
       if (feature.geometry.type.toLowerCase() === 'point') {
-        let icon = 'https://www.livetraffic.com/assets/icons/map/other-hazards/flood.svg';
+        let icon = 'https://www.livetraffic.com/map-icons/other-hazards/flood.svg';
         addTransportPoint(mapLayer, feature, icon);
         count++;
       }
@@ -438,38 +438,38 @@ function showTransportIncidents(mapLayer, data) {
  * @param categoryIcon the categoryIcon property from the feature.
  */
 function getTransportIncidentIcon(categoryIcon) {
-  let icon = 'https://www.livetraffic.com/assets/icons/map/general-hazards/moderate-now.svg';
+  let icon = 'https://www.livetraffic.com/map-icons/general-hazards/moderate-now.svg';
   switch (categoryIcon) {
     case 'Hazard':
-      icon = 'https://www.livetraffic.com/assets/icons/map/general-hazards/moderate-now.svg';
+      icon = 'https://www.livetraffic.com/map-icons/general-hazards/moderate-now.svg';
       break;
     case 'Crash':
-      icon = 'https://www.livetraffic.com/assets/icons/map/crashes/moderate-now.svg';
+      icon = 'https://www.livetraffic.com/map-icons/crashes/moderate-now.svg';
       break;
     case 'Breakdown':
-      icon = 'https://www.livetraffic.com/assets/icons/map/breakdowns/moderate-now.svg';
+      icon = 'https://www.livetraffic.com/map-icons/breakdowns/moderate-now.svg';
       break;
     case 'TrafficSignals':
-      //icon = 'https://www.livetraffic.com/assets/icons/map/other-hazards/tralights.svg';
-      icon = 'https://www.livetraffic.com/assets/icons/map/traffic-lights/moderate-now.svg';
+      //icon = 'https://www.livetraffic.com/map-icons/other-hazards/tralights.svg';
+      icon = 'https://www.livetraffic.com/map-icons/traffic-lights/moderate-now.svg';
       break;
     case 'ChangedConditions':
-      icon = 'https://www.livetraffic.com/assets/icons/map/changed-traffic/low-now.svg';
+      icon = 'https://www.livetraffic.com/map-icons/changed-traffic/low-now.svg';
       break;
     case 'Flood':
-      icon = 'https://www.livetraffic.com/assets/icons/map/other-hazards/flood.svg';
+      icon = 'https://www.livetraffic.com/map-icons/other-hazards/flood.svg';
       break;
     case 'Roadworks':
-      icon = 'https://www.livetraffic.com/assets/icons/map/roadworks/moderate-now.svg';
+      icon = 'https://www.livetraffic.com/map-icons/roadworks/moderate-now.svg';
       break;
     case 'PublicEvent':
-      icon = 'https://www.livetraffic.com/assets/icons/map/events/major-now.svg';
+      icon = 'https://www.livetraffic.com/map-icons/events/major-now.svg';
       break;
     case 'AdverseWeather':
-      icon = 'https://www.livetraffic.com/assets/icons/map/other-hazards/adverse-weather.svg';
+      icon = 'https://www.livetraffic.com/map-icons/other-hazards/adverse-weather.svg';
       break;    
     case 'Fire':
-      icon = 'https://www.livetraffic.com/assets/icons/map/other-hazards/fire.svg';
+      icon = 'https://www.livetraffic.com/map-icons/other-hazards/fire.svg';
       break;   
   }
 

@@ -27,7 +27,7 @@ export function registerTransportCamerasLayer(vm, map, getToken, apiHost, params
       geojson.features.forEach((f) => {
         if (!f.geometry || f.geometry.type !== "Point") return;
 
-        const iconUrl = `https://www.livetraffic.com/assets/icons/map/others/camera-${f.properties.direction}.svg`;
+        const iconUrl = `https://www.livetraffic.com/map-icons/others/camera-${f.properties.direction}.svg`;
         const cameraUrl = escapeHtml(httpUrl(f.properties.href));
         const details = `
           ${escapeHtml(f.properties.view)}
