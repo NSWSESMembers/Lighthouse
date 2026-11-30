@@ -1,5 +1,6 @@
 import BeaconClient from "../../../shared/BeaconClient";
 import { unitColorMap } from "../utils/unitColorMap";
+import { clusterColorMap } from "../utils/clusterColorMap";
 import L from "leaflet";
 
 
@@ -128,7 +129,7 @@ export function registerSESZonesGridLayer(vm) {
 
 export function registerSESUnitsZonesHybridGridLayer(vm, map) {
   vm.mapVM.registerPollingLayer("sesUnitsZonesHybrid", {
-    label: "Unit/Zone Boundaries Hybrid",
+    label: "Unit/Cluster/Zone Boundaries Hybrid",
     menuGroup: "NSW SES Geoservices",
     refreshMs: 0, // No auto-refresh, only redraw on filter change
     visibleByDefault: localStorage.getItem(`ov.sesUnitsZonesHybrid`) || false,
@@ -138,7 +139,10 @@ export function registerSESUnitsZonesHybridGridLayer(vm, map) {
     drawFn: (layerGroup, data) => {
 
       if (!data) return;
-      const LABEL_ZOOM_THRESHOLD = 9;  // tweak to taste
+      // Zoomed out shows zones, then clusters, then units
+      const CLUSTER_ZOOM = 7;
+      const UNIT_ZOOM = 9;
+      const levelAt = (zoom) => (zoom >= UNIT_ZOOM ? 'unit' : zoom >= CLUSTER_ZOOM ? 'cluster' : 'zone');
 
       const vectorGrid = L.vectorGrid.protobuf(
         `https://map.lighthouse-extension.com/sesunits/tiles/{z}/{x}/{y}.pbf`, // Replace with actual path
@@ -146,16 +150,16 @@ export function registerSESUnitsZonesHybridGridLayer(vm, map) {
           pane: 'pane-lowest',
           vectorTileLayerStyles: {
             'SESUnit_JSON': (props, zoom) => {
-              const zoneColor = zoneFillColor(props.ZONECODE);     // shared per zone
-              const unitColor = colorByUnitCode(props.UNITCODE);   // unique per unit
-
-              const useUnitColors = zoom >= LABEL_ZOOM_THRESHOLD;
-              const fill = useUnitColors ? unitColor : zoneColor;
+              const level = levelAt(zoom);
+              const fill = level === 'unit' ? colorByUnitCode(props.UNITCODE)
+                : level === 'cluster' ? colorByClusterCode(props.CLUSTERCODE)
+                : zoneFillColor(props.ZONECODE);
 
               return {
-                weight: useUnitColors ? 1 : 1.2,
+                // At cluster level the unit lines are faint; the cluster outlines carry the boundary
+                weight: level === 'unit' ? 1 : level === 'cluster' ? 0.6 : 1.2,
                 color: '#333',
-                opacity: 1,
+                opacity: level === 'cluster' ? 0.35 : 1,
                 fill: true,
                 fillColor: fill,
                 fillOpacity: 0.3
@@ -167,6 +171,26 @@ export function registerSESUnitsZonesHybridGridLayer(vm, map) {
 
 
       layerGroup.addLayer(vectorGrid);
+
+      const clusterOutlineLayer = L.geoJSON(null, {
+        pane: 'pane-middle',
+        interactive: false,
+        style: { color: '#333', weight: 2, opacity: 1, fill: false },
+      });
+
+      const clusterLabelLayer = L.geoJSON(null, {
+        pointToLayer: (feature, latlng) => {
+          return L.marker(latlng, {
+            interactive: false,
+            pane: 'pane-middle-plus',
+            icon: L.divIcon({
+              className: 'cluster-label',
+              html: escapeHtml(feature.properties.CLUSTERNAME),
+              iconSize: [0, 0]
+            })
+          });
+        }
+      });
 
       const zoneLabelLayer = L.geoJSON(null, {
         pointToLayer: (feature, latlng) => {
@@ -205,7 +229,7 @@ export function registerSESUnitsZonesHybridGridLayer(vm, map) {
         .then(r => r.json())
         .then(data => {
           unitLabelLayer.addData(data);
-          updateLabelVisibility(LABEL_ZOOM_THRESHOLD);
+          updateLabelVisibility();
         });
 
       // Load zone labels
@@ -213,27 +237,45 @@ export function registerSESUnitsZonesHybridGridLayer(vm, map) {
         .then(r => r.json())
         .then(data => {
           zoneLabelLayer.addData(data);
-          updateLabelVisibility(LABEL_ZOOM_THRESHOLD);
+          updateLabelVisibility();
         });
 
-      function updateLabelVisibility(thres) {
-        const z = map.getZoom();
+      // Load cluster outlines and labels
+      fetch('https://map.lighthouse-extension.com/sesclusters/clusters.geojson')
+        .then(r => r.json())
+        .then(data => {
+          clusterOutlineLayer.addData(data);
+          updateLabelVisibility();
+        });
 
-        if (z >= thres - 1) {
-          // Zoomed IN → show UNIT labels, hide ZONE labels
-          if (!layerGroup.hasLayer(unitLabelLayer)) layerGroup.addLayer(unitLabelLayer);
-          if (layerGroup.hasLayer(zoneLabelLayer)) layerGroup.removeLayer(zoneLabelLayer);
-        } else {
-          // Zoomed OUT → show ZONE labels, hide UNIT labels
-          if (!layerGroup.hasLayer(zoneLabelLayer)) layerGroup.addLayer(zoneLabelLayer);
-          if (layerGroup.hasLayer(unitLabelLayer)) layerGroup.removeLayer(unitLabelLayer);
+      fetch('https://map.lighthouse-extension.com/sesclusters/labels.geojson')
+        .then(r => r.json())
+        .then(data => {
+          clusterLabelLayer.addData(data);
+          updateLabelVisibility();
+        });
+
+      const layersByLevel = {
+        zone: [zoneLabelLayer],
+        cluster: [clusterOutlineLayer, clusterLabelLayer],
+        unit: [unitLabelLayer],
+      };
+
+      // Show only the current level's outlines and labels
+      function updateLabelVisibility() {
+        const level = levelAt(map.getZoom());
+        for (const [name, layers] of Object.entries(layersByLevel)) {
+          for (const layer of layers) {
+            if (name === level && !layerGroup.hasLayer(layer)) layerGroup.addLayer(layer);
+            if (name !== level && layerGroup.hasLayer(layer)) layerGroup.removeLayer(layer);
+          }
         }
       }
 
       // drawFn runs again each time the layer is switched on: drop the
       // previous draw's handler, which still holds that draw's label layers.
       if (layerGroup._labelZoomHandler) map.off('zoomend', layerGroup._labelZoomHandler);
-      layerGroup._labelZoomHandler = () => updateLabelVisibility(LABEL_ZOOM_THRESHOLD);
+      layerGroup._labelZoomHandler = () => updateLabelVisibility();
       map.on('zoomend', layerGroup._labelZoomHandler);
 
     },
@@ -257,6 +299,11 @@ function zoneFillColor(code) {
 function colorByUnitCode(code) {
   if (!code) return '#999';
   return unitColorMap[code] || '#999';
+}
+
+function colorByClusterCode(code) {
+  if (!code) return '#999';
+  return clusterColorMap[code] || '#999';
 }
 
 

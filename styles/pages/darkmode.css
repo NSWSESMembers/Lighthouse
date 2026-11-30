@@ -587,6 +587,7 @@ body.dark-mode .leaflet-container {
    so keep their light-mode dark text against the white halo rather than
    letting the blanket `body.dark-mode div` colour turn them pale. */
 body.dark-mode .zone-label,
+body.dark-mode .cluster-label,
 body.dark-mode .unit-label {
   color: #212529;
 }
