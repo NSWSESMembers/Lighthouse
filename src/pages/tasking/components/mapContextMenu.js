@@ -347,8 +347,8 @@ function extractUnitLevel(secondaryAddressComponents) {
         ? secondaryAddressComponents
         : [];
 
-    let Flat = null;
-    let Level = null;
+    let flat = null;
+    let level = null;
 
     for (const c of comps) {
         const d = upperOrNull(c?.Designator);
@@ -356,11 +356,11 @@ function extractUnitLevel(secondaryAddressComponents) {
         if (!d || !n) continue;
 
         // Heuristics (tweak as needed for your data)
-        if (!Flat && /(UNIT|APT|APARTMENT|SUITE|FLAT)/.test(d)) Flat = n;
-        if (!Level && /(LEVEL|LVL|FLOOR)/.test(d)) Level = n;
+        if (!flat && /(UNIT|APT|APARTMENT|SUITE|FLAT)/.test(d)) flat = n;
+        if (!level && /(LEVEL|LVL|FLOOR)/.test(d)) level = n;
     }
 
-    return { Flat, Level };
+    return { flat, level };
 }
 
 function buildPrettyAddress(addr) {
