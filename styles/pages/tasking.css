@@ -6863,3 +6863,78 @@ html {
   display: block;
   color: #6c757d;
 }
+
+/* Aircraft layer (mapLayers/aircraft.js): an outlined aircraft with no
+   background shape, unlike the round asset pins, in a colour no asset
+   capability uses. */
+.leaflet-marker-icon.lh-aircraft-marker {
+  background: none;
+  border: none;
+}
+.lh-aircraft {
+  --ac-color: #c6ff00;
+  --ac-edge: #000;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+.lh-aircraft-stale {
+  --ac-color: #b0b0b0;
+}
+.lh-aircraft-distress {
+  --ac-color: #e53935;
+  --ac-edge: #fff;
+}
+.lh-aircraft-glyph {
+  fill: var(--ac-color);
+  stroke: var(--ac-edge);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.lh-aircraft-rotor,
+.lh-aircraft-rotor-edge {
+  fill: none;
+  stroke-linecap: round;
+}
+.lh-aircraft-rotor {
+  stroke: var(--ac-color);
+  stroke-width: 1.6;
+}
+.lh-aircraft-rotor-edge {
+  stroke: var(--ac-edge);
+  stroke-width: 3.6;
+}
+/* the speed leader: a coloured line with a dark edge */
+.lh-aircraft-leader,
+.lh-aircraft-leader-edge {
+  fill: none;
+  stroke-linecap: round;
+}
+.lh-aircraft-leader {
+  stroke: var(--ac-color);
+  stroke-width: 1.4;
+}
+.lh-aircraft-leader-edge {
+  stroke: var(--ac-edge);
+  stroke-width: 3;
+}
+.lh-aircraft-rego {
+  font: 700 10.5px system-ui, -apple-system, 'Segoe UI', sans-serif;
+  fill: #111;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.lh-aircraft-popup {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.lh-aircraft-popup-distress {
+  color: #c62828;
+  font-weight: 600;
+}
+.lh-aircraft-popup-stale {
+  color: #6c757d;
+}

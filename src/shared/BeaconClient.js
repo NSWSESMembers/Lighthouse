@@ -29,16 +29,17 @@ import * as icems from './BeaconClient/icems.js';
 import * as people from './BeaconClient/people.js';
 import * as users from './BeaconClient/users.js';
 import * as events from './BeaconClient/events.js';
+import * as aircraft from './BeaconClient/aircraft.js';
 import { request, requestPaginated, toFormUrlEncoded, BeaconApiError } from './BeaconClient/core/request.js';
 
 export {
   job, asset, nitc, operationslog, resources, team, unit, entities, tasking, notifications, geoservices,
-  tags, sectors, frao, contacts, messages, suppliers, images, icems, people, users, events,
+  tags, sectors, frao, contacts, messages, suppliers, images, icems, people, users, events, aircraft,
   request, requestPaginated, toFormUrlEncoded, BeaconApiError,
 };
 
 export default {
   job, asset, nitc, operationslog, resources, team, unit, entities, tasking, notifications, geoservices,
-  tags, sectors, frao, contacts, messages, suppliers, images, icems, people, users, events,
+  tags, sectors, frao, contacts, messages, suppliers, images, icems, people, users, events, aircraft,
   request, requestPaginated, toFormUrlEncoded, BeaconApiError,
 };
