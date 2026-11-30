@@ -21,15 +21,55 @@ function getQueryParam(name) {
 
 const source = getQueryParam("source");
 
-const createJobUrl = (result) => {
+// `at` pins the incident there (the clicked point) instead of at the result,
+// which then only names the address. `result` can be null when nothing's nearby.
+const createJobUrl = (result, at = null) => {
 
 
 
     function encode(obj) {
         return encodeURIComponent(JSON.stringify(obj));
     }
-    const obj = { additional: result.Title, geo: toLadReverseGeocodeShape(result) };
+    const geo = toLadReverseGeocodeShape(result || {});
+    if (at) {
+        geo.latitude = at.lat;
+        geo.longitude = at.lng;
+        if (!geo.pretty_address) geo.pretty_address = `${at.lat.toFixed(6)}, ${at.lng.toFixed(6)}`;
+    }
+    // Pinned at the click, the address is only the nearest one (or there's
+    // none and the coordinates stand in): say so
+    const title = (result?.Title || result?.Address?.Label || '').trim();
+    let additional = title;
+    if (at) additional = title ? `Near ${title}` : 'Pin drop, no nearby address';
+    const obj = { additional, geo };
     return `${source}/Jobs/Create?lhquickCreate=${encode(obj)}`;
+}
+
+const createIncidentHtml = (url) => `
+      <div class="d-grid">
+      <a
+          class="btn btn-sm btn-outline-primary"
+          href="${url}"
+          target="_blank"
+          rel="noopener"
+        >
+          Create Incident
+        </a>
+      </div>`;
+
+// The popup's Create Incident link opens in Beacon rather than a new tab.
+function openCreateIncidentInBeacon(marker) {
+    marker.on('popupopen', () => {
+        const popup = marker.getPopup();
+        if (!popup) return;
+        const btn = popup.getElement()?.querySelector('.btn-outline-primary');
+        if (btn) {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                openURLInBeacon(btn.href);
+            });
+        }
+    });
 }
 
 
@@ -48,6 +88,7 @@ export function installMapContextMenu({
     const btnSearch = document.getElementById("ctxSearchHere");
     const btnGeocode = document.getElementById("ctxGeocodeHere");
     const btnAddMarker = document.getElementById("ctxAddCollabMarker");
+    const btnCreateIncident = document.getElementById("ctxCreateIncidentHere");
 
     if (!map || !ctxMenu || !btnSearch || !btnGeocode) {
         console.warn("MapContextMenu: missing dependencies or DOM");
@@ -131,7 +172,12 @@ export function installMapContextMenu({
     });
 
     // ---- REVERSE GEOCODE ----
-    btnGeocode.addEventListener("click", async () => {
+    btnGeocode.addEventListener("click", () => geocodeHere());
+    // Same geocode, then the clicked point's popup opens on its own: it shows
+    // the address the incident gets and the Create Incident button.
+    btnCreateIncident?.addEventListener("click", () => geocodeHere({ openClicked: true }));
+
+    async function geocodeHere({ openClicked = false } = {}) {
         hideMenu();
         if (!lastLatLng) return;
 
@@ -161,27 +207,38 @@ export function installMapContextMenu({
             json = await res.json();
         } catch (e) {
             geocodeClickedPointLayer.removeLayer(spinnerMarker);
-            L.marker(lastLatLng, {
+            const failed = L.marker(lastLatLng, {
                 icon: geocodeRedMarkerIcon,
                 pane: 'pane-top-plus',
             })
                 .bindPopup('Reverse geocode failed', { pane: 'pane-popup-top' })
                 .addTo(geocodeClickedPointLayer);
+            if (openClicked) failed.openPopup();
             return;
         }
 
+        const items = Array.isArray(json?.results) ? json.results : [];
+        const top = items.slice(0, Math.max(0, geocodeMaxResults | 0));
+
         //swap spinner for normal clicked marker
         geocodeClickedPointLayer.removeLayer(spinnerMarker);
-        L.marker(lastLatLng, {
+        // Its incident is pinned here, named by the nearest address
+        const nearest = items.find((r) => (r?.Address?.Label ?? '').trim()) ?? null;
+        const nearestLabel = (nearest?.Address?.Label ?? '').trim();
+        const clicked = L.marker(lastLatLng, {
             icon: geocodeRedMarkerIcon,
             pane: 'pane-top-plus',
         })
-            .bindPopup(`Clicked location<br>${lastLatLng.lat.toFixed(6)}, ${lastLatLng.lng.toFixed(6)}`, { pane: 'pane-popup-top' })
+            .bindPopup(`
+  <div style="min-width:220px">
+    <div style="font-weight:700; margin-bottom:4px">Clicked location</div>
+    <div style="margin-bottom:6px">${lastLatLng.lat.toFixed(6)}, ${lastLatLng.lng.toFixed(6)}</div>
+    ${nearestLabel ? `<div class="mb-2">Near ${escapeHtml(nearestLabel)}</div>` : ''}
+    ${createIncidentHtml(createJobUrl(nearest, lastLatLng))}
+  </div>
+`.trim(), { pane: 'pane-popup-top' })
             .addTo(geocodeClickedPointLayer);
-
-
-        const items = Array.isArray(json?.results) ? json.results : [];
-        const top = items.slice(0, Math.max(0, geocodeMaxResults | 0));
+        openCreateIncidentInBeacon(clicked);
 
         const bounds = [[lastLatLng.lat, lastLatLng.lng]];
 
@@ -230,18 +287,7 @@ export function installMapContextMenu({
       </tbody>
     </table>
 
-    ${createJobUrl ? `
-      <div class="d-grid">
-      <a
-          class="btn btn-sm btn-outline-primary"
-          href="${createJobUrl(r)}"
-          target="_blank"
-          rel="noopener"
-        >
-          Create Incident
-        </a>
-      </div>
-    ` : ''}
+    ${createIncidentHtml(createJobUrl(r))}
   </div>
 `.trim();
 
@@ -257,17 +303,7 @@ export function installMapContextMenu({
             // full details on click
             m.bindPopup(popupHtml, { pane: 'pane-popup-top' });
 
-            m.on('popupopen', () => {
-                const popup = m.getPopup();
-                if (!popup) return;
-                const btn = popup.getElement()?.querySelector('.btn-outline-primary');
-                if (btn) {
-                    btn.addEventListener('click', (e) => {
-                        e.preventDefault();
-                        openURLInBeacon(btn.href);
-                    });
-                }
-            });
+            openCreateIncidentInBeacon(m);
 
             m.addTo(geocodeResultsLayer);
             bounds.push([lat, lon]);
@@ -283,13 +319,26 @@ export function installMapContextMenu({
                 .replace(/'/g, '&#039;');
         }
 
+        // Opened once the map has moved: a popup opening mid-move pans
+        // against it. The timer covers a view that doesn't change.
+        if (openClicked) {
+            let opened = false;
+            const open = () => {
+                if (opened) return;
+                opened = true;
+                clicked.openPopup();
+            };
+            map.once('moveend', open);
+            setTimeout(open, 600);
+        }
+
         // zoom to results if we have any
         if (bounds.length === 1) {
             map.setView(bounds[0], Math.max(map.getZoom(), 16));
         } else if (bounds.length > 1) {
             map.fitBounds(bounds, { padding: [30, 30] });
         }
-    });
+    }
 }
 
 function extractUnitLevel(secondaryAddressComponents) {
@@ -298,8 +347,8 @@ function extractUnitLevel(secondaryAddressComponents) {
         ? secondaryAddressComponents
         : [];
 
-    let Flat = null;
-    let Level = null;
+    let flat = null;
+    let level = null;
 
     for (const c of comps) {
         const d = upperOrNull(c?.Designator);
@@ -307,11 +356,11 @@ function extractUnitLevel(secondaryAddressComponents) {
         if (!d || !n) continue;
 
         // Heuristics (tweak as needed for your data)
-        if (!Flat && /(UNIT|APT|APARTMENT|SUITE|FLAT)/.test(d)) Flat = n;
-        if (!Level && /(LEVEL|LVL|FLOOR)/.test(d)) Level = n;
+        if (!flat && /(UNIT|APT|APARTMENT|SUITE|FLAT)/.test(d)) flat = n;
+        if (!level && /(LEVEL|LVL|FLOOR)/.test(d)) level = n;
     }
 
-    return { Flat, Level };
+    return { flat, level };
 }
 
 function buildPrettyAddress(addr) {

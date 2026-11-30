@@ -24,6 +24,13 @@ The home page shows the first three `##` entries, so keep the title short.
 
 - **New Aircraft layer.** Under **Markers** in the Layers menu, **Aircraft** shows the firefighting and emergency planes and helicopters Beacon tracks, updated every minute. Each shows its registration, and while it's moving, it turns the way it's heading, with a line out the front that gets longer the faster it goes. Aircraft without a position in the last 30 minutes are greyed out, and one sending a distress signal shows in red. Click an aircraft for its type, registration, altitude, speed, when its position was last reported and its last event, such as take-off or landing. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 
+## Create an incident from a map click
+
+*30 November 2026*
+
+- **Create Incident here.** Right-click the map and choose **Create Incident here**. LAD finds the nearest address and shows it with a **Create Incident** button, which opens Beacon's *Create New Incident* page with the incident pinned where you clicked and **Near** the address in the additional address information. The red pin from **Geocode here** has the same button now. See [Creating Incidents from the Map](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#creating-incidents-from-the-map).
+- **Tidier address search.** The search box now closes when you click anywhere else, and clicking the map clears the address you found, like the **Geocode here** pins. It no longer leaves an empty box under it after you pick a result. In dark mode the results are now readable. Picking a result goes straight to that address, without searching again for its name. See [Address Search](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#address-search).
+
 ## Clearer when Beacon refuses LAD's login
 
 *26 November 2026*
