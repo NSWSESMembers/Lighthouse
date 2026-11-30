@@ -308,7 +308,7 @@ Type an address and results appear automatically. Select a result or press <kbd>
 
 You can create an incident from a map location using reverse geocoding.
 
-The quickest way is to right-click the location and choose **Create Incident here**. LAD looks up the nearest address and opens the red pin's details straight away, showing the address the incident will get. Click **Create Incident** to open Beacon's *Create New Incident* page in your [remote tab](getting-started.md#remote-beacon-tab), with the incident pinned where you clicked and the nearest address filled in. The additional address information says **Near** that address, so it isn't mistaken for the exact location. If there's no address nearby, the coordinates are used as the address.
+The quickest way is to right-click the location and choose **Create Incident here**. LAD looks up the nearest address and opens the red pin's details straight away, showing the address the incident will get. Click **Create Incident** to open Beacon's *Create New Incident* page in your [remote tab](getting-started.md#remote-beacon-tab), with the incident pinned where you clicked and the nearest address filled in. The additional address information says **Near** that address, so it isn't mistaken for the exact location. If there's no address nearby, the coordinates are used as the address and the additional address information says it was a pin drop.
 
 ![Create Incident here in the map context menu](images/map-context-create-incident.png)
 
