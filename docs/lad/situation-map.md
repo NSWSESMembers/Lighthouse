@@ -300,13 +300,19 @@ Open Address Search by right-clicking the map and choosing **Address Search**, o
 
 ![Address Search in the map context menu](images/map-context-address-search.png)
 
-Type an address and results appear automatically. Select a result or press <kbd>Enter</kbd> to go to that address.
+Type an address and results appear automatically. Select a result or press <kbd>Enter</kbd> to go to that address. Click anywhere outside the search box to close it. The address you found stays on the map until you click the map, which clears it.
 
 ![Address search results](images/address-search.png)
 
 ## Creating Incidents from the Map
 
 You can create an incident from a map location using reverse geocoding.
+
+The quickest way is to right-click the location and choose **Create Incident here**. LAD looks up the nearest address and opens the red pin's details straight away, showing the address the incident will get. Click **Create Incident** to open Beacon's *Create New Incident* page in your [remote tab](getting-started.md#remote-beacon-tab), with the incident pinned where you clicked and the nearest address filled in. The additional address information says **Near** that address, so it isn't mistaken for the exact location. If there's no address nearby, the coordinates are used as the address and the additional address information says it was a pin drop.
+
+![Create Incident here in the map context menu](images/map-context-create-incident.png)
+
+To see all the nearby addresses first:
 
 1. Right-click the location and choose **Geocode here**.
 
@@ -320,7 +326,7 @@ You can create an incident from a map location using reverse geocoding.
 
    ![Geocode result details](images/geocode-result.png)
 
-4. Click **Create Incident** to open Beacon's *Create New Incident* page in your [remote tab](getting-started.md#remote-beacon-tab) with the address pre-filled, then create the incident as normal.
+4. Click **Create Incident** to open Beacon's *Create New Incident* page in your [remote tab](getting-started.md#remote-beacon-tab) with the address pre-filled, then create the incident as normal. The red pin also has a **Create Incident** button, which pins the incident exactly where you clicked instead of at the address.
 
 ## Collaborative Map Layers
 

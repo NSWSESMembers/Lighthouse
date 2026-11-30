@@ -763,6 +763,20 @@ body.dark-mode .leaflet-bar a.leaflet-disabled {
   color: #666 !important;
 }
 
+/* Address search: leaflet-geosearch takes its colours from these */
+body.dark-mode .leaflet-control-geosearch {
+  --geosearch-background: #2d2d2d;
+  --geosearch-text: #e0e0e0;
+  --geosearch-strong: #fff;
+  --geosearch-muted: #a0a0a0;
+  --geosearch-border: #444;
+  --geosearch-divider: #444;
+  --geosearch-hover: #373737;
+  --geosearch-button-hover: #373737;
+  --geosearch-icon: #e0e0e0;
+  color-scheme: dark;
+}
+
 /* Ensure rounded controls get the right background */
 body.dark-mode .leaflet-control-zoom,
 body.dark-mode .leaflet-control-attribution,
