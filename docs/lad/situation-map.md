@@ -300,7 +300,7 @@ Open Address Search by right-clicking the map and choosing **Address Search**, o
 
 ![Address Search in the map context menu](images/map-context-address-search.png)
 
-Type an address and results appear automatically. Select a result or press <kbd>Enter</kbd> to go to that address. Click anywhere outside the search box to close it; the address you found stays on the map.
+Type an address and results appear automatically. Select a result or press <kbd>Enter</kbd> to go to that address. Click anywhere outside the search box to close it. The address you found stays on the map until you click the map, which clears it.
 
 ![Address search results](images/address-search.png)
 

@@ -412,6 +412,9 @@ if (gsEl) {
     }, true);
 }
 
+// A click on the map clears the found address, like the Geocode here pins.
+map.on("click", () => searchControl.clearResults(null, true));
+
 
 
 map.createPane('pane-lowest'); map.getPane('pane-lowest').style.zIndex = 300;
