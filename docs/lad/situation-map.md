@@ -85,6 +85,7 @@ Some overlays drop their own markers on the map. Click one to open a popup with 
 | Overlay | Marker | Click it to see |
 | --- | --- | --- |
 | **Transport NSW Incidents** | Live Traffic icon for the type of incident (crash, hazard, breakdown, traffic lights out, changed conditions, flooding, fire, bad weather, snow and ice) | What happened, where, traffic advice (with the speed limit when it's reduced), when it started and ends, who is attending and who reported it. Council reports are titled *Council Report* and show the council's name and contact details. Details the report doesn't include are left out |
+| **Aircraft** | A small lime plane or helicopter outlined in black, with its registration beside it. While it's moving, it's turned the way it's heading, with a line out the front that gets longer the faster it goes. Grey when its position is more than 30 minutes old, red for a distress signal | The aircraft's name, type, registration, altitude (metres) and speed (km/h) as reported by its tracker, when its position was last reported, and its last event (such as take-off, landing or engine off) and when |
 | **Transport NSW Cameras** | Camera icon | What the camera faces and its latest image (click the image to enlarge it) |
 | **HazardWatch Active Warnings** | Warning icon in the middle of each warning area | The full published warning. Clicking anywhere in the area also works |
 | **SES Units** | SES logo at each unit headquarters | The unit's status (Monitoring, Not Monitoring or Unavailable), its active teams and incidents, SRB accreditations and contacts |
@@ -109,6 +110,7 @@ Most layers are described by their name. Those that need more explanation:
 **Markers**
 
 - **Incidents**: shows or hides every incident marker, along with their [status indicators](#incident-status-on-markers). Focusing an incident from an [alert](interface.md#alerts), the Incident Register or [Spotlight](spotlight.md) turns the layer back on.
+- **Aircraft**: tracked firefighting and emergency planes and helicopters from Beacon, in and around NSW, updated every minute. While an aircraft is moving, it turns the way it's heading, with a line out the front that gets longer the faster it goes. Its registration is shown beside it. Parked aircraft stay on the map at their last position, greyed out once their last position is more than 30 minutes old. An aircraft sending a distress signal is red and drawn above the others. Hover over one for its name.
 
 **Terrain**
 

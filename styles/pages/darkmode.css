@@ -1567,3 +1567,5 @@ body.dark-mode .layout-preset-preview .preview-block {
 
 /* Restore Defaults modal */
 body.dark-mode .config-reset-detail { color: #9aa3ae; }
+body.dark-mode .lh-aircraft-popup-distress { color: #ff8a80; }
+body.dark-mode .lh-aircraft-popup-stale { color: #adb5bd; }

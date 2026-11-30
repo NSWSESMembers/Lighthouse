@@ -652,6 +652,44 @@ export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length } 
     })),
   };
 
+  // Aircraft: a FeatureCollection (Beacon's Aircraft). fixAt/lastEventAt
+  // are epoch seconds; one helicopter is flying, the rest are parked, one
+  // with a fix old enough to show greyed out and its rego only in its label.
+  const nowSec = Math.floor(now.getTime() / 1000);
+  const aircraft = {
+    type: 'FeatureCollection',
+    features: [
+      ['Demo Bomber 901', 'Aircraft', 'VH-QZA', 'Air Tractor', 'AT-802', [-33.6010, 150.7790], 135, 4, 'EVT_LANDING', 40],
+      ['Demo Spotter 902', 'Aircraft', 'VH-QZB', 'Cessna', '182', [-33.7300, 150.9600], 270, 2, 'EVT_TAKEOFF', 25],
+      ['Demo Heli 903', 'Helicopter', 'VH-QZC', 'Bell', '412', [-33.8350, 151.0500], 60, 1, 'EVT_TAKEOFF', 15],
+      ['Demo Heli 904 VH QZD', 'Helicopter', undefined, 'Airbus', 'AS350', [-33.9170, 150.9900], 0, 300, 'EVT_SHUTDOWN', 300],
+    ].map(([label, assetType, registration, make, model, [lat, lng], track, fixMin, lastEvent, eventMin], i) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [lng, lat] },
+      properties: {
+        id: `ac-00000000000000${String(i).padStart(2, '0')}`,
+        type: 'aircraft',
+        assetType,
+        label,
+        registration,
+        make,
+        model,
+        altitude: fixMin > 30 ? 9 : [24, 610, 450, 9][i],
+        speed: [0, 210, 160, 0][i],
+        track,
+        inNsw: true,
+        fixAt: nowSec - fixMin * 60,
+        receivedAt: nowSec - fixMin * 60 + 10,
+        events: 'EVT_STANDARD',
+        transport: 'cellular',
+        distress: false,
+        lastEvent,
+        lastEventAt: nowSec - eventMin * 60,
+        updatedAt: nowSec - fixMin * 60 + 60,
+      },
+    })),
+  };
+
   const stampTag = (x) => ({ ...x, CreatedOn: '2015-01-01T00:00:00', CreatedBy: 1 });
   const tagGroups = {
     5: [TAGS.BranchDown, TAGS.TreeOnHouse].map(stampTag),
@@ -688,7 +726,7 @@ export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length } 
   const leanJobs = jobs.map(taskingJob);
 
   return {
-    hq: HQ, jobs, leanJobs, teams, taskings, radio, telematics, tagGroups, jobHistory, opsLog, photos, icemsIncidents: ICEMS_INCIDENTS, timezone: TZ,
+    hq: HQ, jobs, leanJobs, teams, taskings, radio, telematics, aircraft, tagGroups, jobHistory, opsLog, photos, icemsIncidents: ICEMS_INCIDENTS, timezone: TZ,
     powerOutages: powerOutages(now),
     councilSystems: councilSystems(now),
     createTasking, createOpsLogEntry,

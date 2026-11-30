@@ -91,6 +91,7 @@ import "./bindings/bsDropdownOpen.js";  // registers ko.bindingHandlers.bsDropdo
 import "./bindings/compactBelow.js";  // registers ko.bindingHandlers.compactBelow
 
 import { registerTransportCamerasLayer } from "./mapLayers/transport.js";
+import { registerAircraftLayer } from "./mapLayers/aircraft.js";
 import { registerUnitBoundaryLayer } from "./mapLayers/geoservices.js";
 import { registerSESZonesGridLayer } from "./mapLayers/geoservices.js";
 import { registerSESUnitsZonesHybridGridLayer } from "./mapLayers/geoservices.js";
@@ -3194,6 +3195,7 @@ function VM() {
     }
 
     // --- Polling layers ---
+    registerAircraftLayer(self, map, getToken, apiHost, params);
     registerTransportCamerasLayer(self, map, getToken, apiHost, params);
     registerHazardWatchWarningsLayer(self, apiHost);
 

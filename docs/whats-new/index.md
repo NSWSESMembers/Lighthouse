@@ -18,6 +18,12 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Aircraft on the LAD map
+
+*30 November 2026*
+
+- **New Aircraft layer.** Under **Markers** in the Layers menu, **Aircraft** shows the firefighting and emergency planes and helicopters Beacon tracks, updated every minute. Each shows its registration, and while it's moving, it turns the way it's heading, with a line out the front that gets longer the faster it goes. Aircraft without a position in the last 30 minutes are greyed out, and one sending a distress signal shows in red. Click an aircraft for its type, registration, altitude, speed, when its position was last reported and its last event, such as take-off or landing. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
+
 ## Create an incident from a map click
 
 *30 November 2026*

@@ -62,7 +62,7 @@ async function fulfillWithCors(route) {
 
 export function createMockRouter(scenario, { log = () => {}, photoImages = null, manifest = null } = {}) {
   const hostPermitted = hostPermissionMatcher(manifest);
-  const { hq, jobs, leanJobs, teams, taskings, radio, telematics, tagGroups, jobHistory, opsLog, photos, icemsIncidents } = scenario;
+  const { hq, jobs, leanJobs, teams, taskings, radio, telematics, aircraft, tagGroups, jobHistory, opsLog, photos, icemsIncidents } = scenario;
   const byId = (rows, id) => rows.find((r) => r.Id === Number(id));
 
   function beacon(route, url) {
@@ -147,6 +147,7 @@ export function createMockRouter(scenario, { log = () => {}, photoImages = null,
 
     if (p === '/Api/v1/ResourceLocations/Radio') return json(route, radio);
     if (p === '/Api/v1/ResourceLocations/Telematics') return json(route, telematics);
+    if (p === '/Api/v1/Aircraft') return json(route, aircraft);
 
     log(`[mock] unhandled Beacon GET ${p}${url.search.slice(0, 120)}`);
     return json(route, paged(url, []));
