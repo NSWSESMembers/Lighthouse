@@ -251,6 +251,10 @@
     "clusterCode": "CTC",
     "clusterName": "Castlereagh"
   },
+  "Cooranbong": {
+    "clusterCode": "LSC",
+    "clusterName": "Lower Hunter Southern"
+  },
   "Cootamundra": {
     "clusterCode": "SWC",
     "clusterName": "Southwest Slopes"
@@ -263,9 +267,13 @@
     "clusterCode": "WRC",
     "clusterName": "Wilson Richmond"
   },
-  "Corindi": {
+  "Corindi-Woolgoolga": {
     "clusterCode": "COC",
     "clusterName": "Coffs Coast"
+  },
+  "Corowa": {
+    "clusterCode": "HMC",
+    "clusterName": "Hume"
   },
   "Coutts Crossing": {
     "clusterCode": "CVC",
@@ -543,7 +551,7 @@
     "clusterCode": "STC",
     "clusterName": "South West"
   },
-  "Liverpool Plains": {
+  "Liverpool Plains Shire": {
     "clusterCode": "UNC",
     "clusterName": "Upper Namoi"
   },
@@ -607,6 +615,10 @@
     "clusterCode": "NZC",
     "clusterName": "Northern Zone Capability"
   },
+  "Moama": {
+    "clusterCode": "CMC",
+    "clusterName": "Central Murray"
+  },
   "Molong": {
     "clusterCode": "CBC",
     "clusterName": "Canobolas"
@@ -622,6 +634,10 @@
   "Mosman": {
     "clusterCode": "NSC",
     "clusterName": "Northern Sydney"
+  },
+  "Moss Vale": {
+    "clusterCode": "SHC",
+    "clusterName": "Highlands"
   },
   "Mount Druitt": {
     "clusterCode": "WTC",
@@ -686,10 +702,6 @@
   "Narromine": {
     "clusterCode": "MTC",
     "clusterName": "Mitchell"
-  },
-  "Namoi Support Unit": {
-    "clusterCode": "WCC",
-    "clusterName": "Western Capability"
   },
   "Nimmitabel": {
     "clusterCode": "SMC",
@@ -1007,7 +1019,7 @@
     "clusterCode": "SHC",
     "clusterName": "Highlands"
   },
-  "Wollongong City": {
+  "Wollongong": {
     "clusterCode": "NIC",
     "clusterName": "Northern Illawarra"
   },
