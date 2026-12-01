@@ -9,7 +9,7 @@ import {
   transportHazardShapes,
 } from './transportHazard.js';
 
-const ICONS = 'https://www.livetraffic.com/assets/icons/map/';
+const ICONS = 'https://www.livetraffic.com/map-icons/';
 const feature = (properties) => ({ properties });
 
 describe('transportHazardIcon', () => {

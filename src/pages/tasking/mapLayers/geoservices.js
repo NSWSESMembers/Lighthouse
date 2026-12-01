@@ -1,5 +1,6 @@
 import BeaconClient from "../../../shared/BeaconClient";
 import { unitColorMap } from "../utils/unitColorMap";
+import { clusterColorMap } from "../utils/clusterColorMap";
 import L from "leaflet";
 
 
@@ -122,6 +123,54 @@ export function registerSESZonesGridLayer(vm) {
         .then(data => zoneLabelLayer.addData(data));
 
       layerGroup.addLayer(zoneLabelLayer);
+    },
+  });
+}
+
+export function registerSESClustersLayer(vm) {
+  vm.mapVM.registerPollingLayer("sesClusters", {
+    label: "NSW SES Cluster Boundaries",
+    menuGroup: "NSW SES Geoservices",
+    refreshMs: 0, // they don't change
+    visibleByDefault: localStorage.getItem(`ov.sesClusters`) || false,
+    fetchFn: async () => {
+      const get = async (path) => {
+        const response = await fetch(`https://map.lighthouse-extension.com/sesclusters/${path}`);
+        if (!response.ok) throw new Error("Failed to fetch SES clusters");
+        return await response.json();
+      };
+      const [clusters, labels] = await Promise.all([get('clusters.geojson'), get('labels.geojson')]);
+      return { clusters, labels };
+    },
+    drawFn: (layerGroup, data) => {
+      if (!data) return;
+
+      layerGroup.addLayer(L.geoJSON(data.clusters, {
+        pane: 'pane-lowest',
+        interactive: false,
+        style: (feature) => ({
+          weight: 1.5,
+          color: '#333',
+          opacity: 1,
+          fill: true,
+          fillColor: colorByClusterCode(feature.properties.CLUSTERCODE),
+          fillOpacity: 0.3
+        })
+      }));
+
+      layerGroup.addLayer(L.geoJSON(data.labels, {
+        pointToLayer: (feature, latlng) => {
+          return L.marker(latlng, {
+            interactive: false,
+            pane: 'pane-middle',
+            icon: L.divIcon({
+              className: 'cluster-label',
+              html: escapeHtml(feature.properties.CLUSTERNAME),
+              iconSize: [0, 0]
+            })
+          });
+        }
+      }));
     },
   });
 }
@@ -257,6 +306,11 @@ function zoneFillColor(code) {
 function colorByUnitCode(code) {
   if (!code) return '#999';
   return unitColorMap[code] || '#999';
+}
+
+function colorByClusterCode(code) {
+  if (!code) return '#999';
+  return clusterColorMap[code] || '#999';
 }
 
 

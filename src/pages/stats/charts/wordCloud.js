@@ -2,7 +2,7 @@
   Situation On Scene word cloud, laid out with d3-cloud into an SVG.
 */
 
-import cloud from 'd3-cloud';
+import CloudLayout from 'd3-cloud';
 import { select, scaleSqrt, extent } from 'd3';
 
 const WIDTH = 1200;
@@ -40,36 +40,46 @@ export function renderWordCloud(el, words) {
   const [min, max] = extent(words, (w) => w.weight);
   const size = scaleSqrt().domain([min, Math.max(max, min + 1)]).range([12, 60]);
 
-  const layout = cloud()
-    .size([WIDTH, HEIGHT])
-    // The count goes in `count`: d3-cloud writes the font weight into `weight`.
-    .words(words.map((w, i) => ({ text: w.text, count: w.weight, size: size(w.weight), i })))
-    .padding(3)
-    .random(seededRandom())
-    .rotate((d) => (d.i % 4 === 3 ? 90 : 0))
-    .font('system-ui, sans-serif')
-    .fontSize((d) => d.size)
-    .on('end', (placed) => {
-      root.selectAll('*').remove();
-      const svg = root.append('svg')
-        .attr('viewBox', `0 0 ${WIDTH} ${HEIGHT}`)
-        .attr('class', 'word-cloud')
-        .attr('role', 'img')
-        .attr('aria-label', 'Most common words in Situation On Scene');
-      svg.append('g')
-        .attr('transform', `translate(${WIDTH / 2},${HEIGHT / 2})`)
-        .selectAll('text')
-        .data(placed)
-        .join('text')
-        .attr('text-anchor', 'middle')
-        .attr('transform', (d) => `translate(${d.x},${d.y}) rotate(${d.rotate})`)
-        .style('font-size', (d) => `${d.size}px`)
-        .style('font-family', 'system-ui, sans-serif')
-        .style('fill', (d) => COLORS[d.i % COLORS.length])
-        .text((d) => d.text)
-        .append('title')
-        .text((d) => `${d.text}: ${d.count} ${d.count === 1 ? 'mention' : 'mentions'}`);
+  // Laid out on the next tick (like d3-cloud 1's timer), so a newer
+  // render can cancel this one before it draws.
+  const timer = setTimeout(() => {
+    const layout = new CloudLayout()
+      .size([WIDTH, HEIGHT])
+      .overflow(false)
+      .random(seededRandom());
+    // Most frequent first, so the biggest words get placed first.
+    const placed = [];
+    words.forEach((w, i) => {
+      const sprite = layout.getSprite(w.text, {
+        datum: { count: w.weight, i },
+        font: 'system-ui, sans-serif',
+        size: Math.round(size(w.weight)),
+        rotate: i % 4 === 3 ? 90 : 0,
+        padding: 3,
+      });
+      const word = sprite && layout.place(sprite);
+      if (word) placed.push(word);
     });
-  layout.start();
-  return () => layout.stop();
+
+    root.selectAll('*').remove();
+    const svg = root.append('svg')
+      .attr('viewBox', `0 0 ${WIDTH} ${HEIGHT}`)
+      .attr('class', 'word-cloud')
+      .attr('role', 'img')
+      .attr('aria-label', 'Most common words in Situation On Scene');
+    svg.append('g')
+      .attr('transform', `translate(${WIDTH / 2},${HEIGHT / 2})`)
+      .selectAll('text')
+      .data(placed)
+      .join('text')
+      .attr('text-anchor', 'middle')
+      .attr('transform', (d) => `translate(${d.x},${d.y}) rotate(${d.rotate})`)
+      .style('font-size', (d) => `${d.size}px`)
+      .style('font-family', 'system-ui, sans-serif')
+      .style('fill', (d) => COLORS[d.datum.i % COLORS.length])
+      .text((d) => d.text)
+      .append('title')
+      .text((d) => `${d.text}: ${d.datum.count} ${d.datum.count === 1 ? 'mention' : 'mentions'}`);
+  });
+  return () => clearTimeout(timer);
 }

@@ -1,4 +1,4 @@
-const ICONS = 'https://www.livetraffic.com/assets/icons/map/';
+const ICONS = 'https://www.livetraffic.com/map-icons/';
 
 // Older feed items without CategoryIcon only carry the display text.
 const MAIN_CATEGORY_TO_ICON_CATEGORY = {
