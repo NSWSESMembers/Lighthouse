@@ -127,9 +127,57 @@ export function registerSESZonesGridLayer(vm) {
   });
 }
 
+export function registerSESClustersLayer(vm) {
+  vm.mapVM.registerPollingLayer("sesClusters", {
+    label: "NSW SES Cluster Boundaries",
+    menuGroup: "NSW SES Geoservices",
+    refreshMs: 0, // they don't change
+    visibleByDefault: localStorage.getItem(`ov.sesClusters`) || false,
+    fetchFn: async () => {
+      const get = async (path) => {
+        const response = await fetch(`https://map.lighthouse-extension.com/sesclusters/${path}`);
+        if (!response.ok) throw new Error("Failed to fetch SES clusters");
+        return await response.json();
+      };
+      const [clusters, labels] = await Promise.all([get('clusters.geojson'), get('labels.geojson')]);
+      return { clusters, labels };
+    },
+    drawFn: (layerGroup, data) => {
+      if (!data) return;
+
+      layerGroup.addLayer(L.geoJSON(data.clusters, {
+        pane: 'pane-lowest',
+        interactive: false,
+        style: (feature) => ({
+          weight: 1.5,
+          color: '#333',
+          opacity: 1,
+          fill: true,
+          fillColor: colorByClusterCode(feature.properties.CLUSTERCODE),
+          fillOpacity: 0.3
+        })
+      }));
+
+      layerGroup.addLayer(L.geoJSON(data.labels, {
+        pointToLayer: (feature, latlng) => {
+          return L.marker(latlng, {
+            interactive: false,
+            pane: 'pane-middle',
+            icon: L.divIcon({
+              className: 'cluster-label',
+              html: escapeHtml(feature.properties.CLUSTERNAME),
+              iconSize: [0, 0]
+            })
+          });
+        }
+      }));
+    },
+  });
+}
+
 export function registerSESUnitsZonesHybridGridLayer(vm, map) {
   vm.mapVM.registerPollingLayer("sesUnitsZonesHybrid", {
-    label: "Unit/Cluster/Zone Boundaries Hybrid",
+    label: "Unit/Zone Boundaries Hybrid",
     menuGroup: "NSW SES Geoservices",
     refreshMs: 0, // No auto-refresh, only redraw on filter change
     visibleByDefault: localStorage.getItem(`ov.sesUnitsZonesHybrid`) || false,
@@ -139,10 +187,7 @@ export function registerSESUnitsZonesHybridGridLayer(vm, map) {
     drawFn: (layerGroup, data) => {
 
       if (!data) return;
-      // Zoomed out shows zones, then clusters, then units
-      const CLUSTER_ZOOM = 7;
-      const UNIT_ZOOM = 9;
-      const levelAt = (zoom) => (zoom >= UNIT_ZOOM ? 'unit' : zoom >= CLUSTER_ZOOM ? 'cluster' : 'zone');
+      const LABEL_ZOOM_THRESHOLD = 9;  // tweak to taste
 
       const vectorGrid = L.vectorGrid.protobuf(
         `https://map.lighthouse-extension.com/sesunits/tiles/{z}/{x}/{y}.pbf`, // Replace with actual path
@@ -150,16 +195,16 @@ export function registerSESUnitsZonesHybridGridLayer(vm, map) {
           pane: 'pane-lowest',
           vectorTileLayerStyles: {
             'SESUnit_JSON': (props, zoom) => {
-              const level = levelAt(zoom);
-              const fill = level === 'unit' ? colorByUnitCode(props.UNITCODE)
-                : level === 'cluster' ? colorByClusterCode(props.CLUSTERCODE)
-                : zoneFillColor(props.ZONECODE);
+              const zoneColor = zoneFillColor(props.ZONECODE);     // shared per zone
+              const unitColor = colorByUnitCode(props.UNITCODE);   // unique per unit
+
+              const useUnitColors = zoom >= LABEL_ZOOM_THRESHOLD;
+              const fill = useUnitColors ? unitColor : zoneColor;
 
               return {
-                // At cluster level the unit lines are faint; the cluster outlines carry the boundary
-                weight: level === 'unit' ? 1 : level === 'cluster' ? 0.6 : 1.2,
+                weight: useUnitColors ? 1 : 1.2,
                 color: '#333',
-                opacity: level === 'cluster' ? 0.35 : 1,
+                opacity: 1,
                 fill: true,
                 fillColor: fill,
                 fillOpacity: 0.3
@@ -171,26 +216,6 @@ export function registerSESUnitsZonesHybridGridLayer(vm, map) {
 
 
       layerGroup.addLayer(vectorGrid);
-
-      const clusterOutlineLayer = L.geoJSON(null, {
-        pane: 'pane-middle',
-        interactive: false,
-        style: { color: '#333', weight: 2, opacity: 1, fill: false },
-      });
-
-      const clusterLabelLayer = L.geoJSON(null, {
-        pointToLayer: (feature, latlng) => {
-          return L.marker(latlng, {
-            interactive: false,
-            pane: 'pane-middle-plus',
-            icon: L.divIcon({
-              className: 'cluster-label',
-              html: escapeHtml(feature.properties.CLUSTERNAME),
-              iconSize: [0, 0]
-            })
-          });
-        }
-      });
 
       const zoneLabelLayer = L.geoJSON(null, {
         pointToLayer: (feature, latlng) => {
@@ -229,7 +254,7 @@ export function registerSESUnitsZonesHybridGridLayer(vm, map) {
         .then(r => r.json())
         .then(data => {
           unitLabelLayer.addData(data);
-          updateLabelVisibility();
+          updateLabelVisibility(LABEL_ZOOM_THRESHOLD);
         });
 
       // Load zone labels
@@ -237,45 +262,27 @@ export function registerSESUnitsZonesHybridGridLayer(vm, map) {
         .then(r => r.json())
         .then(data => {
           zoneLabelLayer.addData(data);
-          updateLabelVisibility();
+          updateLabelVisibility(LABEL_ZOOM_THRESHOLD);
         });
 
-      // Load cluster outlines and labels
-      fetch('https://map.lighthouse-extension.com/sesclusters/clusters.geojson')
-        .then(r => r.json())
-        .then(data => {
-          clusterOutlineLayer.addData(data);
-          updateLabelVisibility();
-        });
+      function updateLabelVisibility(thres) {
+        const z = map.getZoom();
 
-      fetch('https://map.lighthouse-extension.com/sesclusters/labels.geojson')
-        .then(r => r.json())
-        .then(data => {
-          clusterLabelLayer.addData(data);
-          updateLabelVisibility();
-        });
-
-      const layersByLevel = {
-        zone: [zoneLabelLayer],
-        cluster: [clusterOutlineLayer, clusterLabelLayer],
-        unit: [unitLabelLayer],
-      };
-
-      // Show only the current level's outlines and labels
-      function updateLabelVisibility() {
-        const level = levelAt(map.getZoom());
-        for (const [name, layers] of Object.entries(layersByLevel)) {
-          for (const layer of layers) {
-            if (name === level && !layerGroup.hasLayer(layer)) layerGroup.addLayer(layer);
-            if (name !== level && layerGroup.hasLayer(layer)) layerGroup.removeLayer(layer);
-          }
+        if (z >= thres - 1) {
+          // Zoomed IN → show UNIT labels, hide ZONE labels
+          if (!layerGroup.hasLayer(unitLabelLayer)) layerGroup.addLayer(unitLabelLayer);
+          if (layerGroup.hasLayer(zoneLabelLayer)) layerGroup.removeLayer(zoneLabelLayer);
+        } else {
+          // Zoomed OUT → show ZONE labels, hide UNIT labels
+          if (!layerGroup.hasLayer(zoneLabelLayer)) layerGroup.addLayer(zoneLabelLayer);
+          if (layerGroup.hasLayer(unitLabelLayer)) layerGroup.removeLayer(unitLabelLayer);
         }
       }
 
       // drawFn runs again each time the layer is switched on: drop the
       // previous draw's handler, which still holds that draw's label layers.
       if (layerGroup._labelZoomHandler) map.off('zoomend', layerGroup._labelZoomHandler);
-      layerGroup._labelZoomHandler = () => updateLabelVisibility();
+      layerGroup._labelZoomHandler = () => updateLabelVisibility(LABEL_ZOOM_THRESHOLD);
       map.on('zoomend', layerGroup._labelZoomHandler);
 
     },
