@@ -148,7 +148,8 @@ The layers refresh every 5 to 15 minutes while they're on. If a council's system
 
 - **Filtered Unit Boundaries**: a pink outline around your filtered headquarters.
 - **NSW SES Zone Boundaries**: SES zone boundaries.
-- **Unit/Cluster/Zone Boundaries Hybrid**: SES boundaries that get more detailed as you zoom in: zones when zoomed out across the state, then clusters, then units.
+- **NSW SES Cluster Boundaries**: SES cluster boundaries, with each cluster's name.
+- **Unit/Zone Boundaries Hybrid**: SES zone and unit boundaries.
 - **SES Units**: the location of every SES unit headquarters.
 - **Active FRAOs**: active FRAO declarations, from the Beacon FRAO register.
 
@@ -174,7 +175,7 @@ A preset is a named set of overlays you can turn on or off with one click. Light
 
 - **Weather**: BOM Severe Thunderstorm Cells and BOM Rain Radar Still.
 - **Roads**: Transport NSW Cameras and Transport NSW Incidents.
-- **Boundaries**: Unit/Cluster/Zone Boundaries Hybrid.
+- **Boundaries**: Unit/Zone Boundaries Hybrid.
 
 Open the **Layers** menu and click **Presets**, under **On the map**. Click a preset to turn all of its layers on. If they're all on already, clicking it turns them all off. Layers that aren't in the preset are left as they are. A preset with only some of its layers on is shown with a dashed outline and how many are on (e.g. *1/2*). The number beside **Presets** shows how many presets are fully on. Searching the Layers menu finds presets by name, too.
 

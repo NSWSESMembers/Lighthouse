@@ -18,11 +18,11 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
-## Clusters on the boundaries layer
+## SES cluster boundaries layer
 
 *1 December 2026*
 
-- **Clusters between zones and units.** The **Unit/Cluster/Zone Boundaries Hybrid** layer (previously Unit/Zone Boundaries Hybrid) now has a middle step: zoomed out it shows zones, as you zoom in it shows clusters with their names, and closer in it shows units. The unit boundaries are also up to date, including Blue Mountains East and Blue Mountains West. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
+- **New NSW SES Cluster Boundaries layer.** Under **NSW SES Geoservices** in the Layers menu, it shows each SES cluster's boundary and name. The unit boundaries in **Unit/Zone Boundaries Hybrid** are also up to date, including Blue Mountains East and Blue Mountains West. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 
 ## Aircraft on the LAD map
 

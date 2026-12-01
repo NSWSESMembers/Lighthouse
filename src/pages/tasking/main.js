@@ -94,6 +94,7 @@ import { registerTransportCamerasLayer } from "./mapLayers/transport.js";
 import { registerAircraftLayer } from "./mapLayers/aircraft.js";
 import { registerUnitBoundaryLayer } from "./mapLayers/geoservices.js";
 import { registerSESZonesGridLayer } from "./mapLayers/geoservices.js";
+import { registerSESClustersLayer } from "./mapLayers/geoservices.js";
 import { registerSESUnitsZonesHybridGridLayer } from "./mapLayers/geoservices.js";
 import { registerSESUnitLocationsLayer } from "./mapLayers/geoservices.js";
 import { registerTransportIncidentsLayer } from "./mapLayers/transport.js";
@@ -3203,6 +3204,7 @@ function VM() {
     registerTransportIncidentsLayer(self, map, getToken, apiHost, params);
 
     registerSESZonesGridLayer(self);
+    registerSESClustersLayer(self);
     registerSESUnitsZonesHybridGridLayer(self, map);
     registerSESUnitLocationsLayer(self);
     renderFRAOSLayer(self, map, getToken, apiHost, params);
