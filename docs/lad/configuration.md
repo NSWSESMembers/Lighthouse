@@ -81,6 +81,8 @@ If the tab's Beacon login has also expired while it was in the background, reloa
 
 If Beacon stops accepting LAD's login, usually because it has expired, a red banner across the top of the page says LAD may be out of date. Whatever failed hasn't loaded, and the next refreshes would fail too, so it applies to the whole page, not just the one search or list.
 
+The radio and telematics asset feeds are the exception: Beacon refuses those for some logins that otherwise work, so LAD doesn't show the banner for them. If Beacon refuses them, the asset layers stay empty.
+
 To fix it, open LAD again from the **Lighthouse** menu in Beacon, then reload the tab. Once LAD has a new login, from that or from another Beacon tab, the banner shows a **Reload** button. If you don't reload, the banner goes away by itself after the next full refresh of incidents and teams works, as they're then up to date again.
 
 On the Configuration screen before LAD has loaded anything, nothing is out of date yet. The banner just asks you to open LAD again from Beacon, and goes away as soon as LAD has a new login, with no need to reload.
