@@ -6940,3 +6940,9 @@ html {
 .lh-aircraft-popup-stale {
   color: #6c757d;
 }
+
+/* Hover tooltip on an "Enroute team lines" line (mapLayers/enrouteLines.js) */
+.leaflet-tooltip.enroute-line-tooltip {
+  font-size: 12px;
+  line-height: 1.35;
+}

@@ -684,11 +684,16 @@ export function MapVM(Lmap, root) {
     return markers || shapes;
   }
 
+  // A layer's own countFn when it has one (e.g. direction arrows that
+  // aren't items of their own), else its drawn markers / shapes.
+  const layerItemCount = (entry, bounds) =>
+    entry.countFn ? entry.countFn(bounds) : countLayerItems(entry.layerGroup, bounds);
+
   /** Current load status for a polling layer key -- see deriveLayerStatus. */
   self.getLayerStatus = function (key) {
     const entry = self.onlineLayers.get(key);
     if (!entry) return deriveLayerStatus(null, null);
-    const count = entry.track.hasData ? countLayerItems(entry.layerGroup) : null;
+    const count = entry.track.hasData ? layerItemCount(entry) : null;
     return deriveLayerStatus(entry.track, count);
   };
 
@@ -702,7 +707,7 @@ export function MapVM(Lmap, root) {
   self.countLayerItemsInView = function (key) {
     const entry = self.onlineLayers.get(key);
     if (!entry || !entry.track.hasData) return null;
-    return countLayerItems(entry.layerGroup, self.map.getBounds());
+    return layerItemCount(entry, self.map.getBounds());
   };
 
   /**
@@ -720,6 +725,7 @@ export function MapVM(Lmap, root) {
    *   visibleByDefault?: boolean,
    *   stack?: 'vector'|'tiles'|'ground'|'collab',  // default slot in the layer order (see utils/layerStack.js insertStackId)
    *   defaultOpacity?: number,  // default opacity in the layer order, percent (100 if unset)
+   *   countFn?: (bounds?: L.LatLngBounds) => number,  // items for the Layers menu, in bounds if given (default: drawn markers, else shapes)
    *   fetchFn: () => Promise<any>,
    *   drawFn: (layerGroup: L.LayerGroup, data: any) => void
    * }} opts
@@ -756,6 +762,7 @@ export function MapVM(Lmap, root) {
       // user is mid-edit. See mapLayers/collabLayer.js for the only current
       // user of this.
       skipIfBusy: opts.skipIfBusy,
+      countFn: opts.countFn,
       timerId: null,
       menuGroup: opts.menuGroup || null,
       menuSubgroup: opts.menuSubgroup || null,
