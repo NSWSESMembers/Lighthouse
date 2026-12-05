@@ -4642,11 +4642,7 @@
                         <div class="row mb-2">
                             <label class="col-3 col-form-label col-form-label-sm">ETA</label>
                             <div class="col-9">
-                                <div class="mb-1" data-bind="dateTime24: statusEta"></div>
-                                <div class="d-flex flex-wrap gap-2" data-bind="foreach: statusQuickButtons">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm"
-                                        data-bind="text: label, click: $parent.onStatusEtaQuickButtonClick"></button>
-                                </div>
+                                <!-- ko template: { name: 'ops-log-estimate-template', data: { q: statusEtaQuick, value: statusEta } } --><!-- /ko -->
                             </div>
                         </div>
                         <!-- /ko -->
@@ -4655,11 +4651,7 @@
                         <div class="row mb-2">
                             <label class="col-3 col-form-label col-form-label-sm">ETC</label>
                             <div class="col-9">
-                                <div class="mb-1" data-bind="dateTime24: statusEtc"></div>
-                                <div class="d-flex flex-wrap gap-2" data-bind="foreach: statusQuickButtons">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm"
-                                        data-bind="text: label, click: $parent.onStatusEtcQuickButtonClick"></button>
-                                </div>
+                                <!-- ko template: { name: 'ops-log-estimate-template', data: { q: statusEtcQuick, value: statusEtc } } --><!-- /ko -->
                             </div>
                         </div>
                         <!-- /ko -->
@@ -5374,6 +5366,20 @@
             </div>
         </div>
         <!-- /ko -->
+        </div>
+    </script>
+
+    <!-- Ops/Radio Log status change ETA/ETC: the same layout as the status
+         menu's (add-to line, quick buttons, add minutes, exact time). -->
+    <script type="text/html" id="ops-log-estimate-template">
+        <div class="ops-log-estimate">
+            <div class="tsm-eu-label" data-bind="text: q.label"></div>
+            <div class="tsm-eu-quick" data-bind="foreach: q.buttons">
+                <button type="button" data-bind="text: label, click: $parent.q.click, clickBubble: false"></button>
+            </div>
+            <!-- ko template: { name: 'tsm-add-minutes-template', data: q } --><!-- /ko -->
+            <div class="tsm-eu-label">Or an exact time</div>
+            <div data-bind="dateTime24: value"></div>
         </div>
     </script>
 
