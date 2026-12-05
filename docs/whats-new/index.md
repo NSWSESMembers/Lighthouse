@@ -22,7 +22,8 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *5 December 2026*
 
-- **Drag a LAD map popup aside by its grip.** Every popup on the Situation Map has a grip (six dots) under its cross. Drag it to move the popup off whatever it's covering. It stays next to its marker as you pan and zoom, with a dashed line back to the marker, and opens in the normal place again next time. See [Moving a Popup](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#moving-a-popup).
+- **Drag a LAD map popup out of the way.** Drag any blank part of a popup on the Situation Map, or the grip (six dots) under its cross, to move it off whatever it's covering. Dragging across text still selects it. A moved popup stays next to its marker as you pan and zoom, with a dashed line back to the marker, and opens in the normal place again next time. See [Moving a Popup](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#moving-a-popup).
+- **Incident popups no longer task a team by dragging.** Dragging an incident popup now moves it. To task by dragging, drag the incident's row in the Incident Register onto a team instead. See [Drag & Drop Team Tasking](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#drag--drop-team-tasking).
 
 ## Today means today in LAD
 

@@ -6620,8 +6620,9 @@ body.dark-mode .beacon-login-banner {
   overflow-x: auto;
 }
 
-/* Popup drag grip (utils/popupDrag.js): sits in the popup's right gutter
-   under the close button. A moved popup hides its pointer tip and is joined
+/* Popup dragging (utils/popupDrag.js): the grip sits in the popup's right
+   gutter under the close button; with a mouse, blank parts of the popup
+   drag too and show the grab cursor (--grabbable) while hovered. A moved popup hides its pointer tip and is joined
    to its marker by a thin leader line instead. */
 .leaflet-popup .lh-popup-grip {
   position: absolute;
@@ -6646,6 +6647,10 @@ body.dark-mode .beacon-login-banner {
 .leaflet-popup .lh-popup-grip:hover {
   color: #555;
   background: rgba(0, 0, 0, 0.06);
+}
+.leaflet-popup.lh-popup--grabbable .leaflet-popup-content-wrapper,
+.leaflet-popup.lh-popup--grabbable .leaflet-popup-content-wrapper * {
+  cursor: grab;
 }
 .leaflet-popup.lh-popup--dragging,
 .leaflet-popup.lh-popup--dragging * {
