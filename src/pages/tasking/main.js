@@ -3134,7 +3134,7 @@ function VM() {
     };
 
     // ---------------- BEACON REFUSED THE LOGIN -----------------
-    // A 401 on any Beacon request means this tab's login stopped working, so
+    // A 401 on any Beacon request (bar the asset feeds, below) means this tab's login stopped working, so
     // whatever failed didn't update and the timed refreshes won't either: the
     // whole page may be out of date, not just the one lookup. Once a newer
     // token arrives (another Beacon tab, or LAD opened again from Beacon) the
@@ -3172,6 +3172,10 @@ function VM() {
         // request(), and its backend 401s a stale token copy before retrying
         // with a newer one (cadenceSimulation.js feedRequest).
         if (!String(err.url).startsWith(apiHost + '/')) return;
+        // The radio and telematics asset feeds 401 for users without access
+        // to them while the login itself is fine; the asset layer just stays
+        // empty (BeaconClient/asset.js).
+        if (String(err.url).startsWith(apiHost + '/Api/v1/ResourceLocations/')) return;
         self.beaconLoginRefusals++;
         refreshedSinceRefusal = new Set();
         rejectedToken = refusedToken;
