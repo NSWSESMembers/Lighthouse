@@ -1,8 +1,9 @@
 import L from 'leaflet';
 
-// Lets the user drag any open map popup out of the way by a small grip
-// under its close button. Installed once for the whole map, so no popup
-// call site needs to know about it.
+// Lets the user drag any open map popup out of the way: by a small grip
+// under its close button, or with a mouse by any blank part of the popup
+// (text stays selectable, controls stay clickable). Installed once for the
+// whole map, so no popup call site needs to know about it.
 //
 // The drag is kept as the popup's pixel `offset` from its point, so a
 // moved popup stays put relative to its marker through pans, zooms and
@@ -14,6 +15,7 @@ import L from 'leaflet';
 const GRIP_CLASS = 'lh-popup-grip';
 const MOVED_CLASS = 'lh-popup--moved';
 const DRAGGING_CLASS = 'lh-popup--dragging';
+const GRABBABLE_CLASS = 'lh-popup--grabbable';
 const LEADER_CLASS = 'lh-popup-leader';
 // Keep at least this much of the popup inside the map while dragging.
 const EDGE_MARGIN = 4;
@@ -122,14 +124,80 @@ function snapBack(popup) {
     drawLeader(popup);
 }
 
+// Elements that keep their own pointer behaviour: a drag never starts on
+// these, so buttons, links, inputs and menus inside a popup work as before.
+const INTERACTIVE = 'a, button, input, select, textarea, label, option, summary, video, audio, '
+    + '[contenteditable], [role="button"], [role="menuitem"], [role="slider"], .btn, .dropdown-menu, '
+    + '.leaflet-popup-close-button';
+
+function caretNodeAt(x, y) {
+    if (document.caretPositionFromPoint) return document.caretPositionFromPoint(x, y)?.offsetNode ?? null;
+    if (document.caretRangeFromPoint) return document.caretRangeFromPoint(x, y)?.startContainer ?? null;
+    return null;
+}
+
+/**
+ * True when (x, y) is over the glyphs of visible text -- not just inside
+ * an element that has text somewhere. The caret APIs return the nearest
+ * text node even for blank space, so check the point is within that
+ * node's own line boxes.
+ */
+export function isOverText(x, y) {
+    const node = caretNodeAt(x, y);
+    if (!node || node.nodeType !== Node.TEXT_NODE || !node.data.trim()) return false;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) {
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return true;
+    }
+    return false;
+}
+
+// Over the element's own scrollbar (the job popup scrolls once it hits
+// its maxHeight): the click lands on the element, past its client area.
+function isOnScrollbar(el, ev) {
+    if (!(el instanceof Element)) return false;
+    const r = el.getBoundingClientRect();
+    const x = ev.clientX - r.left - el.clientLeft;
+    const y = ev.clientY - r.top - el.clientTop;
+    return (el.scrollHeight > el.clientHeight && x > el.clientWidth)
+        || (el.scrollWidth > el.clientWidth && y > el.clientHeight);
+}
+
+/**
+ * Whether a press at `ev` should start moving the popup. The grip always
+ * does. Elsewhere in the popup, a mouse or pen press does unless it's on
+ * text (left free to select and copy), a control, or a scrollbar. A
+ * finger only drags by the grip, so touch still scrolls popup content.
+ */
+function canStartDrag(ev, popup) {
+    const target = ev.target;
+    if (!(target instanceof Element)) return false;
+    if (target.closest(`.${GRIP_CLASS}`)) return true;
+    if (ev.pointerType === 'touch') return false;
+    if (!popup._wrapper?.contains(target)) return false;
+    if (target.closest(INTERACTIVE)) return false;
+    if (isOnScrollbar(target, ev)) return false;
+    return !isOverText(ev.clientX, ev.clientY);
+}
+
+// A press that turned into a drag must not also count as a click on
+// whatever it was released over.
+function swallowNextClick() {
+    const stop = e => { e.stopPropagation(); e.preventDefault(); };
+    window.addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
+}
+
 function startDrag(popup, ev) {
     const map = popup._map;
     const state = popup._lhDrag;
-    if (!map || !state || ev.button > 0) return;
+    if (!map || !state || ev.button > 0 || !canStartDrag(ev, popup)) return;
+    // Stops text selection and native image/element drags for this press.
     ev.preventDefault();
     ev.stopPropagation();
 
-    const grip = ev.currentTarget;
+    const el = ev.currentTarget;
     const startX = ev.clientX;
     const startY = ev.clientY;
     const startOffset = L.point(popup.options.offset);
@@ -137,7 +205,7 @@ function startDrag(popup, ev) {
     const bounds = map.getContainer().getBoundingClientRect();
     let dragged = false;
 
-    grip.setPointerCapture?.(ev.pointerId);
+    el.setPointerCapture?.(ev.pointerId);
 
     const move = e => {
         const raw = { dx: e.clientX - startX, dy: e.clientY - startY };
@@ -162,18 +230,30 @@ function startDrag(popup, ev) {
         // Screen y grows down and so does Leaflet's offset y.
         setOffset(popup, L.point(startOffset.x + d.dx, startOffset.y + d.dy));
     };
-    const end = () => {
-        grip.removeEventListener('pointermove', move);
-        grip.removeEventListener('pointerup', end);
-        grip.removeEventListener('pointercancel', end);
+    const end = e => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', end);
+        el.removeEventListener('pointercancel', end);
         if (popup._container) L.DomUtil.removeClass(popup._container, DRAGGING_CLASS);
+        if (dragged && e.type === 'pointerup') swallowNextClick();
     };
-    grip.addEventListener('pointermove', move);
-    grip.addEventListener('pointerup', end);
-    grip.addEventListener('pointercancel', end);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
 }
 
-function addGrip(popup) {
+// Show the grab cursor only where a press would actually start a drag, so
+// text keeps its I-beam and controls their pointer.
+function updateHoverCursor(popup, ev) {
+    const container = popup._container;
+    if (!container || ev.pointerType === 'touch' || L.DomUtil.hasClass(container, DRAGGING_CLASS)) return;
+    const grabbable = ev.target instanceof Element
+        && !ev.target.closest(`.${GRIP_CLASS}`)
+        && canStartDrag(ev, popup);
+    L.DomUtil[grabbable ? 'addClass' : 'removeClass'](container, GRABBABLE_CLASS);
+}
+
+function wireDrag(popup) {
     const container = popup._container;
     if (!container || container.querySelector(`.${GRIP_CLASS}`)) return;
     const grip = L.DomUtil.create('div', GRIP_CLASS, container);
@@ -182,9 +262,14 @@ function addGrip(popup) {
     grip.innerHTML = GRIP_SVG;
     if (!popup.options.closeButton) L.DomUtil.addClass(grip, `${GRIP_CLASS}--top`);
     // The map's own drag/click handlers listen for mouse/touch events, not
-    // pointer events -- stop those too so a grip drag never pans the map.
+    // pointer events -- stop those too so a popup drag never pans the map.
+    // (Leaflet already does this for the rest of the popup.)
     L.DomEvent.disableClickPropagation(grip);
-    grip.addEventListener('pointerdown', ev => startDrag(popup, ev));
+    // One listener on the container covers the grip and the popup body, so
+    // it keeps working when the content is replaced (setContent / KO).
+    container.addEventListener('pointerdown', ev => startDrag(popup, ev));
+    container.addEventListener('pointermove', ev => updateHoverCursor(popup, ev));
+    container.addEventListener('pointerleave', () => L.DomUtil.removeClass(container, GRABBABLE_CLASS));
 }
 
 let patched = false;
@@ -210,7 +295,8 @@ function patchPopup() {
 }
 
 /**
- * Make every popup on `map` draggable by a grip, snapping back on close.
+ * Make every popup on `map` draggable -- by its grip, or by any blank part
+ * of it with a mouse -- snapping back on close.
  * Call once, right after the map is created.
  */
 export function initPopupDrag(map) {
@@ -219,7 +305,7 @@ export function initPopupDrag(map) {
         const popup = e.popup;
         if (!popup._lhDrag) popup._lhDrag = { moved: false, baseOffset: null, leader: null, resizeObserver: null };
         else snapBack(popup); // reopened without a close (shouldn't happen, but be safe)
-        addGrip(popup);
+        wireDrag(popup);
     });
     map.on('popupclose', e => snapBack(e.popup));
 }
