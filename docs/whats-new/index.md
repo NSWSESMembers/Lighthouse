@@ -18,6 +18,12 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Hover for an asset's trail in LAD
+
+*5 December 2026*
+
+- **Hover over an asset to see where it has been.** An asset's breadcrumb trail used to show only while its popup was open. Now it also shows while the mouse is over its marker, so you can check a vehicle's recent travel without opening it. See [Asset Breadcrumb Trails](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-breadcrumb-trails).
+
 ## Today means today in LAD
 
 *5 December 2026*
