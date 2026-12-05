@@ -18,6 +18,12 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Incident type matches in team taskings
+
+*5 December 2026*
+
+- **Team taskings show the incident type the same way as the incident list.** The **Taskings** list in an expanded team, and the taskings in an asset's popup, showed the full type without its category, such as *Storm*, where the incident list showed *Storm-2*. They now show the same short type and category as the incident list, such as *Storm-2* or *Flood Evac-1*. See [Team Taskings](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#team-taskings).
+
 ## Today means today in LAD
 
 *5 December 2026*

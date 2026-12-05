@@ -327,7 +327,8 @@ export function Tasking(data = {}) {
     // data), so these must not assume it's set.
     self.teamCallsign = ko.pureComputed(() => self.team ? self.team.callsign() : '');
     self.jobIdentifier = ko.pureComputed(() => self.job.identifier());
-    self.jobTypeName = ko.pureComputed(() => self.job.typeName());
+    // Same text as the incident list's Type column (e.g. "Storm-2", "Flood Evac-1").
+    self.jobTypeName = ko.pureComputed(() => self.job.typeShort() + self.job.categoriesNameNumberDash());
     self.jobPriority = ko.pureComputed(() => self.job.priorityName());
     self.prettyAddress = ko.pureComputed(() => self.job.address.prettyAddress() || self.job.address.short());
 
