@@ -17,6 +17,21 @@ import { driveSourceFor, fixFreshness, fetchDriveTime, fetchNearAddress } from "
 const _tick = ko.observable(Date.now());
 setInterval(() => _tick(Date.now()), 300000);
 
+// REST tasking times are local with no offset (e.g. 2026-10-27T10:09:32).
+const LOCAL_TIME_FORMAT = "YYYY-MM-DDTHH:mm:ss";
+
+// How long after a change made here its SignalR echo is recognised (see
+// applyOwnChange / isOwnChangeEcho).
+export const OWN_CHANGE_WINDOW_MS = 10000;
+const OWN_ACTION_STATUS = { Enroute: "Enroute", Onsite: "Onsite", Offsite: "Offsite", CallOff: "CalledOff", Untask: "Untasked" };
+
+// Same moment, whatever the format (or both empty).
+function sameInstant(a, b) {
+    if (!a || !b) return !a && !b;
+    const ma = moment(a), mb = moment(b);
+    return ma.isValid() && mb.isValid() ? ma.isSame(mb) : a === b;
+}
+
 // Separate, faster clock for the ETA/ETC countdowns and the overdue alert --
 // a 5-minute tick would leave "ETA 3m" on screen long after the team was due.
 const _etaTick = ko.observable(Date.now());
@@ -353,7 +368,15 @@ export function Tasking(data = {}) {
             const resolved = Object.values(Enum.JobTeamStatusType).find(s => s.Id === patch.CurrentStatusId);
             if (resolved) self.currentStatus(resolved.Name);
         }
-        if (patch.CurrentStatusTime !== undefined) self.currentStatusTime(patch.CurrentStatusTime);
+        if (patch.CurrentStatusTime !== undefined) {
+            self.currentStatusTime(patch.CurrentStatusTime);
+        } else if (patch.TimeStatusSet) {
+            // taskingUpdated pushes name the status time TimeStatusSet, in UTC
+            // with an offset; REST sends CurrentStatusTime as local time with no
+            // offset. Store it in the REST form so the two compare.
+            const m = moment(patch.TimeStatusSet);
+            if (m.isValid()) self.currentStatusTime(m.format(LOCAL_TIME_FORMAT));
+        }
         if (patch.CurrentStatusId !== undefined) self.currentStatusId(patch.CurrentStatusId);
         if (patch.EstimatedStatusEndTime !== undefined) self.estimatedStatusEndTime(patch.EstimatedStatusEndTime);
         if (patch.Enroute !== undefined) self.enroute(patch.Enroute);
@@ -365,7 +388,7 @@ export function Tasking(data = {}) {
 
         if (patch.JobTeamStatusTypeHistory !== undefined) {
             self.statusHistory(patch.JobTeamStatusTypeHistory || []);
-        } else if (self.currentStatus() !== before.status || self.currentStatusTime() !== before.time) {
+        } else if (self.currentStatus() !== before.status || !sameInstant(self.currentStatusTime(), before.time)) {
             // A SignalR push carries no history -- record the change locally
             // so Call off gating doesn't wait for the next REST fetch.
             self.statusHistory.push({
@@ -373,6 +396,48 @@ export function Tasking(data = {}) {
                 TimeLogged: self.currentStatusTime() || moment().format("YYYY-MM-DDTHH:mm:ss"),
             });
         }
+    };
+
+    /*
+        OUR OWN CHANGES VS SIGNALR PUSHES
+        A taskingUpdated push carries the status and its time but never the
+        ETA/ETC, so a push from another terminal needs a taskings fetch to
+        bring the estimate (main.js upsertTaskingFromPush). A change made here
+        already re-fetches once Beacon accepts it, so its own push would fetch
+        a second time. applyOwnChange writes what we sent straight away and
+        remembers it; isOwnChangeEcho spots the push that echoes it (same
+        status, same time to the minute) for OWN_CHANGE_WINDOW_MS so main.js
+        can skip that fetch. Status alone can't tell them apart: changing an
+        ETA re-sends the current status with its original time, so another
+        terminal's ETA change looks identical to what we already hold.
+    */
+    self._pendingOwn = null;
+    self.applyOwnChange = function (action, payload = {}) {
+        const status = OWN_ACTION_STATUS[action];
+        if (!status) return;
+        const sent = payload.timeLogged ? moment(payload.timeLogged) : null;
+        const time = sent && sent.isValid() ? sent : null;
+        self._pendingOwn = { status, time, until: Date.now() + OWN_CHANGE_WINDOW_MS };
+
+        // Call off / untask: the re-fetch brings the result.
+        if (!["Enroute", "Onsite", "Offsite"].includes(action)) return;
+        const patch = { CurrentStatus: status };
+        if (time) patch.CurrentStatusTime = time.format(LOCAL_TIME_FORMAT);
+        const est = payload.estimatedCompletion ? moment(payload.estimatedCompletion) : null;
+        const estLocal = est && est.isValid() ? est.format(LOCAL_TIME_FORMAT) : null;
+        if (action === "Enroute") patch.EnrouteEstimatedCompletion = estLocal;
+        if (action === "Onsite") patch.OnsiteEstimatedCompletion = estLocal;
+        self.updateFrom(patch);
+    };
+    self.isOwnChangeEcho = function (message = {}) {
+        const p = self._pendingOwn;
+        if (!p || Date.now() > p.until) return false;
+        const status = message.CurrentStatus
+            ?? Object.values(Enum.JobTeamStatusType).find(s => s.Id === message.CurrentStatusId)?.Name;
+        if (!status || String(status).toLowerCase() !== p.status.toLowerCase()) return false;
+        if (!p.time) return true; // untask sends no time
+        const pushed = message.TimeStatusSet ? moment(message.TimeStatusSet) : null;
+        return !!pushed && pushed.isValid() && pushed.isSame(p.time, "minute");
     };
 
     self.setJob = function (newJob) {

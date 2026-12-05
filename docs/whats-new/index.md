@@ -23,6 +23,7 @@ The home page shows the first three `##` entries, so keep the title short.
 *5 December 2026*
 
 - **History set to Today now loads from midnight.** LAD counted back from the current time, so with **Today** it loaded next to nothing. Now it loads everything since midnight this morning. With **Lookahead** set to **None**, LAD also loads up to midnight tonight, where before it stopped at the current time. See [History](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#history).
+- **ETAs and ETCs set elsewhere now show straight away.** When a team's status or ETA/ETC was changed in Beacon or by another LAD user, Live Updates brought the new status but not the ETA or ETC, so the team showed no countdown, and wasn't counted as overdue, until LAD next reloaded. The time the status was set also stayed at the previous status's time. Now both arrive within a second or two. An ETA or ETC you set yourself also shows as soon as Beacon accepts it. See [Arrival and Completion Times](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#arrival-and-completion-times).
 
 ## No false login banner from asset feeds
 

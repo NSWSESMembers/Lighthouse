@@ -125,7 +125,7 @@ When a team is set to *En-Route* with an ETA, or *On-Site* with an ETC, LAD coun
 - **ETA** (estimated time of arrival) shows while the team is *Enroute*.
 - **ETC** (estimated time of completion) shows while the team is *Onsite*.
 
-Teams in any other status, or without an ETA or ETC, don't show one. The times come from Beacon, so an ETA set in Beacon, or by another LAD user, shows too. The countdown updates every 30 seconds, and its colour shows how the team is tracking:
+Teams in any other status, or without an ETA or ETC, don't show one. The times come from Beacon, so an ETA set in Beacon, or by another LAD user, shows too: with [Live Updates](configuration.md#live-updates) on, within a second or two of the change. The countdown updates every 30 seconds, and its colour shows how the team is tracking:
 
 | Colour | Meaning |
 | --- | --- |
