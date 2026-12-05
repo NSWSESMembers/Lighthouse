@@ -34,6 +34,7 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *5 December 2026*
 
+- **Add any number of minutes to an ETA or ETC.** Under the +5 to +60 buttons, type a number of minutes in **Or add minutes** and press Enter or **Add**, instead of typing the whole time. It adds on top of the time picked so far, the same as the buttons. It's in the status menu (going **En route** or **On site**) and in **Change ETA** / **Change ETC**. See [Tasking](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#tasking-status).
 - **History set to Today now loads from midnight.** LAD counted back from the current time, so with **Today** it loaded next to nothing. Now it loads everything since midnight this morning. With **Lookahead** set to **None**, LAD also loads up to midnight tonight, where before it stopped at the current time. See [History](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#history).
 - **New Enroute Team Lines (Varley Lines) layer.** Under **Markers** in the Layers menu, **Enroute Team Lines (Varley Lines)** draws a dashed line from each Enroute team's asset to the incident it's heading to, with arrows pointing towards the incident, and keeps it up to date as the team moves. Hover over a line for the distance and how old the asset's position is. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 
