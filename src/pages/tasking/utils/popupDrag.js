@@ -27,30 +27,25 @@ const GRIP_SVG = '<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="t
     + '<circle cx="2.5" cy="13" r="1.5"/><circle cx="7.5" cy="13" r="1.5"/></svg>';
 
 /**
- * Where the leader line from the anchor point (ax, ay) meets the popup's
- * content box `box` ({left, top, right, bottom}): the middle of where the
- * popup's tail would land, on the edge facing the anchor, kept clear of
- * the rounded corners (`radius`) by half a tail's width (`half`). It sits
- * `inset` px inside the edge, under the popup, so there's no gap at the
- * join. Off a corner, the edge is the one the anchor is further out from.
+ * Where the leader line from the anchor point (ax, ay) leaves the popup's
+ * content box `box` ({left, top, right, bottom}): the middle of an edge,
+ * like the popup's own arrow. With the marker below the popup that's the
+ * bottom centre, exactly where the arrow sits; above it, the top centre;
+ * level with the popup, the middle of the side facing it. None of these
+ * lines can cross the popup. The point sits `inset` px inside the edge,
+ * under the popup, so there's no gap at the join.
  *
  * Returns null when the anchor is inside the box (the popup has been
  * dragged back over its own marker), so no line is drawn.
  */
-export function leaderEnd(box, ax, ay, { radius = 12, half = 13, inset = 2 } = {}) {
-    const outX = ax < box.left ? box.left - ax : ax > box.right ? ax - box.right : 0;
-    const outY = ay < box.top ? box.top - ay : ay > box.bottom ? ay - box.bottom : 0;
-    if (!outX && !outY) return null;
-    // Along an edge from lo to hi, nearest the anchor's c, held within the
-    // straight part less half a tail; on a short edge, its middle.
-    const along = (lo, hi, c) => {
-        const a = lo + radius + half, b = hi - radius - half;
-        return a >= b ? (lo + hi) / 2 : Math.min(Math.max(c, a), b);
-    };
-    if (outY >= outX) {
-        return { x: along(box.left, box.right, ax), y: ay > box.bottom ? box.bottom - inset : box.top + inset };
-    }
-    return { x: ax > box.right ? box.right - inset : box.left + inset, y: along(box.top, box.bottom, ay) };
+export function leaderEnd(box, ax, ay, { inset = 2 } = {}) {
+    const midX = (box.left + box.right) / 2;
+    const midY = (box.top + box.bottom) / 2;
+    if (ay > box.bottom) return { x: midX, y: box.bottom - inset };
+    if (ay < box.top) return { x: midX, y: box.top + inset };
+    if (ax > box.right) return { x: box.right - inset, y: midY };
+    if (ax < box.left) return { x: box.left + inset, y: midY };
+    return null;
 }
 
 /**
@@ -110,8 +105,7 @@ function drawLeader(popup) {
         right: wrapper.offsetLeft + wrapper.offsetWidth,
         bottom: wrapper.offsetTop + wrapper.offsetHeight,
     };
-    const radius = parseFloat(L.DomUtil.getStyle(wrapper, 'borderTopLeftRadius')) || 0;
-    const end = leaderEnd(box, ax, ay, { radius }) ?? { x: ax, y: ay };
+    const end = leaderEnd(box, ax, ay) ?? { x: ax, y: ay };
     for (const line of state.leader.children) {
         line.setAttribute('x1', ax);
         line.setAttribute('y1', ay);
