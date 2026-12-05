@@ -108,6 +108,26 @@ function setOffset(popup, offset) {
     popup._updatePosition();
 }
 
+// Leaflet fades a closing popup out before removing it (and keeps its
+// element for the next open), so put the popup back to its normal look
+// only once it's gone -- or straight away if it reopens first. Doing it on
+// close shows the tip popping back and the line vanishing mid-fade.
+const FADE_MS = 250; // Leaflet's 200 ms fade, plus a margin
+
+function restoreLook(popup) {
+    const state = popup._lhDrag;
+    if (!state) return;
+    clearTimeout(state.restoreTimer);
+    state.restoreTimer = null;
+    if (popup._container) {
+        L.DomUtil.removeClass(popup._container, MOVED_CLASS);
+        L.DomUtil.removeClass(popup._container, DRAGGING_CLASS);
+    }
+    drawLeader(popup);
+}
+
+// On close: forget the drag (the next open uses the popup's own offset),
+// and restore its look after the fade.
 function snapBack(popup) {
     const state = popup._lhDrag;
     if (!state) return;
@@ -117,11 +137,8 @@ function snapBack(popup) {
         popup.options.offset = state.baseOffset;
         state.moved = false;
     }
-    if (popup._container) {
-        L.DomUtil.removeClass(popup._container, MOVED_CLASS);
-        L.DomUtil.removeClass(popup._container, DRAGGING_CLASS);
-    }
-    drawLeader(popup);
+    clearTimeout(state.restoreTimer);
+    state.restoreTimer = setTimeout(() => restoreLook(popup), FADE_MS);
 }
 
 // Elements that keep their own pointer behaviour: a drag never starts on
@@ -303,8 +320,14 @@ export function initPopupDrag(map) {
     patchPopup();
     map.on('popupopen', e => {
         const popup = e.popup;
-        if (!popup._lhDrag) popup._lhDrag = { moved: false, baseOffset: null, leader: null, resizeObserver: null };
-        else snapBack(popup); // reopened without a close (shouldn't happen, but be safe)
+        if (!popup._lhDrag) {
+            popup._lhDrag = { moved: false, baseOffset: null, leader: null, resizeObserver: null, restoreTimer: null };
+        } else {
+            // Reopened, maybe mid-fade: Leaflet has already positioned it
+            // with its own offset, so restore the look now, before a paint.
+            if (popup._lhDrag.moved) snapBack(popup);
+            restoreLook(popup);
+        }
         wireDrag(popup);
     });
     map.on('popupclose', e => snapBack(e.popup));
