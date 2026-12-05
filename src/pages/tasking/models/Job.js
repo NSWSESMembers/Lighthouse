@@ -977,7 +977,8 @@ export function Job(data = {}, deps = {}) {
             }
         }
         self.taskingLoading(true);
-        fetchJobTasking(self.id(), () => {
+        // Returned so callers can tell when it's done (refreshScheduler).
+        return fetchJobTasking(self.id(), () => {
             self.taskingLoading(false);
         });
     };
