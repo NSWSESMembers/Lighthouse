@@ -893,6 +893,37 @@ const SHOTS = {
     },
     target: (page) => page.locator('[data-rule-id="unmarked-arrival-teams"]'),
   },
+
+  // Move DEM01's Tasked tasking to Enroute, alongside its Onsite one.
+  'alert-multi-active-bar': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const vm = ko.dataFor(document.body);
+        const team = vm.teams().find((t) => t.callsign() === 'DEM01');
+        team.taskings().find((x) => x.currentStatus() === 'Tasked').currentStatus('Enroute');
+      });
+      await page.locator('[data-rule-id="multi-enroute-offsite-teams"]').waitFor();
+      await settle(page, 600);
+    },
+    target: (page) => page.locator('[data-rule-id="multi-enroute-offsite-teams"]'),
+  },
+
+  // Star one incident and show starred incidents only: alerts from the
+  // unstarred ones are rolled into one summary alert.
+  'alert-hidden-unpinned-bar': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const vm = ko.dataFor(document.body);
+        vm.config.pinnedIncidentIds([String(vm.jobs()[0].id())]);
+        vm.showPinnedIncidentsOnly(true);
+      });
+      await page.locator('[data-rule-id="hidden-unpinned-summary"]').waitFor();
+      await settle(page, 600);
+    },
+    target: (page) => page.locator('[data-rule-id="hidden-unpinned-summary"]'),
+  },
 };
 
 const outDir = path.resolve(ROOT, arg('out', 'build/lad-screenshots'));
