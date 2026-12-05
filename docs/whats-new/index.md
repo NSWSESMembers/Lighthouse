@@ -20,7 +20,7 @@ The home page shows the first three `##` entries, so keep the title short.
 
 ## No false login banner from asset feeds
 
-*5 December 2026*
+*5 December 2026 · [v2026.12.05](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.05)*
 
 - **The Beacon login banner no longer shows when only the asset feeds are refused.** Beacon refuses the radio and telematics asset feeds for some logins that otherwise work, and LAD took that as an expired login, so it showed the red banner and said the whole page might be out of date. Now the asset layers just stay empty and the banner only shows when the rest of Beacon refuses LAD's login. See [Beacon Login](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#beacon-login).
 
