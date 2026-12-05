@@ -570,6 +570,49 @@ body.env-devbeacon .incidents-header {
   background: #0d6efd;
   color: #fff;
 }
+.tsm-addmin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tsm-addmin-plus,
+.tsm-addmin-unit {
+  font-size: 12px;
+  font-weight: 600;
+  color: #495057;
+}
+.tsm-addmin .tsm-addmin-input {
+  width: 72px;
+  flex: 0 0 auto;
+  text-align: right;
+}
+.tsm-addmin .tsm-addmin-input.is-invalid {
+  padding-right: 0.5rem;
+  background-image: none;
+}
+/* The Ops/Radio Log dialog styles every text input full width. */
+#CreateOpsLogModal .tsm-addmin .tsm-addmin-input {
+  width: 72px;
+}
+#CreateOpsLogModal .tsm-addmin .tsm-addmin-input.is-invalid {
+  border-color: var(--bs-form-invalid-border-color, #dc3545);
+}
+.tsm-addmin-btn {
+  margin-left: auto;
+  padding: 4px 14px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  color: #212529;
+}
+.tsm-addmin-btn:hover {
+  border-color: #0d6efd;
+  background: #0d6efd;
+  color: #fff;
+}
 .tsm-eu-reset {
   padding: 0;
   border: 0;

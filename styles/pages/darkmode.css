@@ -678,6 +678,10 @@ body.dark-mode .tsm-eu-new { background: rgba(59, 130, 246, 0.15); border-color:
 body.dark-mode .tsm-eu-new .v,
 body.dark-mode .tsm-eu-new .r { color: #93c5fd; }
 body.dark-mode .tsm-eu-label { color: #ced4da; }
+body.dark-mode .tsm-addmin-plus,
+body.dark-mode .tsm-addmin-unit { color: #ced4da; }
+body.dark-mode .tsm-addmin-btn { background: transparent; color: #93c5fd; border-color: #3b82f6; }
+body.dark-mode .tsm-addmin-btn:hover { background: #3b82f6; color: #fff; }
 body.dark-mode .tsm-eu-reset { color: #adb5bd; }
 body.dark-mode .tsm-drive { background: transparent; border-color: #495057; color: #f8f9fa; }
 body.dark-mode .tsm-drive:hover:not(:disabled) { border-color: #3b82f6; }

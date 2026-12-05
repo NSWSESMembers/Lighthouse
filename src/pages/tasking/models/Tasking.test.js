@@ -298,6 +298,77 @@ describe('quick ETA/ETC buttons', () => {
   });
 });
 
+describe('Or add minutes', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T10:00:00'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('adds any number of minutes on top of the time picked so far, then clears the box', () => {
+    const t = new Tasking({});
+    t.etaCustomMinutes('45');
+    t.addEtaCustomMinutes();
+    expect(t.eta()).toBe('2026-06-15T10:45');
+    expect(t.etaCustomMinutes()).toBe('');
+    t.onEtaQuickButtonClick({ minutes: 5 });
+    t.etaCustomMinutes(' 7 ');
+    t.addEtaCustomMinutes();
+    expect(t.eta()).toBe('2026-06-15T10:57');
+    expect(t.etaQuickLabel()).toBe('From now (10:00): +57m');
+  });
+
+  it('works for an ETC and the Change ETA/ETC editor', () => {
+    const t = new Tasking({});
+    t.etcCustomMinutes('90');
+    t.addEtcCustomMinutes();
+    expect(t.etc()).toBe('2026-06-15T11:30');
+    t.estimateCustomMinutes('20');
+    t.addEstimateCustomMinutes();
+    expect(t.estimateDraft()).toBe('2026-06-15T10:20');
+  });
+
+  it('ignores anything but 1 to 1440 whole minutes, and flags it', () => {
+    const t = new Tasking({});
+    for (const bad of ['0', '-5', '1.5', 'abc', '1441']) {
+      t.etaCustomMinutes(bad);
+      expect(t.etaCustomInvalid()).toBe(true);
+      t.addEtaCustomMinutes();
+      expect(t.eta()).toBe(null);
+      expect(t.etaCustomMinutes()).toBe(bad);
+    }
+    t.etaCustomMinutes('');
+    expect(t.etaCustomInvalid()).toBe(false);
+    t.etaCustomMinutes('1440');
+    expect(t.etaCustomInvalid()).toBe(false);
+  });
+
+  it('adds on Enter and lets other keys through', () => {
+    const t = new Tasking({});
+    t.etaCustomMinutes('12');
+    expect(t.onEtaCustomKeydown(null, { key: '5' })).toBe(true);
+    expect(t.onEtaCustomKeydown(null, { key: 'Enter', ctrlKey: true })).toBe(true); // submits the dialog instead
+    expect(t.onEtaCustomKeydown(null, { key: 'Enter', metaKey: true })).toBe(true);
+    expect(t.eta()).toBe(null);
+    const enter = { key: 'Enter', preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    expect(t.onEtaCustomKeydown(null, enter)).toBe(false);
+    expect(enter.preventDefault).toHaveBeenCalled();
+    expect(t.eta()).toBe('2026-06-15T10:12');
+  });
+
+  it('is cleared when the status menu is opened again', () => {
+    const t = new Tasking({});
+    t.etaCustomMinutes('9');
+    t.etcCustomMinutes('9');
+    t.estimateCustomMinutes('9');
+    t.onStatusDropdownToggleClick();
+    expect([t.etaCustomMinutes(), t.etcCustomMinutes(), t.estimateCustomMinutes()]).toEqual(['', '', '']);
+  });
+});
+
 describe('onStatusOptionClick', () => {
   afterEach(() => {
     vi.clearAllMocks();
