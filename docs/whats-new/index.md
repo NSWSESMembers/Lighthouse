@@ -18,6 +18,12 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Shared configurations include map layers
+
+*6 December 2026*
+
+- **Sharing a LAD configuration now shares your map too.** The code from **Share** now also captures which map layers are switched on, the basemap and whether incidents are shown, so whoever loads it sees the same map as you. Before, it only carried the layer order and transparency, and the other operator kept their own layers. Codes shared before this change still load, and leave the map as it was. See [Sharing Configurations](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#sharing-configurations).
+
 ## Lismore and Byron flood cameras
 
 *6 December 2026*

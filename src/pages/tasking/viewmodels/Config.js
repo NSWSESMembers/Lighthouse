@@ -2134,7 +2134,12 @@ export function ConfigVM(root, deps) {
         self.sharing(true);
 
         try {
-            const savedConfig = buildConfig();
+            // Map layers go in the share but not the saved config: the
+            // Layers drawer keeps them in their own keys (sharedMapLayers.js).
+            const savedConfig = {
+                ...buildConfig(),
+                mapLayers: root.mapVM?.layersDrawer?.getShareLayers?.(),
+            };
             const token = await deps.getToken();
 
             const res = await fetch(FUNCTION_URL, {
@@ -2192,8 +2197,10 @@ export function ConfigVM(root, deps) {
             }
 
             // Persist + apply
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+            const { mapLayers, ...savedCfg } = cfg;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(savedCfg));
             self.loadFromStorage();
+            root.mapVM?.layersDrawer?.applyShareLayers?.(mapLayers);
 
             // Refresh data based on new filters
             if (!self.hqFilterMissing()) {
