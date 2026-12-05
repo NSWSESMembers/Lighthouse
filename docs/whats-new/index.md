@@ -22,7 +22,7 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *5 December 2026*
 
-- **Add any number of minutes to an ETA or ETC.** Under the +5 to +60 buttons, type a number of minutes in **Or add minutes** and press Enter or **Add**, instead of typing the whole time. It adds on top of the time picked so far, the same as the buttons. It's in the status menu (going **En route** or **On site**) and in **Change ETA** / **Change ETC**. See [Tasking](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#tasking-status).
+- **Add any number of minutes to an ETA or ETC.** Under the +5 to +60 buttons, type a number of minutes in **Or add minutes** and press Enter or **Add**, instead of typing the whole time. It adds on top of the time picked so far, the same as the buttons. It's in the status menu (going **En route** or **On site**), in **Change ETA** / **Change ETC**, and when changing a team's status from **New Radio Log** or **New Ops Log**, where the ETA and ETC now look and work the same as in the status menu (the quick buttons there were +1 to +60). See [Tasking](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#tasking-status).
 - **History set to Today now loads from midnight.** LAD counted back from the current time, so with **Today** it loaded next to nothing. Now it loads everything since midnight this morning. With **Lookahead** set to **None**, LAD also loads up to midnight tonight, where before it stopped at the current time. See [History](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#history).
 
 ## No false login banner from asset feeds

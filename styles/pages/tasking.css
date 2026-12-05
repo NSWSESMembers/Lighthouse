@@ -591,6 +591,13 @@ body.env-devbeacon .incidents-header {
   padding-right: 0.5rem;
   background-image: none;
 }
+/* The Ops/Radio Log dialog styles every text input full width. */
+#CreateOpsLogModal .tsm-addmin .tsm-addmin-input {
+  width: 72px;
+}
+#CreateOpsLogModal .tsm-addmin .tsm-addmin-input.is-invalid {
+  border-color: var(--bs-form-invalid-border-color, #dc3545);
+}
 .tsm-addmin-btn {
   margin-left: auto;
   padding: 4px 14px;

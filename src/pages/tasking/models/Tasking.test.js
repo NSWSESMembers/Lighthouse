@@ -350,6 +350,8 @@ describe('Or add minutes', () => {
     const t = new Tasking({});
     t.etaCustomMinutes('12');
     expect(t.onEtaCustomKeydown(null, { key: '5' })).toBe(true);
+    expect(t.onEtaCustomKeydown(null, { key: 'Enter', ctrlKey: true })).toBe(true); // submits the dialog instead
+    expect(t.onEtaCustomKeydown(null, { key: 'Enter', metaKey: true })).toBe(true);
     expect(t.eta()).toBe(null);
     const enter = { key: 'Enter', preventDefault: vi.fn(), stopPropagation: vi.fn() };
     expect(t.onEtaCustomKeydown(null, enter)).toBe(false);

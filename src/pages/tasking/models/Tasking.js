@@ -139,9 +139,10 @@ export function primaryEtaTasking(taskings) {
 // anchor if it's blank or earlier. The label reads "From 10:00, add:" and then
 // "From 10:00: +25m" -- how far the ETA/ETC is past the anchor, however it was
 // set (buttons or typed) -- so the "from" time only moves if the anchor does.
+// Also used by the Ops/Radio Log dialog's status change (OpsLogModalVM).
 const QUICK_ADD_MINUTES = [5, 10, 15, 30, 60];
 const QUICK_ADD_MAX_MINUTES = 24 * 60;
-function quickAdd(target, anchor) {
+export function quickAdd(target, anchor) {
     const pickedAfterAnchor = () => {
         const v = target();
         return v && moment(v).isValid() && !moment(v).isBefore(anchor(), "minute") ? moment(v) : null;
@@ -182,8 +183,9 @@ function quickAdd(target, anchor) {
         custom("");
     };
     // Enter in the box adds, rather than doing anything else in the menu.
+    // Ctrl/Cmd+Enter is left alone: it submits the Ops/Radio Log dialog.
     const customKeydown = (data, event) => {
-        if (event && event.key === "Enter") {
+        if (event && event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
             addCustom(data, event);
             return false;
         }
