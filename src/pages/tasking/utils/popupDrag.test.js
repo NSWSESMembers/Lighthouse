@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import L from 'leaflet';
 import { clampDelta, nearestPointOnRect, initPopupDrag } from './popupDrag.js';
 
@@ -58,9 +58,27 @@ describe('initPopupDrag', () => {
     popup.options.offset = L.point(120, -80);
     L.DomUtil.addClass(popup.getElement(), 'lh-popup--moved');
 
+    vi.useFakeTimers();
     map.closePopup();
     expect(L.point(popup.options.offset)).toEqual(L.point(0, 7));
     expect(popup._lhDrag.moved).toBe(false);
+    // Still looks moved while Leaflet fades it out...
+    expect(popup.getElement().classList.contains('lh-popup--moved')).toBe(true);
+    vi.advanceTimersByTime(300);
+    // ...and back to normal once it's gone.
+    expect(popup.getElement().classList.contains('lh-popup--moved')).toBe(false);
+    vi.useRealTimers();
+    map.remove();
+  });
+
+  it('restores the look at once when reopened mid-fade', () => {
+    const map = makeMap();
+    const popup = L.popup().setLatLng([-33.87, 151.21]).setContent('hi').openOn(map);
+    popup._lhDrag.moved = true;
+    popup._lhDrag.baseOffset = L.point(0, 7);
+    L.DomUtil.addClass(popup.getElement(), 'lh-popup--moved');
+    map.closePopup();
+    popup.openOn(map);
     expect(popup.getElement().classList.contains('lh-popup--moved')).toBe(false);
     map.remove();
   });
