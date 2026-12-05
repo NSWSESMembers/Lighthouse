@@ -21,6 +21,7 @@ import { fmtRelative } from './utils/common.js';
 
 import { ResizeDividers } from './resize.js';
 import { initPopupAutoPan } from './utils/popupAutoPan.js';
+import { initPopupDrag } from './utils/popupDrag.js';
 import { installDropdownPortal } from './utils/dropdownPortal.js';
 import { addOrUpdateJobMarker, removeJobMarker } from './markers/jobMarker.js';
 import { attachAssetMarker, detachAssetMarker } from './markers/assetMarker.js';
@@ -328,6 +329,9 @@ const map = L.map('map', {
 // map's corners (alerts banners, zoom/measure tools, legend, ...) so
 // popups can't open underneath that floating chrome.
 initPopupAutoPan(map);
+
+// A grip on every popup to drag it out of the way; it snaps back on close.
+initPopupDrag(map);
 
 
 installMapContextMenu({

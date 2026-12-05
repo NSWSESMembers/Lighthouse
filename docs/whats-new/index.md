@@ -18,6 +18,12 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Move map popups out of the way
+
+*5 December 2026*
+
+- **Drag a LAD map popup aside by its grip.** Every popup on the Situation Map has a grip (six dots) under its cross. Drag it to move the popup off whatever it's covering. It stays next to its marker as you pan and zoom, with a dashed line back to the marker, and opens in the normal place again next time. See [Moving a Popup](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#moving-a-popup).
+
 ## Today means today in LAD
 
 *5 December 2026*

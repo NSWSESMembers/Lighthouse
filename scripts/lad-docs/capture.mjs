@@ -741,6 +741,25 @@ const SHOTS = {
     target: (page) => mapCrop(page, 380, 320, [0, -110]),
   },
 
+  // The same popup dragged aside by its grip: tip hidden, leader line to the marker.
+  'popup-moved': {
+    launch: { viewport: { width: 1800, height: 1000 } },
+    run: async (page) => {
+      await showOverlays(page, ['transport-incidents'], { centre: [450, 1250], zoom: 16 });
+      await page.evaluate(() => {
+        window.ko.dataFor(document.body).mapVM.onlineLayers.get('transport-incidents').layerGroup.getLayers().find((m) => m.options.icon).openPopup();
+      });
+      await settle(page, 1000);
+      const grip = await page.locator('.leaflet-popup .lh-popup-grip').boundingBox();
+      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(grip.x + 190, grip.y - 70, { steps: 10 });
+      await page.mouse.up();
+      await settle(page, 500);
+    },
+    target: (page) => mapCrop(page, 600, 380, [90, -150]),
+  },
+
   spotlight: {
     run: async (page) => {
       await openSpotlight(page, 'DEM0');
