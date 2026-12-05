@@ -5,24 +5,20 @@ import { clampDelta, leaderEnd, initPopupDrag } from './popupDrag.js';
 
 describe('leaderEnd', () => {
   const box = { left: 0, top: 0, right: 300, bottom: 200 };
-  const opts = { radius: 12, half: 13, inset: 2 };
-  it('meets the bottom edge straight above a marker below', () => {
-    expect(leaderEnd(box, 150, 400, opts)).toEqual({ x: 150, y: 198 });
+  it('leaves from the bottom centre, where the arrow sits, for any marker below', () => {
+    expect(leaderEnd(box, 150, 400)).toEqual({ x: 150, y: 198 });
+    expect(leaderEnd(box, -500, 260)).toEqual({ x: 150, y: 198 });
+    expect(leaderEnd(box, 900, 201)).toEqual({ x: 150, y: 198 });
   });
-  it('meets the left edge for a marker off to the left', () => {
-    expect(leaderEnd(box, -300, 100, opts)).toEqual({ x: 2, y: 100 });
+  it('leaves from the top centre for a marker above', () => {
+    expect(leaderEnd(box, 400, -50)).toEqual({ x: 150, y: 2 });
   });
-  it('stays clear of the rounded corner, off a corner', () => {
-    // 10 px past the right edge, 700 px below: the bottom edge, held in.
-    expect(leaderEnd(box, 310, 900, opts)).toEqual({ x: 275, y: 198 });
-    // Far out to the right, a little below: the right edge, held in.
-    expect(leaderEnd(box, 1000, 250, opts)).toEqual({ x: 298, y: 175 });
-  });
-  it('uses the middle of an edge too short to hold clear of both corners', () => {
-    expect(leaderEnd({ left: 0, top: 0, right: 40, bottom: 200 }, 20, 400, opts)).toEqual({ x: 20, y: 198 });
+  it('leaves from the middle of the side for a marker level with the popup', () => {
+    expect(leaderEnd(box, -300, 20)).toEqual({ x: 2, y: 100 });
+    expect(leaderEnd(box, 700, 180)).toEqual({ x: 298, y: 100 });
   });
   it('draws nothing with the marker under the popup', () => {
-    expect(leaderEnd(box, 100, 100, opts)).toBeNull();
+    expect(leaderEnd(box, 100, 100)).toBeNull();
   });
 });
 
