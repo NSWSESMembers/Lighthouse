@@ -23,6 +23,7 @@ The home page shows the first three `##` entries, so keep the title short.
 *5 December 2026*
 
 - **History set to Today now loads from midnight.** LAD counted back from the current time, so with **Today** it loaded next to nothing. Now it loads everything since midnight this morning. With **Lookahead** set to **None**, LAD also loads up to midnight tonight, where before it stopped at the current time. See [History](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#history).
+- **No more freezes when lots changes at once.** When a refresh or live update changed many incidents or teams together, the map and registers could freeze for a second or more while every changed value flashed. The flashes look the same, but now cost almost nothing, so the map keeps moving.
 
 ## No false login banner from asset feeds
 
