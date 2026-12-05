@@ -18,6 +18,12 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Today means today in LAD
+
+*5 December 2026*
+
+- **History set to Today now loads from midnight.** LAD counted back from the current time, so with **Today** it loaded next to nothing. Now it loads everything since midnight this morning. With **Lookahead** set to **None**, LAD also loads up to midnight tonight, where before it stopped at the current time. See [History](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#history).
+
 ## No false login banner from asset feeds
 
 *5 December 2026 · [v2026.12.05](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.05)*

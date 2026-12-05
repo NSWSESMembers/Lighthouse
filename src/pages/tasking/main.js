@@ -57,7 +57,7 @@ import { Tag } from "./models/Tag.js";
 import { Enum } from './utils/enum.js';
 
 import { fetchSharedDefaults } from './utils/defaultAssetSync.js';
-import { jobMatchesConfigFilters, teamMatchesConfigFilters, filterDescriptionsToEnumIds } from './utils/configFilters.js';
+import { jobMatchesConfigFilters, teamMatchesConfigFilters, filterDescriptionsToEnumIds, fetchWindow } from './utils/configFilters.js';
 import { computeMatchedAssetsForTeam, setTeamAssets, unlinkTeam, unlinkAsset, isAssetUnmatched } from './utils/assetTeamMatching.js';
 import { compareByKey, compareJobsByKey } from './utils/tableSort.js';
 import { buildJobSuggestionPool, buildTeamSuggestionPool, filterJobsBySearchTerm, filterTeamsBySearchTerm } from './utils/searchMatching.js';
@@ -2782,13 +2782,7 @@ function VM() {
         const statusFilterToView = myViewModel.config.jobStatusFilter().map(status => `JobStatusTypeIds=${Enum.JobStatusType[status]?.Id}`).filter(id => id !== undefined).join('&');
         const incidentTypeFilterToView = myViewModel.config.incidentTypeFilter().map(type => `JobTypeIds=${Enum.IncidentType[type]?.Id}`).filter(id => id !== undefined).join('&');
         const sectorToView = myViewModel.config.sectorFilters().map(s => `SectorIds=${s.id}`).join('&');
-        var end = new Date();
-        var start = new Date();
-
-        start.setDate(end.getDate() - myViewModel.config.fetchPeriod());
-
-        start.setMinutes(start.getMinutes() + 5); // slight overlap to catch late updates and drift
-        end.setDate(end.getDate() + self.config.fetchForward());
+        const { start, end } = fetchWindow(myViewModel.config);
 
 
         myViewModel.jobsLoading(true);
@@ -2872,11 +2866,7 @@ function VM() {
         // Team type allow-list (Field / Operations / Aviation) -> Beacon TypeIds.
         // Empty array means "all types" -- teamSearch omits the param entirely.
         const typeFilterToView = filterDescriptionsToEnumIds(myViewModel.config.teamTypeFilter(), Enum.TeamType, 'Name');
-        var end = new Date();
-        var start = new Date();
-        start.setDate(end.getDate() - myViewModel.config.fetchPeriod());
-        start.setMinutes(start.getMinutes() + 5); // slight overlap to catch late updates and drift
-        end.setDate(end.getDate() + self.config.fetchForward());
+        const { start, end } = fetchWindow(myViewModel.config);
         myViewModel.teamsLoading(true);
         // See fetchAllJobsData -- protects against a push landing on one of
         // these teams while this request is in flight.

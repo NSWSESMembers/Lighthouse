@@ -57,9 +57,13 @@ With Live Updates off, LAD reloads every minute, whatever this is set to. Expand
 
 How far back to load data. The default is **1 week** — incidents and teams older than one week are not synced into LAD.
 
+**Today** loads everything since midnight this morning. The other settings count back from the current time, so **1 day** is the last 24 hours.
+
 ### Lookahead
 
 Whether incidents or teams created in the future are synced into LAD. The default is **None**.
+
+With **None**, LAD loads up to midnight tonight. A lookahead of 1 day or more counts forward from the current time.
 
 ### Live Updates
 
