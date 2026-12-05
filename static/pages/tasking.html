@@ -5288,6 +5288,7 @@
                 <div class="tsm-eu-quick" data-bind="foreach: estimateQuickButtons">
                     <button type="button" data-bind="text: label, click: $parent.onEstimateQuickClick, clickBubble: false"></button>
                 </div>
+                <!-- ko template: { name: 'tsm-add-minutes-template', data: { value: estimateCustomMinutes, invalid: estimateCustomInvalid, add: addEstimateCustomMinutes, keydown: onEstimateCustomKeydown } } --><!-- /ko -->
                 <!-- ko if: showDriveTime --><!-- ko template: { name: 'tsm-drive-time-template' } --><!-- /ko --><!-- /ko -->
                 <div class="tsm-eu-label">Or an exact time</div>
                 <div class="mb-2" data-bind="dateTime24: estimateDraft"></div>
@@ -5328,24 +5329,26 @@
             <!-- /ko -->
 
             <!-- ko if: needsETA -->
-            <!-- Same order as the Change ETA editor: add-to line, quick buttons, exact time. -->
+            <!-- Same order as the Change ETA editor: add-to line, quick buttons, add minutes, exact time. -->
             <div class="tsm-field-title">ETA</div>
             <div class="tsm-eu-label" data-bind="text: etaQuickLabel"></div>
             <div class="tsm-eu-quick" data-bind="foreach: etaQuickButtons">
                 <button type="button" data-bind="text: label, click: $parent.onEtaQuickButtonClick, clickBubble: false"></button>
             </div>
+            <!-- ko template: { name: 'tsm-add-minutes-template', data: { value: etaCustomMinutes, invalid: etaCustomInvalid, add: addEtaCustomMinutes, keydown: onEtaCustomKeydown } } --><!-- /ko -->
             <!-- ko if: showDriveTime --><!-- ko template: { name: 'tsm-drive-time-template' } --><!-- /ko --><!-- /ko -->
             <div class="tsm-eu-label">Or an exact time</div>
             <div class="mb-2" data-bind="dateTime24: eta"></div>
             <!-- /ko -->
 
             <!-- ko if: needsETC -->
-            <!-- Same order as the Change ETC editor: add-to line, quick buttons, exact time. -->
+            <!-- Same order as the Change ETC editor: add-to line, quick buttons, add minutes, exact time. -->
             <div class="tsm-field-title">ETC</div>
             <div class="tsm-eu-label" data-bind="text: etcQuickLabel"></div>
             <div class="tsm-eu-quick" data-bind="foreach: etcQuickButtons">
                 <button type="button" data-bind="text: label, click: $parent.onEtcQuickButtonClick, clickBubble: false"></button>
             </div>
+            <!-- ko template: { name: 'tsm-add-minutes-template', data: { value: etcCustomMinutes, invalid: etcCustomInvalid, add: addEtcCustomMinutes, keydown: onEtcCustomKeydown } } --><!-- /ko -->
             <div class="tsm-eu-label">Or an exact time</div>
             <div class="mb-2" data-bind="dateTime24: etc"></div>
             <!-- /ko -->
@@ -5371,6 +5374,18 @@
             </div>
         </div>
         <!-- /ko -->
+        </div>
+    </script>
+
+    <!-- "Or add minutes": any number of minutes, added like a quick button
+         (to the time picked so far). Enter or Add; the box then clears. -->
+    <script type="text/html" id="tsm-add-minutes-template">
+        <div class="tsm-eu-label">Or add minutes</div>
+        <div class="tsm-addmin">
+            <span class="tsm-addmin-plus">+</span>
+            <input type="text" inputmode="numeric" maxlength="4" class="form-control form-control-sm tsm-addmin-input" placeholder="e.g. 45" aria-label="Minutes to add" data-bind="textInput: value, css: { 'is-invalid': invalid }, event: { keydown: keydown }">
+            <span class="tsm-addmin-unit">min</span>
+            <button type="button" class="tsm-addmin-btn" data-bind="click: add, clickBubble: false">Add</button>
         </div>
     </script>
 
