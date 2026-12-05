@@ -6663,6 +6663,65 @@ body.dark-mode .beacon-login-banner {
   overflow-x: auto;
 }
 
+/* Popup drag grip (utils/popupDrag.js): sits in the popup's right gutter
+   under the close button. A moved popup hides its pointer tip and is joined
+   to its marker by a thin leader line instead. */
+.leaflet-popup .lh-popup-grip {
+  position: absolute;
+  top: 24px;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9a9a9a;
+  fill: currentColor;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 6px;
+}
+.leaflet-popup .lh-popup-grip--top {
+  top: 0;
+}
+.leaflet-popup .lh-popup-grip:hover {
+  color: #555;
+  background: rgba(0, 0, 0, 0.06);
+}
+.leaflet-popup.lh-popup--dragging,
+.leaflet-popup.lh-popup--dragging * {
+  cursor: grabbing !important;
+}
+.leaflet-popup.lh-popup--moved {
+  z-index: 0;
+}
+.leaflet-popup.lh-popup--moved .leaflet-popup-tip-container {
+  display: none;
+}
+.leaflet-popup .lh-popup-leader {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: -1;
+}
+.leaflet-popup .lh-popup-leader line {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.leaflet-popup .lh-popup-leader line + line {
+  stroke: rgba(30, 30, 30, 0.85);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  stroke-linecap: butt;
+}
+
 /* ===== Touch screens (iPad etc.) =====
    (pointer: coarse) only matches when the main pointer is a finger, so mouse
    and trackpad users keep the desktop sizes. */

@@ -27,6 +27,12 @@ The minimap in the bottom right shows the current view in context of the wider a
 
 Hold <kbd>Space</kbd> to temporarily hide all popups; release to bring them back.
 
+### Moving a Popup
+
+If a popup covers part of the map you need to see, drag it out of the way by the grip (six dots) under its cross in the top right. A moved popup stays where you put it next to its marker as you pan and zoom, and a dashed line joins it to the marker. Close the popup, or click its marker again, and next time it opens in the normal place.
+
+![A popup moved aside by its grip, with a dashed line back to its marker](images/popup-moved.png)
+
 ### Measuring Tool
 
 Measure distances between multiple points. Several separate measurements can be on the map at once.
@@ -215,7 +221,7 @@ Clicking an incident opens its popup and selects it in the Incident Register. Th
 - Date and time received
 - Assigned HQ
 
-Close the popup with the cross in its top right, or by clicking elsewhere on the map. When your mouse moves off the popup it becomes slightly transparent so you can see the map behind it.
+Close the popup with the cross in its top right, or by clicking elsewhere on the map. Drag the grip under the cross to [move the popup](#moving-a-popup) out of the way. When your mouse moves off the popup it becomes slightly transparent so you can see the map behind it.
 
 ![Incident popup](images/incident-popup.jpg)
 

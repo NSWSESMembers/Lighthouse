@@ -1,0 +1,225 @@
+import L from 'leaflet';
+
+// Lets the user drag any open map popup out of the way by a small grip
+// under its close button. Installed once for the whole map, so no popup
+// call site needs to know about it.
+//
+// The drag is kept as the popup's pixel `offset` from its point, so a
+// moved popup stays put relative to its marker through pans, zooms and
+// content re-renders (update() re-applies the offset). Once moved, the
+// pointer tip is hidden and a thin leader line joins the marker to the
+// popup instead. Closing the popup -- including clicking its marker
+// again -- snaps it back: the next open is in the normal place.
+
+const GRIP_CLASS = 'lh-popup-grip';
+const MOVED_CLASS = 'lh-popup--moved';
+const DRAGGING_CLASS = 'lh-popup--dragging';
+const LEADER_CLASS = 'lh-popup-leader';
+// Keep at least this much of the popup inside the map while dragging.
+const EDGE_MARGIN = 4;
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const GRIP_SVG = '<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true" focusable="false">'
+    + '<circle cx="2.5" cy="3" r="1.5"/><circle cx="7.5" cy="3" r="1.5"/>'
+    + '<circle cx="2.5" cy="8" r="1.5"/><circle cx="7.5" cy="8" r="1.5"/>'
+    + '<circle cx="2.5" cy="13" r="1.5"/><circle cx="7.5" cy="13" r="1.5"/></svg>';
+
+/**
+ * Point on rectangle `r` ({left, top, right, bottom}) nearest to (x, y).
+ * Inside the rectangle that's (x, y) itself.
+ */
+export function nearestPointOnRect(r, x, y) {
+    return {
+        x: Math.min(Math.max(x, r.left), r.right),
+        y: Math.min(Math.max(y, r.top), r.bottom),
+    };
+}
+
+/**
+ * Clamp a drag delta (dx, dy) so that `rect` (the popup's screen rect when
+ * the drag started) moved by it stays inside `bounds` (the map's screen
+ * rect), less `margin` on each side. A popup bigger than the map on an
+ * axis is pinned by its top/left edge.
+ */
+export function clampDelta(dx, dy, rect, bounds, margin = EDGE_MARGIN) {
+    const minX = bounds.left + margin - rect.left;
+    const maxX = bounds.right - margin - rect.right;
+    const minY = bounds.top + margin - rect.top;
+    const maxY = bounds.bottom - margin - rect.bottom;
+    return {
+        dx: Math.max(minX, Math.min(maxX, dx)),
+        dy: Math.max(minY, Math.min(maxY, dy)),
+    };
+}
+
+function isMoved(popup) {
+    return !!popup._lhDrag?.moved;
+}
+
+// Leader line from the popup's anchor point to the nearest point of its
+// content box, drawn in the popup container's own coordinates so it moves
+// with the popup (zoom animation included) at no extra cost.
+function drawLeader(popup) {
+    const state = popup._lhDrag;
+    const container = popup._container;
+    const wrapper = popup._wrapper;
+    if (!state || !container || !wrapper) return;
+    if (!state.moved) {
+        state.leader?.remove();
+        state.leader = null;
+        return;
+    }
+    if (!state.leader) {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('class', LEADER_CLASS);
+        svg.setAttribute('aria-hidden', 'true');
+        // A white halo under a dark dashed line, so it reads on any basemap
+        // (the map stays light in dark mode, but imagery is dark).
+        svg.appendChild(document.createElementNS(SVG_NS, 'line'));
+        svg.appendChild(document.createElementNS(SVG_NS, 'line'));
+        container.insertBefore(svg, container.firstChild);
+        state.leader = svg;
+    }
+    // The container is placed with `left`/`bottom` from the anchor point
+    // (see DivOverlay._updatePosition), plus its CSS bottom margin, so the
+    // anchor sits at (-left, height + bottom + margin) in its own box.
+    const marginBottom = parseInt(L.DomUtil.getStyle(container, 'marginBottom'), 10) || 0;
+    const ax = -popup._containerLeft;
+    const ay = container.offsetHeight + popup._containerBottom + marginBottom;
+    const box = {
+        left: wrapper.offsetLeft,
+        top: wrapper.offsetTop,
+        right: wrapper.offsetLeft + wrapper.offsetWidth,
+        bottom: wrapper.offsetTop + wrapper.offsetHeight,
+    };
+    const end = nearestPointOnRect(box, ax, ay);
+    for (const line of state.leader.children) {
+        line.setAttribute('x1', ax);
+        line.setAttribute('y1', ay);
+        line.setAttribute('x2', end.x);
+        line.setAttribute('y2', end.y);
+    }
+}
+
+function setOffset(popup, offset) {
+    popup.options.offset = offset;
+    popup._updatePosition();
+}
+
+function snapBack(popup) {
+    const state = popup._lhDrag;
+    if (!state) return;
+    state.resizeObserver?.disconnect();
+    state.resizeObserver = null;
+    if (state.moved) {
+        popup.options.offset = state.baseOffset;
+        state.moved = false;
+    }
+    if (popup._container) {
+        L.DomUtil.removeClass(popup._container, MOVED_CLASS);
+        L.DomUtil.removeClass(popup._container, DRAGGING_CLASS);
+    }
+    drawLeader(popup);
+}
+
+function startDrag(popup, ev) {
+    const map = popup._map;
+    const state = popup._lhDrag;
+    if (!map || !state || ev.button > 0) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+
+    const grip = ev.currentTarget;
+    const startX = ev.clientX;
+    const startY = ev.clientY;
+    const startOffset = L.point(popup.options.offset);
+    const rect = popup._wrapper.getBoundingClientRect();
+    const bounds = map.getContainer().getBoundingClientRect();
+    let dragged = false;
+
+    grip.setPointerCapture?.(ev.pointerId);
+
+    const move = e => {
+        const raw = { dx: e.clientX - startX, dy: e.clientY - startY };
+        if (!dragged && Math.abs(raw.dx) + Math.abs(raw.dy) < 3) return;
+        if (!dragged) {
+            dragged = true;
+            if (!state.moved) {
+                state.moved = true;
+                state.baseOffset = startOffset;
+                L.DomUtil.addClass(popup._container, MOVED_CLASS);
+                // Content inside a moved popup can still grow or shrink (live
+                // job updates) without an update() call -- keep the leader
+                // joined to it.
+                if (typeof ResizeObserver === 'function') {
+                    state.resizeObserver = new ResizeObserver(() => drawLeader(popup));
+                    state.resizeObserver.observe(popup._wrapper);
+                }
+            }
+            L.DomUtil.addClass(popup._container, DRAGGING_CLASS);
+        }
+        const d = clampDelta(raw.dx, raw.dy, rect, bounds);
+        // Screen y grows down and so does Leaflet's offset y.
+        setOffset(popup, L.point(startOffset.x + d.dx, startOffset.y + d.dy));
+    };
+    const end = () => {
+        grip.removeEventListener('pointermove', move);
+        grip.removeEventListener('pointerup', end);
+        grip.removeEventListener('pointercancel', end);
+        if (popup._container) L.DomUtil.removeClass(popup._container, DRAGGING_CLASS);
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+}
+
+function addGrip(popup) {
+    const container = popup._container;
+    if (!container || container.querySelector(`.${GRIP_CLASS}`)) return;
+    const grip = L.DomUtil.create('div', GRIP_CLASS, container);
+    grip.setAttribute('title', 'Drag to move this popup');
+    grip.setAttribute('aria-hidden', 'true');
+    grip.innerHTML = GRIP_SVG;
+    if (!popup.options.closeButton) L.DomUtil.addClass(grip, `${GRIP_CLASS}--top`);
+    // The map's own drag/click handlers listen for mouse/touch events, not
+    // pointer events -- stop those too so a grip drag never pans the map.
+    L.DomEvent.disableClickPropagation(grip);
+    grip.addEventListener('pointerdown', ev => startDrag(popup, ev));
+}
+
+let patched = false;
+
+// While a popup is moved, don't let autoPan pan the map to it (that's the
+// user's chosen spot, not something to "fix"), and keep its leader line
+// drawn whenever Leaflet repositions it.
+function patchPopup() {
+    if (patched) return;
+    patched = true;
+    const proto = L.Popup.prototype;
+    const adjustPan = proto._adjustPan;
+    const updatePosition = proto._updatePosition;
+    proto._adjustPan = function (...args) {
+        if (isMoved(this)) return;
+        return adjustPan.apply(this, args);
+    };
+    proto._updatePosition = function (...args) {
+        const result = updatePosition.apply(this, args);
+        if (isMoved(this)) drawLeader(this);
+        return result;
+    };
+}
+
+/**
+ * Make every popup on `map` draggable by a grip, snapping back on close.
+ * Call once, right after the map is created.
+ */
+export function initPopupDrag(map) {
+    patchPopup();
+    map.on('popupopen', e => {
+        const popup = e.popup;
+        if (!popup._lhDrag) popup._lhDrag = { moved: false, baseOffset: null, leader: null, resizeObserver: null };
+        else snapBack(popup); // reopened without a close (shouldn't happen, but be safe)
+        addGrip(popup);
+    });
+    map.on('popupclose', e => snapBack(e.popup));
+}
