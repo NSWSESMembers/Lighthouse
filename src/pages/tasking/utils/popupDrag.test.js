@@ -1,18 +1,28 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import L from 'leaflet';
-import { clampDelta, nearestPointOnRect, initPopupDrag } from './popupDrag.js';
+import { clampDelta, leaderEnd, initPopupDrag } from './popupDrag.js';
 
-describe('nearestPointOnRect', () => {
-  const r = { left: 10, top: 20, right: 110, bottom: 70 };
-  it('clamps a point below the box to its bottom edge', () => {
-    expect(nearestPointOnRect(r, 60, 200)).toEqual({ x: 60, y: 70 });
+describe('leaderEnd', () => {
+  const box = { left: 0, top: 0, right: 300, bottom: 200 };
+  const opts = { radius: 12, half: 13, inset: 2 };
+  it('meets the bottom edge straight above a marker below', () => {
+    expect(leaderEnd(box, 150, 400, opts)).toEqual({ x: 150, y: 198 });
   });
-  it('clamps a point off a corner to that corner', () => {
-    expect(nearestPointOnRect(r, -50, -50)).toEqual({ x: 10, y: 20 });
+  it('meets the left edge for a marker off to the left', () => {
+    expect(leaderEnd(box, -300, 100, opts)).toEqual({ x: 2, y: 100 });
   });
-  it('leaves a point inside the box where it is', () => {
-    expect(nearestPointOnRect(r, 50, 40)).toEqual({ x: 50, y: 40 });
+  it('stays clear of the rounded corner, off a corner', () => {
+    // 10 px past the right edge, 700 px below: the bottom edge, held in.
+    expect(leaderEnd(box, 310, 900, opts)).toEqual({ x: 275, y: 198 });
+    // Far out to the right, a little below: the right edge, held in.
+    expect(leaderEnd(box, 1000, 250, opts)).toEqual({ x: 298, y: 175 });
+  });
+  it('uses the middle of an edge too short to hold clear of both corners', () => {
+    expect(leaderEnd({ left: 0, top: 0, right: 40, bottom: 200 }, 20, 400, opts)).toEqual({ x: 20, y: 198 });
+  });
+  it('draws nothing with the marker under the popup', () => {
+    expect(leaderEnd(box, 100, 100, opts)).toBeNull();
   });
 });
 
