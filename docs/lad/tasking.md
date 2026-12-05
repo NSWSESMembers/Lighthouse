@@ -48,8 +48,6 @@ Clicking a team shows a confirmation with three options:
 
 Drag an incident from the Incident Register onto a team in the Team Register to task that team. Click and hold on the blue **+** / **−** icon at the left of the incident row, then drag it onto a team row.
 
-Incident popups on the Situation Map can also be dragged onto a team in the Team Register.
-
 ## Finding Nearby Teams
 
 - **Target Teams** on an expanded incident finds the closest teams and shows their straight-line distance to the incident.

@@ -606,6 +606,11 @@ body.dark-mode .leaflet-popup-content-wrapper {
   box-shadow: 0 3px 14px rgba(0, 0, 0, 0.6);
 }
 
+body.dark-mode .leaflet-popup .lh-popup-grip { color: #8a8a8a; }
+body.dark-mode .leaflet-popup .lh-popup-grip:hover {
+  color: #e0e0e0;
+  background: rgba(255, 255, 255, 0.08);
+}
 body.dark-mode .leaflet-popup-tip {
   background-color: #2d2d2d;
 }
