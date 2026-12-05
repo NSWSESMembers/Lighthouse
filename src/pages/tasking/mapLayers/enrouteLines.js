@@ -8,9 +8,42 @@ import { haversineMeters } from "../utils/onsiteGeofence.js";
 // incidents shown in LAD are drawn, and only teams with a matched asset that
 // has a position (the team's default asset). A line from a fix older than
 // STALE_MINUTES is drawn faded, as the team has likely moved on since.
+// Chevrons along each line point from the asset to the incident.
 
 export const ENROUTE_LINES_KEY = "enrouteLines";
 export const STALE_MINUTES = 15;
+
+const LINE_COLOR = "#0891b2";
+// On-screen spacing of the direction chevrons, and the shortest line that
+// gets one (shorter, the asset and incident markers cover it anyway).
+const ARROW_SPACING_PX = 90;
+const ARROW_MIN_PX = 36;
+
+/**
+ * Fractions (0-1) along a line `lengthPx` long on screen at which to put
+ * direction chevrons: one every ARROW_SPACING_PX, centred along the line;
+ * just the midpoint when only one fits, none when it's under ARROW_MIN_PX.
+ */
+export function arrowFractions(lengthPx) {
+  if (!(lengthPx >= ARROW_MIN_PX)) return [];
+  const n = Math.max(1, Math.floor(lengthPx / ARROW_SPACING_PX));
+  return Array.from({ length: n }, (_, i) => (i + 0.5) / n);
+}
+
+// Chevron pointing `angle` degrees clockwise from east, with a pale casing
+// so it reads on imagery and dark basemaps (as markers/assetTrails.js).
+function arrowIcon(angle, opacity) {
+  const d = "M-3.5,-6.5 L3,0 L-3.5,6.5";
+  return L.divIcon({
+    className: "enroute-line-arrow",
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+    html: `<svg viewBox="-9 -9 18 18" width="18" height="18" style="display:block;transform:rotate(${angle.toFixed(1)}deg);opacity:${opacity}">` +
+      `<path d="${d}" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.7"/>` +
+      `<path d="${d}" fill="none" stroke="${LINE_COLOR}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` +
+      "</svg>",
+  });
+}
 
 const num = (v) => {
   const u = ko.unwrap(v);
@@ -86,8 +119,9 @@ function linksSignature(links) {
     .join("|");
 }
 
-export function registerEnrouteLinesLayer(vm) {
+export function registerEnrouteLinesLayer(vm, map) {
   const teams = () => vm.filteredTeams();
+  let drawnLines = [];
 
   vm.mapVM.registerPollingLayer(ENROUTE_LINES_KEY, {
     label: "Enroute team lines",
@@ -96,20 +130,38 @@ export function registerEnrouteLinesLayer(vm) {
     // line fades once its position goes stale.
     refreshMs: 60 * 1000,
     visibleByDefault: false,
+    // Lines, not lines + chevrons
+    countFn: (bounds) => drawnLines.filter((l) => !bounds || bounds.intersects(l.getBounds())).length,
     fetchFn: async () => enrouteLinks(teams()),
     drawFn: (layerGroup, links) => {
+      drawnLines = [];
       for (const link of links || []) {
         const stale = link.fixAgeMin == null || link.fixAgeMin > STALE_MINUTES;
         const line = L.polyline([link.from, link.to], {
-          color: "#0891b2",
+          color: LINE_COLOR,
           weight: 3,
           opacity: stale ? 0.45 : 0.9,
           dashArray: "8 6",
         }).bindTooltip(tooltipHtml(link), { sticky: true, pane: "pane-popup-top", className: "enroute-line-tooltip" });
         layerGroup.addLayer(line);
+        drawnLines.push(line);
+
+        const pa = map.latLngToLayerPoint(link.from);
+        const pb = map.latLngToLayerPoint(link.to);
+        const angle = Math.atan2(pb.y - pa.y, pb.x - pa.x) * 180 / Math.PI;
+        for (const f of arrowFractions(pa.distanceTo(pb))) {
+          layerGroup.addLayer(L.marker(map.layerPointToLatLng(pa.add(pb.subtract(pa).multiplyBy(f))), {
+            icon: arrowIcon(angle, stale ? 0.45 : 1),
+            interactive: false,
+            keyboard: false,
+          }));
+        }
       }
     },
   });
+
+  // Chevron spacing is on screen, so it changes with the zoom
+  map.on("zoomend", () => vm.mapVM.refreshPollingLayer(ENROUTE_LINES_KEY));
 
   const overlay = vm.mapVM.stackOverlays().find((o) => o.key === ENROUTE_LINES_KEY);
   ko.computed(() => {

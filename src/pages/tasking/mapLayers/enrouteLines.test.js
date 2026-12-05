@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import ko from 'knockout';
-import { enrouteLinks, distanceText } from './enrouteLines.js';
+import { enrouteLinks, distanceText, arrowFractions } from './enrouteLines.js';
 
 const NOW = Date.parse('2026-12-05T10:00:00+11:00');
 
@@ -55,5 +55,16 @@ describe('distanceText', () => {
   it('uses metres under 1 km', () => {
     expect(distanceText(420.4)).toBe('420 m');
     expect(distanceText(2345)).toBe('2.3 km');
+  });
+});
+
+describe('arrowFractions', () => {
+  it('has none on a line too short to see, the midpoint when one fits', () => {
+    expect(arrowFractions(20)).toEqual([]);
+    expect(arrowFractions(60)).toEqual([0.5]);
+  });
+
+  it('spaces several evenly along a long line', () => {
+    expect(arrowFractions(400)).toEqual([0.125, 0.375, 0.625, 0.875]);
   });
 });

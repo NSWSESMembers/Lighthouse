@@ -3192,7 +3192,7 @@ function VM() {
 
     // --- Polling layers ---
     registerAircraftLayer(self, map, getToken, apiHost, params);
-    registerEnrouteLinesLayer(self);
+    registerEnrouteLinesLayer(self, map);
     registerTransportCamerasLayer(self, map, getToken, apiHost, params);
     registerHazardWatchWarningsLayer(self, apiHost);
 
