@@ -247,7 +247,7 @@ Set separate weights for **Rescue** and **Standard** (non-rescue) incidents, bal
 
 ## Sharing Configurations
 
-**Share** generates a code that captures your current filters and settings. Another user can click **Load**, enter the code and click **Go** to apply the same configuration.
+**Share** generates a code that captures your current filters and settings, and your map: which layers are switched on, the basemap and whether incidents are shown. Another user can click **Load**, enter the code and click **Go** to apply the same configuration. Layers they don't have, such as a collaborative layer they aren't subscribed to, are skipped, and their [layer presets](situation-map.md#layer-presets) stay their own.
 
 Production, Train, Test and Dev Beacon each keep their own Configuration, so changes on one don't affect the others. Loading a code replaces the Configuration for the Beacon you're on.
 
