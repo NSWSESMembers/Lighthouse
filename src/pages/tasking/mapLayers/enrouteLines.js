@@ -3,7 +3,7 @@ import ko from "knockout";
 import { escapeHtml } from "../../../shared/feedHtml.js";
 import { haversineMeters } from "../utils/onsiteGeofence.js";
 
-// "Enroute team lines" overlay (Layers menu -> Markers): a dashed line from
+// "Enroute Team Lines" overlay (Layers menu -> Markers): a dashed line from
 // each Enroute team's asset to the incident it's heading to. Only teams and
 // incidents shown in LAD are drawn, and only teams with a matched asset that
 // has a position (the team's default asset). A line from a fix older than
@@ -124,7 +124,7 @@ export function registerEnrouteLinesLayer(vm, map) {
   let drawnLines = [];
 
   vm.mapVM.registerPollingLayer(ENROUTE_LINES_KEY, {
-    label: "Enroute team lines",
+    label: "Enroute Team Lines",
     menuGroup: "Markers",
     // Local data: the redraw below follows the teams, plus a slow tick so a
     // line fades once its position goes stale.
