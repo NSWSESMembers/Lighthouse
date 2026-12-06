@@ -49,6 +49,91 @@ export function leaderEnd(box, ax, ay, { inset = 2 } = {}) {
 }
 
 /**
+ * How far along the segment p0 -> p1 (0-1) it first enters any of `shapes`:
+ * circles { cx, cy, r } and rects { left, top, right, bottom }. 1 when it
+ * enters none before p1, 0 when p0 is already inside one.
+ */
+export function segmentEntry(p0, p1, shapes) {
+    const dx = p1.x - p0.x;
+    const dy = p1.y - p0.y;
+    let best = 1;
+    for (const s of shapes) {
+        let t = null;
+        if ('r' in s) {
+            const fx = p0.x - s.cx;
+            const fy = p0.y - s.cy;
+            const a = dx * dx + dy * dy;
+            const c = fx * fx + fy * fy - s.r * s.r;
+            if (c <= 0) t = 0;
+            else if (a > 0) {
+                const b = 2 * (fx * dx + fy * dy);
+                const disc = b * b - 4 * a * c;
+                if (disc >= 0) t = (-b - Math.sqrt(disc)) / (2 * a);
+            }
+        } else {
+            // Slab test
+            let t0 = 0;
+            let t1 = 1;
+            for (const [p, d, lo, hi] of [[p0.x, dx, s.left, s.right], [p0.y, dy, s.top, s.bottom]]) {
+                if (d === 0) {
+                    if (p < lo || p > hi) { t0 = 2; break; }
+                } else {
+                    const ta = (lo - p) / d;
+                    const tb = (hi - p) / d;
+                    t0 = Math.max(t0, Math.min(ta, tb));
+                    t1 = Math.min(t1, Math.max(ta, tb));
+                }
+            }
+            if (t0 <= t1) t = t0;
+        }
+        if (t != null && t >= 0 && t < best) best = t;
+    }
+    return best;
+}
+
+// An asset pin's outline, in its code tab's SVG units: the ring (radius 20)
+// round the origin, and the tab above it (see CODE_TAB_PATH in
+// components/asset_icon.js). The tab SVG turns with the pin when it's
+// pushed out, so its units follow the pin whichever way it points.
+const PIN_RING = { cx: 0, cy: 0, r: 20 };
+const PIN_TAB = { left: -14, top: -33, right: 14, bottom: -9 };
+const PIN_LABEL_PX = 24;
+
+/**
+ * Where the leader line from `from` (popup container units) meets the
+ * popup's marker, when it's an asset pin: aimed at the pin's centre and
+ * stopped at its ring, or its code tab when that shows. null for anything
+ * else, which keeps the popup's anchor point.
+ */
+function pinEdge(popup, container, from) {
+    const icon = popup._source?._icon;
+    const label = icon?.querySelector?.('.asset-pin__label');
+    if (!label) return null;
+    const cRect = container.getBoundingClientRect();
+    const scale = container.offsetWidth ? cRect.width / container.offsetWidth : 1;
+    if (!scale) return null;
+    // Container units <-> screen px
+    const toScreen = (p) => ({ x: cRect.left + p.x * scale, y: cRect.top + p.y * scale });
+    const toLocal = (p) => ({ x: (p.x - cRect.left) / scale, y: (p.y - cRect.top) / scale });
+    const lRect = label.getBoundingClientRect();
+    const centre = { x: (lRect.left + lRect.right) / 2, y: (lRect.top + lRect.bottom) / 2 };
+    const p0 = toScreen(from);
+    let t;
+    const tab = icon.querySelector('.asset-pin__code');
+    const ctm = tab && tab.getClientRects().length ? tab.getScreenCTM?.() : null;
+    if (ctm) {
+        // In the tab's own units (affine, so t carries straight back)
+        const inv = ctm.inverse();
+        const local = (p) => new DOMPoint(p.x, p.y).matrixTransform(inv);
+        t = segmentEntry(local(p0), local(centre), [PIN_RING, PIN_TAB]);
+    } else {
+        const r = PIN_RING.r * (lRect.width / PIN_LABEL_PX || 1);
+        t = segmentEntry(p0, centre, [{ cx: centre.x, cy: centre.y, r }]);
+    }
+    return toLocal({ x: p0.x + (centre.x - p0.x) * t, y: p0.y + (centre.y - p0.y) * t });
+}
+
+/**
  * Clamp a drag delta (dx, dy) so that `rect` (the popup's screen rect when
  * the drag started) moved by it stays inside `bounds` (the map's screen
  * rect), less `margin` on each side. A popup bigger than the map on an
@@ -106,9 +191,12 @@ function drawLeader(popup) {
         bottom: wrapper.offsetTop + wrapper.offsetHeight,
     };
     const end = leaderEnd(box, ax, ay) ?? { x: ax, y: ay };
+    // On an asset pin, meet its outline rather than its popup anchor, which
+    // sits inside the ring
+    const start = (end.x !== ax || end.y !== ay) && pinEdge(popup, container, end) || { x: ax, y: ay };
     for (const line of state.leader.children) {
-        line.setAttribute('x1', ax);
-        line.setAttribute('y1', ay);
+        line.setAttribute('x1', start.x);
+        line.setAttribute('y1', start.y);
         line.setAttribute('x2', end.x);
         line.setAttribute('y2', end.y);
     }

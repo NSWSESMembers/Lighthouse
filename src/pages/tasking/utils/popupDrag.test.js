@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import L from 'leaflet';
-import { clampDelta, leaderEnd, initPopupDrag } from './popupDrag.js';
+import { clampDelta, leaderEnd, segmentEntry, initPopupDrag } from './popupDrag.js';
 
 describe('leaderEnd', () => {
   const box = { left: 0, top: 0, right: 300, bottom: 200 };
@@ -104,5 +104,24 @@ describe('initPopupDrag', () => {
     expect(stops).toBe(1);
     map._panAnim = null;
     map.remove();
+  });
+});
+
+describe('segmentEntry', () => {
+  const ring = { cx: 0, cy: 0, r: 20 };
+  const tab = { left: -14, top: -33, right: 14, bottom: -9 };
+  it('stops a line aimed at the centre on the ring', () => {
+    expect(segmentEntry({ x: 100, y: 0 }, { x: 0, y: 0 }, [ring])).toBeCloseTo(0.8);
+    expect(segmentEntry({ x: 0, y: 200 }, { x: 0, y: 0 }, [ring])).toBeCloseTo(0.9);
+  });
+  it('stops on the code tab when that is met first', () => {
+    // Straight down onto the pin: the tab top (y -33), not the ring (y -20)
+    expect(segmentEntry({ x: 0, y: -133 }, { x: 0, y: 0 }, [ring, tab])).toBeCloseTo(100 / 133);
+    // From the side, the ring comes first
+    expect(segmentEntry({ x: 100, y: 0 }, { x: 0, y: 0 }, [ring, tab])).toBeCloseTo(0.8);
+  });
+  it('is 0 from inside a shape and 1 when the segment misses them all', () => {
+    expect(segmentEntry({ x: 5, y: 5 }, { x: 0, y: 0 }, [ring])).toBe(0);
+    expect(segmentEntry({ x: 100, y: 100 }, { x: 60, y: 100 }, [ring, tab])).toBe(1);
   });
 });
