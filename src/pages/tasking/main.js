@@ -151,6 +151,8 @@ import {
 } from "./mapLayers/weather.js";
 
 import { fetchHqDetailsSummary } from './utils/hqSummary.js';
+import { createRefreshScheduler } from './utils/refreshScheduler.js';
+import { handleTaskingPush } from './signalr/taskingPush.js';
 
 import { installModalHotkeys } from './components/modalHotKeys.js';
 import { installMapContextMenu } from "./components/mapContextMenu.js";
@@ -1165,9 +1167,7 @@ function VM() {
         return {
             makeJobLink: (id) => `${params.source}/Jobs/${id}`,
 
-            fetchJobTasking: (jobId, cb) => {
-                self.fetchJobTasking(jobId, cb);
-            },
+            fetchJobTasking: (jobId, cb) => self.fetchJobTasking(jobId, cb),
 
             fetchJobById: (jobId, cb) => {
                 self.fetchJobById(jobId, cb);
@@ -2426,14 +2426,32 @@ function VM() {
 
     // The three below throw on an HTTP error (throwOnError) so Beacon's reason,
     // e.g. why a call-off was refused, reaches the user instead of being swallowed.
+    // One taskings fetch per job for a burst of changes -- our own change
+    // landing plus its SignalR push, or several pushes in a row.
+    const taskingRefreshes = createRefreshScheduler({ delayMs: 400 });
+    // The job's taskings rather than the team's: both bring the changed
+    // tasking with its ETA/ETC and status history, but the team's returns
+    // every tasking the team has had, each with its full job, where the job's
+    // is usually one or two.
+    self.scheduleTaskingRefresh = function (job) {
+        if (!job) return;
+        taskingRefreshes.request(job.id(), () => job.fetchTasking({ force: true }));
+    };
+
+    // After Beacon accepts a status/ETA change made here: show what we sent
+    // straight away, remember it so its SignalR echo doesn't fetch again
+    // (Tasking.applyOwnChange / isOwnChangeEcho), and fetch once to confirm.
+    self.afterOwnTaskingChange = function (tasking, action, payload) {
+        tasking.applyOwnChange(action, payload);
+        self.scheduleTaskingRefresh(tasking.job);
+        // Forced: the echo push, which used to refresh the team, now doesn't.
+        tasking.team?.refreshData({ force: true });
+    };
+
     self.updateTeamStatus = function (tasking, status, payload, cb) {
         BeaconClient.tasking.updateTeamStatus(tasking.id(), status, payload, { ...beaconCtx(token), throwOnError: true })
             .then((data) => {
-                tasking.job.fetchTasking({ force: true });
-                if (tasking.team?.isFilteredIn?.()) {
-                    tasking.team.fetchTasking({ force: true });
-                    tasking.team.refreshData();
-                }
+                self.afterOwnTaskingChange(tasking, status, payload);
                 cb(data || []);
             })
             .catch((err) => {
@@ -2446,11 +2464,7 @@ function VM() {
     self.callOffTeam = function (tasking, payload, cb) {
         BeaconClient.tasking.callOffTeam(tasking.id(), payload, { ...beaconCtx(token), throwOnError: true })
             .then((data) => {
-                tasking.job.fetchTasking({ force: true });
-                if (tasking.team?.isFilteredIn?.()) {
-                    tasking.team.fetchTasking({ force: true });
-                    tasking.team.refreshData();
-                }
+                self.afterOwnTaskingChange(tasking, "CallOff", payload);
                 cb(data || []);
             })
             .catch((err) => {
@@ -2463,11 +2477,7 @@ function VM() {
     self.untaskTeam = function (tasking, payload, cb) {
         BeaconClient.tasking.untaskTeam(tasking.id(), payload, { ...beaconCtx(token), throwOnError: true })
             .then((data) => {
-                tasking.job.fetchTasking({ force: true });
-                if (tasking.team?.isFilteredIn?.()) {
-                    tasking.team.fetchTasking({ force: true });
-                    tasking.team.refreshData();
-                }
+                self.afterOwnTaskingChange(tasking, "Untask", payload);
                 cb(data);
             })
             .catch((err) => {
@@ -2496,11 +2506,7 @@ function VM() {
         } else {
             throw new Error(`Unknown status action: ${action}`);
         }
-        tasking.job.fetchTasking({ force: true });
-        if (tasking.team?.isFilteredIn?.()) {
-            tasking.team.fetchTasking({ force: true });
-            tasking.team.refreshData();
-        }
+        self.afterOwnTaskingChange(tasking, action, payload);
         return data;
     }
 
@@ -4725,37 +4731,8 @@ document.addEventListener('DOMContentLoaded', function () {
         };
         getSubject('teamCreated').subscribe(admitTeamIfInFilter);
         getSubject('teamUpdated').subscribe(admitTeamIfInFilter);
-        const upsertTaskingFromPush = (message) => {
-            const jobRef = myViewModel.jobsById.get(message.JobId);
-            const teamRef = myViewModel.teamsById.get(message.TeamId);
-
-            if (jobRef && teamRef) {
-                // Both sides are already tracked locally, so the push payload
-                // alone is enough -- upsertTaskingFromPayload patches an
-                // existing tasking (updateFrom, field-by-field) or constructs
-                // and links a new one, using the refs we already have instead
-                // of the nested {Job, Team} objects it normally expects (this
-                // flat payload doesn't carry those). No network round-trip.
-                myViewModel.upsertTaskingFromPayload(message, { jobContext: jobRef, teamContext: teamRef });
-
-                // Tasking status changes (Enroute/Onsite/etc) are closely
-                // tied to the team's own state, but this payload doesn't
-                // carry the team's own fields -- pull a fresh copy of the
-                // whole team. force: true -- SignalR telling us this
-                // specific thing changed is an authoritative signal, not a
-                // generic "might be stale" trigger like an expand-click or
-                // timer, so it shouldn't get swallowed by a cooldown that
-                // happened to be bumped by something unrelated moments ago.
-                teamRef.refreshData({ force: true });
-                return;
-            }
-
-            // Job or team itself isn't tracked locally -- nothing to link
-            // the tasking to, so fall back to their normal refresh path,
-            // forced for the same reason as above.
-            jobRef?.refreshDataAndTasking({ force: true });
-            teamRef?.refreshDataAndTasking({ force: true });
-        };
+        // See signalr/taskingPush.js.
+        const upsertTaskingFromPush = (message) => handleTaskingPush(myViewModel, message);
 
         getSubject('taskingUpdated').subscribe(upsertTaskingFromPush);
         // Beacon registers created/updated pairs for jobs and teams, but only
