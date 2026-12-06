@@ -10,6 +10,8 @@ import { imageTime, latestImage, tweed } from './tweed.mjs';
 import { latestMhlImage, clarence } from './clarence.mjs';
 import { webcamIoImage, bellingen } from './bellingen.mjs';
 import { lastModifiedTime, coffsharbour } from './coffsharbour.mjs';
+import { lismore } from './lismore.mjs';
+import { byron } from './byron.mjs';
 import { newestSegment, cropFirstFrame, liveStill } from './videostill.mjs';
 import { spawnSync } from 'node:child_process';
 
@@ -314,7 +316,7 @@ const headers = (h) => ({ headers: new Headers(h) });
 
 describe('council flood cameras', () => {
   it('list each council\'s cameras, with where to ask for the latest image', async () => {
-    for (const [council, count] of [['tweed', 13], ['clarence', 9], ['bellingen', 6], ['coffsharbour', 1]]) {
+    for (const [council, count] of [['tweed', 13], ['clarence', 9], ['bellingen', 6], ['coffsharbour', 1], ['lismore', 3], ['byron', 4]]) {
       const features = await cameraList(council);
       expect(features).toHaveLength(count);
       const { item } = COUNCILS[council].datasets['flood-cameras'];
@@ -505,5 +507,24 @@ describe('Coffs Harbour bridge cameras', () => {
     const [f] = await coffsharbour.datasets['flood-cameras'].item.load('edwardsharp', { fetchHead });
     expect(f.properties).toMatchObject({ id: 'edwardsharp', takenAt: '2026-11-24T07:41:26.000Z' });
     expect(f.properties.imageUrl).toMatch(/^https:\/\/public\.disasterwatch-iotp\.com\.au\//);
+  });
+});
+
+describe('Lismore flood cameras', () => {
+  it("serves the camera's fixed latest image, its time from the Last-Modified", async () => {
+    const asked = [];
+    const fetchHead = async (url) => { asked.push(url); return headers({ 'last-modified': 'Sat, 05 Dec 2026 23:05:02 GMT' }); };
+    const [f] = await lismore.datasets['flood-cameras'].item.load('boatharbourroad', { fetchHead });
+    expect(asked).toEqual(['https://ldn.lismore.nsw.gov.au/FMC/LSM2_latest.jpg']);
+    expect(f.properties).toMatchObject({
+      id: 'boatharbourroad', imageUrl: 'https://ldn.lismore.nsw.gov.au/FMC/LSM2_latest.jpg', takenAt: '2026-12-05T23:05:02.000Z', timelapseUrl: null,
+    });
+  });
+});
+
+describe('Byron flood cameras', () => {
+  it("serves the camera's fixed Envault URL without fetching", async () => {
+    const [f] = await byron.datasets['flood-cameras'].item.load('mainarmroad', NO_FETCH);
+    expect(f.properties).toMatchObject({ id: 'mainarmroad', imageUrl: 'https://www.envault.com.au/api?contentUrl=66834a58aed02', takenAt: null });
   });
 });
