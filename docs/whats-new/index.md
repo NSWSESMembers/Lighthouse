@@ -29,6 +29,7 @@ The home page shows the first three `##` entries, so keep the title short.
 *5 December 2026*
 
 - **History set to Today now loads from midnight.** LAD counted back from the current time, so with **Today** it loaded next to nothing. Now it loads everything since midnight this morning. With **Lookahead** set to **None**, LAD also loads up to midnight tonight, where before it stopped at the current time. See [History](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#history).
+- **New Enroute Team Lines (Varley Lines) layer.** Under **Markers** in the Layers menu, **Enroute Team Lines (Varley Lines)** draws a dashed line from each Enroute team's asset to the incident it's heading to, with arrows pointing towards the incident, and keeps it up to date as the team moves. Hover over a line for the distance and how old the asset's position is. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 
 ## No false login banner from asset feeds
 

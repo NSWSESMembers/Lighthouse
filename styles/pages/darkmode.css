@@ -1570,3 +1570,14 @@ body.dark-mode .layout-preset-preview .preview-block {
 body.dark-mode .config-reset-detail { color: #9aa3ae; }
 body.dark-mode .lh-aircraft-popup-distress { color: #ff8a80; }
 body.dark-mode .lh-aircraft-popup-stale { color: #adb5bd; }
+
+body.dark-mode .leaflet-tooltip.enroute-line-tooltip {
+  background-color: #2d2d2d;
+  color: #e0e0e0;
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+body.dark-mode .leaflet-tooltip.enroute-line-tooltip.leaflet-tooltip-left:before { border-left-color: #2d2d2d; }
+body.dark-mode .leaflet-tooltip.enroute-line-tooltip.leaflet-tooltip-right:before { border-right-color: #2d2d2d; }
+body.dark-mode .leaflet-tooltip.enroute-line-tooltip.leaflet-tooltip-top:before { border-top-color: #2d2d2d; }
+body.dark-mode .leaflet-tooltip.enroute-line-tooltip.leaflet-tooltip-bottom:before { border-bottom-color: #2d2d2d; }
