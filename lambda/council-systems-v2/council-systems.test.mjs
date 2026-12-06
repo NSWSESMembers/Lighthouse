@@ -11,6 +11,7 @@ import { latestMhlImage, clarence } from './clarence.mjs';
 import { webcamIoImage, bellingen } from './bellingen.mjs';
 import { lastModifiedTime, coffsharbour } from './coffsharbour.mjs';
 import { lismore } from './lismore.mjs';
+import { byron } from './byron.mjs';
 import { newestSegment, cropFirstFrame, liveStill } from './videostill.mjs';
 import { spawnSync } from 'node:child_process';
 
@@ -315,7 +316,7 @@ const headers = (h) => ({ headers: new Headers(h) });
 
 describe('council flood cameras', () => {
   it('list each council\'s cameras, with where to ask for the latest image', async () => {
-    for (const [council, count] of [['tweed', 13], ['clarence', 9], ['bellingen', 6], ['coffsharbour', 1], ['lismore', 3]]) {
+    for (const [council, count] of [['tweed', 13], ['clarence', 9], ['bellingen', 6], ['coffsharbour', 1], ['lismore', 3], ['byron', 4]]) {
       const features = await cameraList(council);
       expect(features).toHaveLength(count);
       const { item } = COUNCILS[council].datasets['flood-cameras'];
@@ -518,5 +519,12 @@ describe('Lismore flood cameras', () => {
     expect(f.properties).toMatchObject({
       id: 'boatharbourroad', imageUrl: 'https://ldn.lismore.nsw.gov.au/FMC/LSM2_latest.jpg', takenAt: '2026-12-05T23:05:02.000Z', timelapseUrl: null,
     });
+  });
+});
+
+describe('Byron flood cameras', () => {
+  it("serves the camera's fixed Envault URL without fetching", async () => {
+    const [f] = await byron.datasets['flood-cameras'].item.load('mainarmroad', NO_FETCH);
+    expect(f.properties).toMatchObject({ id: 'mainarmroad', imageUrl: 'https://www.envault.com.au/api?contentUrl=66834a58aed02', takenAt: null });
   });
 });

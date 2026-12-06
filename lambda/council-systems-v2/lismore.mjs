@@ -10,6 +10,10 @@
  * once rising water is detected.
  *
  * Positions are from the council page's Google Maps link for each camera.
+ * Which way each looks: worked out by us from the road (OpenStreetMap), aerial
+ * imagery (NSW Spatial Services) and its image, including the shadows at the
+ * time stamped on it.
+ *
  * The Bruxner Highway at Ballina Road camera the page mentions is a Live
  * Traffic camera, not the council's, so it isn't here.
  */
@@ -33,9 +37,9 @@ const camera = (id, n, name, lat, lng, more = {}) => {
 };
 
 const CAMERAS = [
-  camera('wyrallahroad', 1, 'Wyrallah Road, Monaltrie (Gundurimba Creek)', -28.845529, 153.289177),
-  camera('boatharbourroad', 2, 'Boatharbour Road, Boat Harbour (Wilsons River)', -28.780568, 153.357689),
-  camera('nimbinroad', 3, 'Nimbin Road, Coffee Camp (Goolmangar Creek)', -28.643355, 153.219821),
+  camera('wyrallahroad', 1, 'Wyrallah Road, Monaltrie (Gundurimba Creek)', -28.845529, 153.289177, { bearing: 198 }),
+  camera('boatharbourroad', 2, 'Boatharbour Road, Boat Harbour (Wilsons River)', -28.780568, 153.357689, { bearing: 210 }),
+  camera('nimbinroad', 3, 'Nimbin Road, Coffee Camp (Goolmangar Creek)', -28.643355, 153.219821, { bearing: 320 }),
 ];
 
 export const lismore = {

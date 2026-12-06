@@ -23,6 +23,7 @@ from them.
 | `/lad_v2/council/bellingen/flood-cameras` (and `/{id}`) | Bellingen Shire Council's bridge flood cameras on webcam.io (latest image read from its `latest.jpg` redirect with a HEAD request) |
 | `/lad_v2/council/coffsharbour/flood-cameras` (and `/{id}`) | City of Coffs Harbour's Edward Sharp Bridge camera (DisasterWatch, one fixed latest-image URL; its time from a HEAD request) |
 | `/lad_v2/council/lismore/flood-cameras` (and `/{id}`) | Lismore City Council's 3 flood cameras on its own server (`ldn.lismore.nsw.gov.au/FMC`, one fixed latest-image URL each; its time from a HEAD request) |
+| `/lad_v2/council/byron/flood-cameras` (and `/{id}`) | Byron Shire Council's 4 flood cameras around Mullumbimby (Envault, one fixed latest-image URL each; the time is only stamped on the image). Positions from the council's Emergency Dashboard camera layer |
 
 Anything else is a 404. Everything is public data except Parramatta's forecast
 alerts and flood hazard, which use a Lizard API key (below).
@@ -219,6 +220,7 @@ Feature properties:
 | `bellingen.mjs` | Bellingen Shire Council bridge flood cameras (webcam.io) |
 | `coffsharbour.mjs` | City of Coffs Harbour bridge camera (DisasterWatch) |
 | `lismore.mjs` | Lismore City Council flood cameras (the council's own image server) |
+| `byron.mjs` | Byron Shire Council flood cameras (Envault) |
 | `geometry.mjs` | Polygon simplification (about 1 m), for councils' survey-detail polygons |
 | `council-systems.test.mjs` | Unit tests, run by `npm test` from the repo root (invented data) |
 
