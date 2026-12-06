@@ -115,6 +115,7 @@ import {
     parsePresets, serialisePresets, cleanName, newPresetId,
     presetState, presetToggleChanges, setPinned, missingDefaults, restoreDefaults, isDefaultPresets, listNames,
 } from "./utils/layerPresets.js";
+import { captureMapLayers, applyMapLayers } from "./utils/sharedMapLayers.js";
 import { registerNSWDeclaredDamsLayer } from "./mapLayers/dams.js";
 import { registerBOMLandWarningsLayer } from "./mapLayers/bom.js";
 import { registerRainRadarLayer } from "./mapLayers/rainviewer.js";
@@ -3620,6 +3621,38 @@ function VM() {
                 icon.classList.toggle("fa-toggle-on", on);
                 icon.classList.toggle("fa-toggle-off", !on);
             }
+        },
+
+        /** Overlays on/off, basemap and incidents toggle, for a shared config. */
+        getShareLayers() {
+            return captureMapLayers({
+                overlayKeys: this._rows?.keys() || [],
+                isOn: (key) => !!this._isLayerOn(key),
+                basemap: this._baseKey,
+                incidentsVisible: self.incidentsVisible(),
+            });
+        },
+
+        /** Apply a shared config's map layers (utils/sharedMapLayers.js). */
+        applyShareLayers(shared) {
+            applyMapLayers(shared, {
+                hasOverlay: (key) => !!this._rows?.has(key),
+                setOverlay: (key, on) => this._setRow(key, on),
+                hasBasemap: (key) => !!this._container?.querySelector(`.ld-base-tile[data-base="${CSS.escape(key)}"]`),
+                setBasemap: (key) => {
+                    if (key === this._baseKey) return;
+                    this._setBasemap(key, this._map);
+                    this._baseKey = key;
+                    localStorage.setItem("map.base", key);
+                    this._markBasemap(key);
+                },
+                setIncidentsVisible: (on) => {
+                    if (on === self.incidentsVisible()) return;
+                    self.incidentsVisible(on);
+                    // its drawer toggle only repaints itself on a click
+                    this.refresh();
+                },
+            });
         },
 
         // --- Layer presets (utils/layerPresets.js) ---
