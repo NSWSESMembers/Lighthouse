@@ -1,6 +1,6 @@
 export function buildJobPopupKO() {
   return `
-  <div class="job-popup" data-bind="with: job, draggableRow: { data: job, kind: 'job' }" draggable="true">
+  <div class="job-popup" data-bind="with: job">
     <!-- Header -->
     <div id="jobIdentifier"
          class="fw-bold text-center"
