@@ -93,3 +93,53 @@ describe('travelAngle', () => {
         expect(travelAngle({ x: 0, y: 10 }, { x: 0, y: 0 })).toBe(-90);  // up the screen
     });
 });
+
+describe('AssetTrails hover', () => {
+    const asset = (id) => ({ id: () => id, latitude: () => null, longitude: () => null, lastSeen: { subscribe: () => ({ dispose() {} }) } });
+
+    async function make() {
+        const { AssetTrails } = await import('./assetTrails.js');
+        const L = (await import('leaflet')).default;
+        const el = document.createElement('div');
+        document.body.appendChild(el);
+        const map = L.map(el).setView([-33.8, 151.2], 12);
+        const trails = new AssetTrails(map);
+        trails.enabled = true;
+        const drawn = [];
+        trails._drawTrail = (id) => drawn.push(id);
+        return { trails, drawn };
+    }
+
+    it('draws the hovered trail and the selected one, hovered first', async () => {
+        const { trails, drawn } = await make();
+        trails.select(asset(1));
+        drawn.length = 0;
+        trails.hover(asset(2));
+        expect(drawn).toEqual(['2', '1']);
+    });
+
+    it('draws a trail once when it is both hovered and selected', async () => {
+        const { trails, drawn } = await make();
+        trails.select(asset(1));
+        drawn.length = 0;
+        trails.hover(asset(1));
+        expect(drawn).toEqual(['1']);
+    });
+
+    it('stops drawing the hovered trail when the mouse leaves', async () => {
+        const { trails, drawn } = await make();
+        trails.hover(asset(2));
+        drawn.length = 0;
+        trails.hover(null);
+        expect(drawn).toEqual([]);
+    });
+
+    it('clears the hover when the hovered asset is untracked', async () => {
+        const { trails } = await make();
+        const a = asset(3);
+        trails.track(a);
+        trails.hover(a);
+        trails.untrack(a);
+        expect(trails.hovered).toBe(null);
+    });
+});
