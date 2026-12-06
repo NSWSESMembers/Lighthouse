@@ -1,6 +1,6 @@
 /**
  * A council's flood cameras as a dataset (tweed.mjs, clarence.mjs,
- * bellingen.mjs, coffsharbour.mjs):
+ * bellingen.mjs, coffsharbour.mjs, lismore.mjs):
  *
  *   {council}/flood-cameras        the cameras from the council module's own
  *                                  list, so it never calls the council's site

@@ -18,6 +18,12 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Lismore flood cameras
+
+*6 December 2026*
+
+- **Lismore City Council's flood cameras on the LAD map.** Under **Council Systems** › **Council Flood Cameras**, **Lismore Flood Cameras** shows the council's cameras at Wyrallah Road (Monaltrie), Boatharbour Road (Boat Harbour) and Nimbin Road (Coffee Camp). Click one for its latest image. They take a picture twice a day until they detect rising water, then every 15 minutes, so check the time on the image. See [Clickable Overlay Markers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#clickable-overlay-markers).
+
 ## Move map popups out of the way
 
 *5 December 2026*

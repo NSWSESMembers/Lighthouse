@@ -22,6 +22,7 @@ from them.
 | `/lad_v2/council/clarence/flood-cameras` (and `/{id}`) | Clarence Valley Council's 9 flood cameras: Prince Street, Grafton (Manly Hydraulics Laboratory, latest image read from MHL's animation page), Bluff Bridge (Envault, one fixed latest-image URL), and seven published only as one live video, a grid of them: each one's still is cut from the video's newest frame with ffmpeg (`videostill.mjs`). Palmer's Island (off) has an approximate position and no bearing yet |
 | `/lad_v2/council/bellingen/flood-cameras` (and `/{id}`) | Bellingen Shire Council's bridge flood cameras on webcam.io (latest image read from its `latest.jpg` redirect with a HEAD request) |
 | `/lad_v2/council/coffsharbour/flood-cameras` (and `/{id}`) | City of Coffs Harbour's Edward Sharp Bridge camera (DisasterWatch, one fixed latest-image URL; its time from a HEAD request) |
+| `/lad_v2/council/lismore/flood-cameras` (and `/{id}`) | Lismore City Council's 3 flood cameras on its own server (`ldn.lismore.nsw.gov.au/FMC`, one fixed latest-image URL each; its time from a HEAD request) |
 
 Anything else is a 404. Everything is public data except Parramatta's forecast
 alerts and flood hazard, which use a Lizard API key (below).
@@ -217,6 +218,7 @@ Feature properties:
 | `videostill.mjs` | A still cut from a live HLS video with ffmpeg: the newest segment's first frame, one camera's box |
 | `bellingen.mjs` | Bellingen Shire Council bridge flood cameras (webcam.io) |
 | `coffsharbour.mjs` | City of Coffs Harbour bridge camera (DisasterWatch) |
+| `lismore.mjs` | Lismore City Council flood cameras (the council's own image server) |
 | `geometry.mjs` | Polygon simplification (about 1 m), for councils' survey-detail polygons |
 | `council-systems.test.mjs` | Unit tests, run by `npm test` from the repo root (invented data) |
 
