@@ -3,7 +3,7 @@ import ko from "knockout";
 import { escapeHtml } from "../../../shared/feedHtml.js";
 import { haversineMeters } from "../utils/onsiteGeofence.js";
 
-// "Enroute Team Lines" overlay (Layers menu -> Markers): a dashed line from
+// "Enroute Team Lines (Varley Lines)" overlay (Layers menu -> Markers): a dashed line from
 // each Enroute team's asset to the incident it's heading to. Only teams and
 // incidents shown in LAD are drawn, and only teams with a matched asset that
 // has a position (the team's default asset). A line from a fix older than
@@ -33,7 +33,7 @@ export function arrowFractions(lengthPx) {
 // Chevron pointing `angle` degrees clockwise from east, with a pale casing
 // so it reads on imagery and dark basemaps (as markers/assetTrails.js).
 function arrowIcon(angle, opacity) {
-  const d = "M-3.5,-6.5 L3,0 L-3.5,6.5";
+  const d = "M-4.5,-5 L3,0 L-4.5,5";
   return L.divIcon({
     className: "enroute-line-arrow",
     iconSize: [18, 18],
@@ -54,8 +54,8 @@ const num = (v) => {
 
 /**
  * One entry per Enroute tasking that can be drawn:
- * [{ team, tasking, asset, from: [lat, lng], to: [lat, lng], metres, fixAgeMin }].
- * fixAgeMin is null when the asset has no usable lastSeen.
+ * [{ team, tasking, asset, from: [lat, lng], to: [lat, lng], metres, seenMs, fixAgeMin }].
+ * seenMs and fixAgeMin are null when the asset has no usable lastSeen.
  */
 export function enrouteLinks(teams, nowMs = Date.now()) {
   const out = [];
@@ -71,7 +71,8 @@ export function enrouteLinks(teams, nowMs = Date.now()) {
     const aLng = num(asset.longitude);
     if (aLat == null || aLng == null) continue;
     const seen = Date.parse(ko.unwrap(asset.lastSeen) || "");
-    const fixAgeMin = Number.isFinite(seen) ? Math.max(0, Math.floor((nowMs - seen) / 60000)) : null;
+    const seenMs = Number.isFinite(seen) ? seen : null;
+    const fixAgeMin = fixAgeMinutes(seenMs, nowMs);
     for (const tasking of taskings) {
       const jLat = num(tasking.job.address?.latitude);
       const jLng = num(tasking.job.address?.longitude);
@@ -83,11 +84,33 @@ export function enrouteLinks(teams, nowMs = Date.now()) {
         from: [aLat, aLng],
         to: [jLat, jLng],
         metres: haversineMeters(aLat, aLng, jLat, jLng),
+        seenMs,
         fixAgeMin,
       });
     }
   }
   return out;
+}
+
+function fixAgeMinutes(seenMs, nowMs) {
+  return seenMs == null ? null : Math.max(0, Math.floor((nowMs - seenMs) / 60000));
+}
+
+const isStale = (fixAgeMin) => fixAgeMin == null || fixAgeMin > STALE_MINUTES;
+
+/**
+ * Milliseconds until the next drawn line goes stale (its fix age passes
+ * STALE_MINUTES), or null when none will: lines without a fix time are
+ * already stale.
+ */
+export function msUntilNextStale(links, nowMs = Date.now()) {
+  let next = null;
+  for (const l of links || []) {
+    if (l.seenMs == null || isStale(fixAgeMinutes(l.seenMs, nowMs))) continue;
+    const ms = l.seenMs + (STALE_MINUTES + 1) * 60000 - nowMs;
+    if (next == null || ms < next) next = ms;
+  }
+  return next == null ? null : Math.max(0, next);
 }
 
 export function distanceText(metres) {
@@ -103,10 +126,11 @@ function fixAgeText(minutes) {
 }
 
 function tooltipHtml(link) {
+  const fixAgeMin = fixAgeMinutes(link.seenMs, Date.now());
   const callsign = escapeHtml(link.team.callsign?.() || "Team");
   const job = escapeHtml(link.tasking.job.identifier?.() || "?");
   return `<b>${callsign}</b> enroute to <b>${job}</b><br>` +
-    `${distanceText(link.metres)} in a straight line, ${fixAgeText(link.fixAgeMin)}`;
+    `${distanceText(link.metres)} in a straight line, ${fixAgeText(fixAgeMin)}`;
 }
 
 // Changes when anything drawn would change, so the layer only redraws then.
@@ -114,7 +138,7 @@ function linksSignature(links) {
   return links
     .map((l) => [
       l.tasking.id?.(), l.team.callsign?.(), l.tasking.job.identifier?.(),
-      ...l.from, ...l.to, l.fixAgeMin != null && l.fixAgeMin > STALE_MINUTES,
+      ...l.from, ...l.to, isStale(l.fixAgeMin),
     ].join(","))
     .join("|");
 }
@@ -122,27 +146,33 @@ function linksSignature(links) {
 export function registerEnrouteLinesLayer(vm, map) {
   const teams = () => vm.filteredTeams();
   let drawnLines = [];
+  let staleTimer = null;
 
   vm.mapVM.registerPollingLayer(ENROUTE_LINES_KEY, {
-    label: "Enroute Team Lines",
+    label: "Enroute Team Lines (Varley Lines)",
     menuGroup: "Markers",
-    // Local data: the redraw below follows the teams, plus a slow tick so a
-    // line fades once its position goes stale.
-    refreshMs: 60 * 1000,
+    // Local data, so no polling: it redraws when the teams change (below),
+    // and once more when a line's position goes stale.
+    refreshMs: 0,
     visibleByDefault: false,
+    // Line and chevrons share the layer pane, so this fades both alike
+    defaultOpacity: 90,
     // Lines, not lines + chevrons
     countFn: (bounds) => drawnLines.filter((l) => !bounds || bounds.intersects(l.getBounds())).length,
     fetchFn: async () => enrouteLinks(teams()),
     drawFn: (layerGroup, links) => {
       drawnLines = [];
+      clearTimeout(staleTimer);
+      const nextStale = msUntilNextStale(links);
+      if (nextStale != null) staleTimer = setTimeout(() => vm.mapVM.refreshPollingLayer(ENROUTE_LINES_KEY), nextStale + 500);
       for (const link of links || []) {
-        const stale = link.fixAgeMin == null || link.fixAgeMin > STALE_MINUTES;
+        const stale = isStale(link.fixAgeMin);
         const line = L.polyline([link.from, link.to], {
           color: LINE_COLOR,
           weight: 3,
-          opacity: stale ? 0.45 : 0.9,
+          opacity: stale ? 0.45 : 1,
           dashArray: "8 6",
-        }).bindTooltip(tooltipHtml(link), { sticky: true, pane: "pane-popup-top", className: "enroute-line-tooltip" });
+        }).bindTooltip(() => tooltipHtml(link), { sticky: true, pane: "pane-popup-top", className: "enroute-line-tooltip" });
         layerGroup.addLayer(line);
         drawnLines.push(line);
 
@@ -168,5 +198,5 @@ export function registerEnrouteLinesLayer(vm, map) {
     // Only follow the teams while the layer is on
     if (!overlay?.visible()) return null;
     return linksSignature(enrouteLinks(teams()));
-  }).extend({ rateLimit: 500 }).subscribe(() => vm.mapVM.refreshPollingLayer(ENROUTE_LINES_KEY));
+  }).subscribe(() => vm.mapVM.refreshPollingLayer(ENROUTE_LINES_KEY));
 }

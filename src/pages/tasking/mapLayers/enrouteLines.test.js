@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import ko from 'knockout';
-import { enrouteLinks, distanceText, arrowFractions } from './enrouteLines.js';
+import { enrouteLinks, distanceText, arrowFractions, msUntilNextStale } from './enrouteLines.js';
 
 const NOW = Date.parse('2026-12-05T10:00:00+11:00');
 
@@ -66,5 +66,19 @@ describe('arrowFractions', () => {
 
   it('spaces several evenly along a long line', () => {
     expect(arrowFractions(400)).toEqual([0.125, 0.375, 0.625, 0.875]);
+  });
+});
+
+describe('msUntilNextStale', () => {
+  const link = (lastSeen) => enrouteLinks([team([tasking('Enroute', job('J1', -33.9, 151.2))], [asset(-33.8, 151.1, lastSeen)])], NOW)[0];
+
+  it('times the redraw for when the freshest-to-expire line passes 15 minutes', () => {
+    // Seen 2 min and 10 min ago: the 10-minute one goes stale first, at 16 whole minutes
+    expect(msUntilNextStale([link('2026-12-05T09:58:00+11:00'), link('2026-12-05T09:50:00+11:00')], NOW)).toBe(6 * 60000);
+  });
+
+  it('has nothing to wait for when every line is already stale or has no fix time', () => {
+    expect(msUntilNextStale([link('2026-12-05T09:30:00+11:00'), link('')], NOW)).toBeNull();
+    expect(msUntilNextStale([], NOW)).toBeNull();
   });
 });
