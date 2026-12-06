@@ -24,11 +24,18 @@ The home page shows the first three `##` entries, so keep the title short.
 
 - **Team taskings show the incident type the same way as the incident list.** The **Taskings** list in an expanded team, and the taskings in an asset's popup, showed the full type without its category, such as *Storm*, where the incident list showed *Storm-2*. They now show the same short type and category as the incident list, such as *Storm-2* or *Flood Evac-1*. See [Team Taskings](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#team-taskings).
 
+## Hover for an asset's trail in LAD
+
+*5 December 2026*
+
+- **Hover over an asset to see where it has been.** An asset's breadcrumb trail used to show only while its popup was open. Now it also shows while the mouse is over its marker, so you can check a vehicle's recent travel without opening it. See [Asset Breadcrumb Trails](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-breadcrumb-trails).
+
 ## Today means today in LAD
 
 *5 December 2026*
 
 - **History set to Today now loads from midnight.** LAD counted back from the current time, so with **Today** it loaded next to nothing. Now it loads everything since midnight this morning. With **Lookahead** set to **None**, LAD also loads up to midnight tonight, where before it stopped at the current time. See [History](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#history).
+- **New Enroute Team Lines (Varley Lines) layer.** Under **Markers** in the Layers menu, **Enroute Team Lines (Varley Lines)** draws a dashed line from each Enroute team's asset to the incident it's heading to, with arrows pointing towards the incident, and keeps it up to date as the team moves. Hover over a line for the distance and how old the asset's position is. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 
 ## No false login banner from asset feeds
 

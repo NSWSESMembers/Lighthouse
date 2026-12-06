@@ -43,6 +43,23 @@ function focusWhilePopupOpen(marker) {
 }
 
 /**
+ * While the mouse is over a pin, draw its asset's breadcrumb trail. Not on
+ * touch screens: a tap fires mouseover but never mouseout, which would leave
+ * the trail stuck on (the tap opens the popup, which shows it anyway).
+ */
+function trailOnHover(marker, viewModel, asset) {
+  const trails = () => viewModel.mapVM.assetTrails;
+  const canHover = () => !window.matchMedia?.('(hover: none)').matches;
+  const leave = () => {
+    const t = trails();
+    if (t && t.hovered != null && t.hovered === String(asset.id?.())) t.hover(null);
+  };
+  marker.on('mouseover', () => { if (canHover()) trails()?.hover(asset); });
+  marker.on('mouseout', leave);
+  marker.on('remove', leave);
+}
+
+/**
  * Smoothly move (or just set) the marker to a position. onMove runs after
  * every step, including the last. marker._pinMoving is true while it's on
  * the way, so the pin layout lets it fit in around pins that aren't moving.
@@ -150,6 +167,7 @@ export function attachAssetMarker(ko, map, viewModel, asset) {
       viewModel.mapVM.setOpen('asset', asset);
     });
     focusWhilePopupOpen(asset.marker);
+    trailOnHover(asset.marker, viewModel, asset);
   }
 
   // Already wired? Done.
@@ -238,6 +256,7 @@ export function attachUnmatchedAssetMarker(ko, map, viewModel, asset) {
       viewModel.mapVM.setOpen('asset', asset);
     });
     focusWhilePopupOpen(asset.unmatchedMarker);
+    trailOnHover(asset.unmatchedMarker, viewModel, asset);
   }
 
   // subs (separate from asset._markerSubs)

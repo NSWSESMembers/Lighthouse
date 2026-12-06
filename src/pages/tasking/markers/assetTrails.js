@@ -7,9 +7,10 @@
  * line fades out with age, so you can see which way the vehicle came and
  * roughly how long ago.
  *
- * Only the selected asset's trail is drawn (the one whose popup is open),
- * so the map stays clear. Fixes are recorded for every asset all the time,
- * so selecting one shows where it has been.
+ * Only the selected asset's trail (the one whose popup is open) and the
+ * hovered asset's are drawn, so the map stays clear. Fixes are recorded for
+ * every asset all the time, so selecting or hovering over one shows where
+ * it has been.
  *
  * Trails are kept in memory and in localStorage (so a page reload doesn't
  * lose them), never sent anywhere.
@@ -132,8 +133,9 @@ export class AssetTrails {
         this.minutes = 30;
         this.trails = new Map();   // key -> [{ lat, lng, t }]
         this.tracked = new Map();  // key -> Asset
-        this.selected = null;      // key of the asset whose trail is drawn
-        this.group = null;         // its drawn trail
+        this.selected = null;      // key of the asset whose popup is open
+        this.hovered = null;       // key of the asset under the mouse
+        this.groups = [];          // their drawn trails
 
         const pane = map.getPane(PANE) || map.createPane(PANE);
         pane.style.pointerEvents = 'none';
@@ -143,7 +145,7 @@ export class AssetTrails {
         this.renderer = L.canvas({ pane: PANE, padding: 0.5 });
         this.layer = L.layerGroup();
         // Which segments have room for an arrow depends on the zoom.
-        map.on('zoomend', () => { if (this.group) this._draw(); });
+        map.on('zoomend', () => { if (this.groups.length) this._draw(); });
 
         this._load();
         window.addEventListener('pagehide', () => {
@@ -177,7 +179,7 @@ export class AssetTrails {
         } else {
             // Off means no history is kept, not just hidden.
             this.layer.clearLayers();
-            this.group = null;
+            this.groups = [];
             this.layer.remove();
             this.trails.clear();
             this._save();
@@ -197,7 +199,7 @@ export class AssetTrails {
         // A fix writes latLng then lastSeen (Asset.updateFromJson), so
         // record on lastSeen: by then both are the new fix's.
         asset._trailSub = asset.lastSeen.subscribe(() => {
-            if (this._record(asset) && id === this.selected) this._draw();
+            if (this._record(asset) && this._isShown(id)) this._draw();
         });
         this._record(asset);
     }
@@ -206,17 +208,30 @@ export class AssetTrails {
         const id = keyOf(asset);
         asset?._trailSub?.dispose();
         if (id === this.selected) this.select(null);
+        if (id === this.hovered) this.hover(null);
         this.tracked.delete(id);
         this.trails.delete(id);
         this._scheduleSave();
     }
 
-    /** Draw this asset's trail (and only this one's); null for none. */
+    /** Draw this asset's trail as the selected one; null for none. */
     select(asset) {
         const id = keyOf(asset);
         if (id === this.selected) return;
         this.selected = id;
         this._draw();
+    }
+
+    /** Draw this asset's trail while the mouse is over its pin; null when it leaves. */
+    hover(asset) {
+        const id = keyOf(asset);
+        if (id === this.hovered) return;
+        this.hovered = id;
+        this._draw();
+    }
+
+    _isShown(id) {
+        return id != null && (id === this.selected || id === this.hovered);
     }
 
     _record(asset) {
@@ -234,13 +249,18 @@ export class AssetTrails {
     }
 
     _draw() {
-        if (this.group) this.layer.removeLayer(this.group);
-        this.group = null;
+        this.groups.forEach(g => this.layer.removeLayer(g));
+        this.groups = [];
+        if (!this.enabled) return;
+        // The hovered trail first, so the selected one is drawn over it.
+        const ids = new Set([this.hovered, this.selected].filter(id => id != null));
+        ids.forEach(id => this._drawTrail(id));
+    }
 
-        const id = this.selected;
+    _drawTrail(id) {
         const trail = this.trails.get(id);
         const asset = this.tracked.get(id);
-        if (!this.enabled || !asset || !trail || trail.length < 2) return;
+        if (!asset || !trail || trail.length < 2) return;
 
         const color = assetColor(asset);
         const now = Date.now();
@@ -282,7 +302,7 @@ export class AssetTrails {
         }
 
         group.addTo(this.layer);
-        this.group = group;
+        this.groups.push(group);
     }
 
     _refresh() {
