@@ -154,7 +154,7 @@ export function quickAdd(target, anchor) {
         const diff = picked ? picked.diff(a, "minutes") : 0;
         return diff > 0 ? `From ${when}: +${formatMinutes(diff)}` : `From ${when}, add:`;
     });
-    const buttons = QUICK_ADD_MINUTES.map(minutes => ({ minutes, label: `+${minutes}` }));
+    const buttons = QUICK_ADD_MINUTES.map(minutes => ({ minutes, label: `+${formatMinutes(minutes)}` }));
     const addMinutes = (minutes) => {
         const base = pickedAfterAnchor() || anchor().clone();
         target(base.add(minutes, "minutes").format("YYYY-MM-DDTHH:mm"));
