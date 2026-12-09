@@ -18,6 +18,12 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## RFS Fires Near Me on the LAD map
+
+*9 December 2026*
+
+- **New map layer: RFS Fires Near Me.** Turn it on under **Warnings** in the Layers menu to see the fires and other incidents from the NSW Rural Fire Service's Fires Near Me map. Each one is marked with its alert level (Advice, Watch and Act or Emergency Warning), with the mapped fire area shaded where the RFS has drawn one. Click a fire for its status, type, size and responsible agency. See [Clickable Overlay Markers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#clickable-overlay-markers).
+
 ## Incident clusters
 
 *9 December 2026*

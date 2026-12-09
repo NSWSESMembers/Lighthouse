@@ -86,7 +86,7 @@ The Layers button <img class="icon" src="images/icon-layers.png" alt="Layers" he
 
 Some overlays drop their own markers on the map. Click one to open a popup with more detail.
 
-![Overlay markers on the map: an SES unit HQ, a council report, a traffic incident, a HazardWatch warning and a traffic camera](images/overlay-markers.png)
+![Overlay markers on the map: an SES unit HQ, a council report, an RFS fire, a traffic incident, a HazardWatch warning and a traffic camera](images/overlay-markers.png)
 
 | Overlay | Marker | Click it to see |
 | --- | --- | --- |
@@ -94,6 +94,7 @@ Some overlays drop their own markers on the map. Click one to open a popup with 
 | **Aircraft** | A small lime plane or helicopter outlined in black, with its registration beside it. While it's moving, it's turned the way it's heading, with a line out the front that gets longer the faster it goes. Grey when its position is more than 30 minutes old, red for a distress signal | The aircraft's name, type, registration, altitude (metres) and speed (km/h) as reported by its tracker, when its position was last reported, and its last event (such as take-off, landing or engine off) and when |
 | **Transport NSW Cameras** | Camera icon | What the camera faces and its latest image (click the image to enlarge it) |
 | **HazardWatch Active Warnings** | Warning icon in the middle of each warning area | The full published warning. Clicking anywhere in the area also works |
+| **RFS Fires Near Me** | Warning triangle with a flame, coloured for the fire's alert level: yellow (Advice), orange (Watch and Act) or red (Emergency Warning). Incidents with no alert level get a white diamond with a blue flame. Where the RFS has mapped the fire, its area is shaded grey with an outline in the same colour | The alert level, location, council area, status, type, size, responsible agency and when it was last updated, with a link to the major fire update when there is one |
 | **SES Units** | SES logo at each unit headquarters | The unit's status (Monitoring, Not Monitoring or Unavailable), its active teams and incidents, SRB accreditations and contacts |
 | **EPA Contamination Sites** | Red dot | Site name, address, activity type and management class |
 | **NSW Declared Dams** | Blue dot | Dam name, place, owner and declared status |
@@ -163,6 +164,7 @@ The layers refresh every 5 to 15 minutes while they're on. If a council's system
 **Warnings**
 
 - **HazardWatch Active Warnings**: flood, tsunami, severe weather, coastal erosion and snow warnings. Click a warning to see the published product details. Refer to the Public Information Manual for more on warnings.
+- **RFS Fires Near Me**: the fires and other incidents on the NSW Rural Fire Service's Fires Near Me map, with their alert level and mapped fire area. It refreshes every 5 minutes while it's on. It's a copy of the public feed and can lag behind it, so check [Fires Near Me](https://www.rfs.nsw.gov.au/fire-information/fires-near-me) before acting on a fire.
 - **BOM Land Warnings**: BOM's current flood warnings, flood watches, severe weather, severe thunderstorm and fire weather warnings, drawn by BOM in its own colours. It's a picture only: clicking a warning area doesn't open a popup.
 - **BOM Severe Thunderstorm Warning**: the areas under a current severe thunderstorm warning.
 - **BOM Severe Thunderstorm Cells**: the storm cells named in those warnings, with an arrow for the direction each is moving and the time of the cell's position (UTC).
