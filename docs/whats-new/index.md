@@ -24,6 +24,12 @@ The home page shows the first three `##` entries, so keep the title short.
 
 - **Headquarters details now show the right unit.** On Beacon's map and on the map in an incident, the details for an SES headquarters (status, contacts, incident and team counts) could be another unit's when two units matched the search, for example Denman showing Deniliquin-Conargo's. Lighthouse now picks the unit whose code or name matches exactly.
 
+## Paused tab message in dark mode
+
+*7 December 2026*
+
+- **The "This tab was paused" message is readable in dark mode.** When LAD had been left in the background for 30 minutes, the message asking you to reload showed pale text on a white box in dark mode, so only the **Reload** button could be read. It now has a dark box like LAD's other dialogs.
+
 ## Shared configurations include map layers
 
 *6 December 2026*
