@@ -102,6 +102,7 @@ import { registerSESUnitLocationsLayer } from "./mapLayers/geoservices.js";
 import { registerTransportIncidentsLayer } from "./mapLayers/transport.js";
 import { renderFRAOSLayer } from "./mapLayers/frao.js";
 import { registerHazardWatchWarningsLayer } from "./mapLayers/hazardwatch.js"
+import { registerRfsFiresNearMeLayer } from "./mapLayers/rfs.js";
 import { registerPowerBoundariesGridLayer } from "./mapLayers/power.js";
 import { registerPowerOutagesLayers } from "./mapLayers/powerOutages.js";
 import { registerWaterNSWBoundariesLayer, registerEPAContaminationSitesLayer } from "./mapLayers/waternsw.js";
@@ -3206,6 +3207,7 @@ function VM() {
     registerEnrouteLinesLayer(self, map);
     registerTransportCamerasLayer(self, map, getToken, apiHost, params);
     registerHazardWatchWarningsLayer(self, apiHost);
+    registerRfsFiresNearMeLayer(self);
 
     registerUnitBoundaryLayer(self, map, getToken, apiHost, params);
     registerTransportIncidentsLayer(self, map, getToken, apiHost, params);
