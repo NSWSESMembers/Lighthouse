@@ -154,7 +154,8 @@ export function registerEnrouteLinesLayer(vm, map) {
     // Local data, so no polling: it redraws when the teams change (below),
     // and once more when a line's position goes stale.
     refreshMs: 0,
-    visibleByDefault: false,
+    // On unless the user has switched it off (their saved toggle wins)
+    visibleByDefault: localStorage.getItem(`ov.${ENROUTE_LINES_KEY}`) !== "0",
     // Line and chevrons share the layer pane, so this fades both alike
     defaultOpacity: 90,
     // Lines, not lines + chevrons
