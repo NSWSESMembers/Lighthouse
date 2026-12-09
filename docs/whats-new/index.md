@@ -18,6 +18,12 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Paused tab message in dark mode
+
+*7 December 2026*
+
+- **The "This tab was paused" message is readable in dark mode.** When LAD had been left in the background for 30 minutes, the message asking you to reload showed pale text on a white box in dark mode, so only the **Reload** button could be read. It now has a dark box like LAD's other dialogs.
+
 ## Shared configurations include map layers
 
 *6 December 2026*
