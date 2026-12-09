@@ -987,6 +987,16 @@ body.sidebar-collapsed .vsplit {
   background: rgba(217, 119, 6, 0.16);
   color: #b45309;
 }
+/* Asset pin hover tooltip (owning unit + asset type, wireAssetTooltip() in
+   markers/assetMarker.js): the job tooltip's look, sized to its two short
+   lines rather than the job tooltip's 220px floor. */
+.leaflet-tooltip.asset-tooltip {
+  min-width: 0;
+  width: max-content;
+}
+.asset-tooltip__type {
+  color: #444444;
+}
 
 .pane--bottom {
   flex-grow: 1;

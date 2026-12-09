@@ -1459,6 +1459,8 @@ export function ConfigVM(root, deps) {
     self.assetPinAllowLines = ko.observable(true);
     // Capability code (HRV, MSV, CFR...) in a tab on top of each asset pin.
     self.showAssetCapabilityCodes = ko.observable(true);
+    // Hovering an asset pin shows its owning unit and type.
+    self.assetHoverInfo = ko.observable(false);
     // Breadcrumb trail for the selected asset, and how many minutes back
     // (15-120: fixes come at most every 5 minutes, so shorter shows nothing).
     self.assetTrails = ko.observable(true);
@@ -1638,6 +1640,7 @@ export function ConfigVM(root, deps) {
         mapMaxZoom: Number(self.mapMaxZoom()) || DEFAULT_MAP_MAX_ZOOM,
         assetTrails: !!self.assetTrails(),
         showAssetCapabilityCodes: !!self.showAssetCapabilityCodes(),
+        assetHoverInfo: !!self.assetHoverInfo(),
         assetTrailMinutes: Number(self.assetTrailMinutes()) || 30,
         alertsCollapsibleRules: !!self.alertsCollapsibleRules(),
         onsiteGeofenceAlert: !!self.onsiteGeofenceAlert(),
@@ -2083,6 +2086,9 @@ export function ConfigVM(root, deps) {
         if (typeof cfg.showAssetCapabilityCodes === 'boolean') {
             self.showAssetCapabilityCodes(cfg.showAssetCapabilityCodes);
         }
+        if (typeof cfg.assetHoverInfo === 'boolean') {
+            self.assetHoverInfo(cfg.assetHoverInfo);
+        }
         if (Number.isInteger(cfg.assetTrailMinutes) && cfg.assetTrailMinutes >= 15 && cfg.assetTrailMinutes <= 120) {
             self.assetTrailMinutes(cfg.assetTrailMinutes);
         }
@@ -2349,6 +2355,10 @@ export function ConfigVM(root, deps) {
 
     self.showAssetCapabilityCodes.subscribe((v) => {
         root.mapVM?.applyAssetCapabilityCodes?.(!!v);
+        self.save();
+    })
+
+    self.assetHoverInfo.subscribe(() => {
         self.save();
     })
 

@@ -167,6 +167,10 @@ These options only show while **Spread out overlapping asset markers** is on.
 
 - **Show capability codes on asset markers** (on by default). A tab on top of each asset marker shows the asset's capability as a short code, so capabilities with similar colours can be told apart, such as the rescue tiers and Community First Responder. The map legend lists each code next to its capability. See [Capability Codes](assets.md#capability-codes) for the full list.
 
+#### Hover Details
+
+- **Show owner and type when hovering an asset** (off by default). Hovering the mouse over an asset marker shows the unit that owns the asset and its type, with the class for a vessel, without opening its popup. See [Asset Hover Details](assets.md#asset-hover-details).
+
 #### Arrival Alert
 
 - **Alert when a team has arrived but isn't marked Onsite** (on by default). The [Arrived, not marked Onsite](interface.md#alerts) alert lists *Tasked* or *Enroute* teams whose asset has reported a location in the last 15 minutes close to their incident.
