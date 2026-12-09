@@ -6,7 +6,6 @@
 @import url('leaflet/dist/leaflet.css');
 @import url('leaflet.polylinemeasure/Leaflet.PolylineMeasure.css');
 @import url('leaflet-geosearch/dist/geosearch.css');
-@import url('leaflet.markercluster/dist/MarkerCluster.css');
 
 
 html {
@@ -3028,18 +3027,6 @@ body.dark-mode .hq-coverage-watermark.is-visible {
   0%   { transform: scale(0.8); opacity: 0.9; }
   80%  { transform: scale(1.5); opacity: 0.12; }
   100% { transform: scale(1.7); opacity: 0; }
-}
-
-/* Override markercluster defaults on our pane */
-.leaflet-cluster-anim .leaflet-marker-icon,
-.leaflet-cluster-anim .leaflet-marker-shadow {
-  transition: transform 0.25s ease-out, opacity 0.25s ease-in;
-}
-
-/* Spiderfy legs */
-.leaflet-cluster-spider-leg {
-  stroke: rgba(100, 100, 100, 0.5);
-  stroke-width: 1.5;
 }
 
 /* New pulse ring / Active marching ring — drawn inside the job marker's own
