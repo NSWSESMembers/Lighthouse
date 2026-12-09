@@ -24,6 +24,13 @@ The home page shows the first three `##` entries, so keep the title short.
 
 - **New map layer: RFS Fires Near Me.** Turn it on under **Warnings** in the Layers menu to see the fires and other incidents from the NSW Rural Fire Service's Fires Near Me map. Each one is marked with its alert level (Advice, Watch and Act or Emergency Warning), with the mapped fire area shaded where the RFS has drawn one. Click a fire for its status, type, size and responsible agency. See [Clickable Overlay Markers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#clickable-overlay-markers).
 
+## Incident clusters
+
+*9 December 2026*
+
+- **Close spread-out incidents with Esc.** When you click a cluster of incidents at the same address on the LAD map and they spread out, pressing **Esc** now brings them back together, as does clicking the cluster again or clicking the map. See [Incident Clustering](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-clustering).
+- **Clusters work with the keyboard and screen readers.** A cluster can be reached with **Tab** and opened with **Enter**, and is announced with the number of incidents in it.
+
 ## Right unit in headquarters popups
 
 *9 December 2026*

@@ -197,8 +197,8 @@ export function makeShapeIcon({ shape, fill, stroke, radius = 7, strokeWidth = 2
  * Wrap the marker SVG with its New pulse ring and/or Active marching ring.
  * The rings live inside the marker's own icon element (overflowing it,
  * centred on the shape at (c, c)) so they move, fade, cluster and uncluster
- * with the marker -- markercluster animates markers with _setPos() and CSS
- * transitions, which a separate follower marker can't track.
+ * with the marker -- markercluster animates the marker's own element,
+ * which a separate follower marker can't track.
  * The marching ring comes first so the shape paints over it; the pulse ring
  * comes last so it paints over the shape.
  */

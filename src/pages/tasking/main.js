@@ -485,9 +485,9 @@ function buildBasemapLayer(key) {
             }
         );
         // Leaflet only applies zoom limits from grid (tile) layers, so as the
-        // only basemap this left the map's maxZoom at Infinity, and the
-        // marker cluster grid rebuild (MapVM.ensureClusterGridCompatibility)
-        // never ends. Register its limits the way GridLayer does.
+        // only basemap this left the map's maxZoom at Infinity, which the
+        // marker cluster group can't build its zoom levels for. Register its
+        // limits the way GridLayer does.
         layer.options.minZoom = 0;
         layer.options.maxZoom = BASEMAP_MAX_ZOOM;
         const { onAdd, onRemove } = layer;
@@ -4250,8 +4250,8 @@ function VM() {
 
         _setBasemap(key, map) {
             // Add the new basemap before removing the old one: with no basemap
-            // the map has no maxZoom, and the marker cluster grid rebuild on
-            // zoomlevelschange (MapVM.ensureClusterGridCompatibility) hangs.
+            // the map has no maxZoom for the marker cluster group to build
+            // its zoom levels from.
             const previous = this._currentBase;
             this._currentBase = buildBasemapLayer(key);
 
