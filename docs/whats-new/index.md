@@ -18,6 +18,13 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Incident clusters
+
+*9 December 2026*
+
+- **Close spread-out incidents with Esc.** When you click a cluster of incidents at the same address on the LAD map and they spread out, pressing **Esc** now brings them back together, as does clicking the cluster again or clicking the map. See [Incident Clustering](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-clustering).
+- **Clusters work with the keyboard and screen readers.** A cluster can be reached with **Tab** and opened with **Enter**, and is announced with the number of incidents in it.
+
 ## Right unit in headquarters popups
 
 *9 December 2026*

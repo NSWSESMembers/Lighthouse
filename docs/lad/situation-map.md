@@ -296,6 +296,8 @@ Clusters display as a hexagon. The number inside is the number of incidents in t
 
 The border works like a pie chart of incident priorities, using the same colours as the [Legend](#legend). For example, a cluster of 20 incidents with a border that is half green, a quarter blue and a quarter yellow contains 10 general, 5 immediate and 5 priority incidents.
 
+Click a cluster to zoom in to its incidents. When they share an address, zooming can't separate them, so they spread out around the cluster instead and each can be clicked. Click the cluster again, click the map or press **Esc** to bring them back together.
+
 Clustering settings are under [Incident Marker Clustering](configuration.md#incident-marker-clustering).
 
 ## Teams on the Map

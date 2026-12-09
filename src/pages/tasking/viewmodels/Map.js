@@ -2,7 +2,7 @@
 var ko = require('knockout');
 var L = require('leaflet');
 import { tabDormancy } from '../utils/tabDormancy.js';
-import 'leaflet.markercluster';
+import { MarkerClusterGroup } from 'leaflet.markercluster';
 
 import { AssetPopupViewModel } from './AssetPopUp';
 import { JobPopupViewModel } from './JobPopUp';
@@ -46,15 +46,17 @@ export function MapVM(Lmap, root) {
 
   // --- Job marker clustering ---
   // Single cluster group for all job markers (replaces per-type layerGroups)
-  self.jobClusterGroup = L.markerClusterGroup({
+  self.jobClusterGroup = new MarkerClusterGroup({
     maxClusterRadius: 60,           // default; overridden by Config.afterConfigLoad
     showCoverageOnHover: true,
     zoomToBoundsOnClick: true,
     spiderfyOnMaxZoom: true,
     spiderfyDistanceMultiplier: 1.8,
     animate: true,
+    animationDuration: 250,
     clusterPane: 'pane-tippy-top',
-    spiderLegPolylineOptions: { weight: 1.5, color: '#888', opacity: 0.5, interactive: false },
+    clusterLabel: (cluster) => `${cluster.getChildCount()} incidents`,   // read out by screen readers
+    spiderLegPolylineOptions: { weight: 1.5, color: '#646464', opacity: 0.25, interactive: false },
     iconCreateFunction: function (cluster) {
       const children = cluster.getAllChildMarkers();
       const count = children.length;
@@ -215,34 +217,6 @@ export function MapVM(Lmap, root) {
   if (localStorage.getItem('map.incidentsVisible') !== 'false') {
     self.jobClusterGroup.addTo(self.map);
   }
-
-  // ── Fix: prevent spider collapse when clicking a spiderfied marker ──
-  // When a spiderfied child marker is clicked, Leaflet's event propagation
-  // carries the 'click' up through _featureGroup → clusterGroup → map
-  // BEFORE _fireDOMEvent can check _stopped.  This triggers _unspiderfyWrapper
-  // on the map, which collapses the spider and immediately closes the popup
-  // that just opened.  Fix: replace the default _unspiderfyWrapper with one
-  // that checks whether a popup from a spiderfied child is currently open.
-  (function () {
-    var cg = self.jobClusterGroup;
-    // Remove the default wrapper that markercluster registered in _spiderfierOnAdd
-    self.map.off('click', cg._unspiderfyWrapper, cg);
-    // Replace with guarded version
-    cg._unspiderfyWrapper = function () {
-      if (!cg._spiderfied) return;
-      // If a popup belonging to a spiderfied child is currently open on the
-      // map, don't collapse.  The popup's autoClose (via preclick) will close
-      // it on the next outside click, and THAT click will then collapse the
-      // spider normally.  We must check map.hasLayer() because map._popup is
-      // never cleared — it always references the last-opened popup.
-      var popup = self.map._popup;
-      if (popup && self.map.hasLayer(popup) && popup._source && popup._source._spiderLeg) {
-        return;   // popup is open on a spider child – leave the spider alone
-      }
-      cg._unspiderfy();
-    };
-    self.map.on('click', cg._unspiderfyWrapper, cg);
-  })();
 
   // Plain layer for rescue markers when clustering is disabled for them
   self.rescueJobLayer = L.layerGroup().addTo(self.map);
@@ -432,58 +406,6 @@ export function MapVM(Lmap, root) {
       }
     }
   };
-
-  /**
-   * Ensure markercluster internal distance grids are compatible with the
-   * map's current min/max zoom constraints.
-   *
-   * Some overlay layers can change map zoom levels (`zoomlevelschange`).
-   * markercluster keeps prebuilt grids keyed by zoom level; if map minZoom
-   * drops below those keys, `addLayer` can hit an undefined grid entry and
-   * throw in `_addLayer`.
-   */
-  self.ensureClusterGridCompatibility = function () {
-    const cg = self.jobClusterGroup;
-    if (!cg || !cg._map) return;
-
-    const minZoom = Math.floor(self.map.getMinZoom());
-    const expectedTopZoom = minZoom - 1;
-    const disableAt = cg.options?.disableClusteringAtZoom;
-    const expectedMaxZoom = Number.isFinite(disableAt)
-      ? (disableAt - 1)
-      : Math.ceil(self.map.getMaxZoom());
-
-    const grids = cg._gridClusters;
-    const unclustered = cg._gridUnclustered;
-    const gridsMissingForMinZoom = !grids || !unclustered || !grids[minZoom] || !unclustered[minZoom];
-    const maxZoomMismatch = !Number.isFinite(cg._maxZoom) || cg._maxZoom !== expectedMaxZoom;
-    const topZoomMismatch = !cg._topClusterLevel || !Number.isFinite(cg._topClusterLevel._zoom)
-      || cg._topClusterLevel._zoom !== expectedTopZoom;
-
-    const safeCurrentZoom = Number.isFinite(self.map.getZoom())
-      ? Math.round(self.map.getZoom())
-      : (expectedTopZoom + 1);
-
-    if (!gridsMissingForMinZoom && !maxZoomMismatch && !topZoomMismatch) {
-      const minClusterZoom = (cg._topClusterLevel?._zoom ?? expectedTopZoom) + 1;
-      if (!Number.isFinite(cg._zoom) || cg._zoom < minClusterZoom) {
-        cg._zoom = Math.max(safeCurrentZoom, minClusterZoom);
-      }
-      return;
-    }
-
-    const markers = [];
-    cg.eachLayer((m) => markers.push(m));
-
-    // clearLayers() on an attached cluster group rebuilds internal grids.
-    cg.clearLayers();
-    const minClusterZoom = (cg._topClusterLevel?._zoom ?? expectedTopZoom) + 1;
-    cg._zoom = Math.max(safeCurrentZoom, minClusterZoom);
-    if (markers.length) cg.addLayers(markers);
-  };
-
-  // Reconcile cluster grids whenever any layer changes map min/max zooms.
-  self.map.on('zoomlevelschange', self.ensureClusterGridCompatibility);
 
   // Each polling overlay draws into its own pane container, so it can be
   // ordered and faded on its own (Configuration > Map > Layer order).
