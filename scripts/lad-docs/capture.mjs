@@ -424,6 +424,22 @@ const SHOTS = {
   // situation, status + unit, ICEMS agency badges and the action badge.
   // Agencies load when the incident is expanded, so expand it first, then
   // focus the map on it and hover its marker.
+  // The incident popup's action buttons (Task Team, timeline, ops log, Beacon, refresh).
+  'incident-popup-actions': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      const row = page.locator('tr.job-row[data-job-id="70006"]');
+      await row.scrollIntoViewIfNeeded();
+      await row.locator('[data-bind*="toggleAndExpand"]').first().click();
+      await settle(page, 800);
+      await row.locator('[data-bind*="click: j.focusMap"]').first().click(); // opens the incident's popup
+      await settle(page, 1500);
+      await page.mouse.move(0, 0);
+      await settle(page, 400);
+    },
+    target: (page) => unionOf(page, '.leaflet-popup .text-center.mt-2 > .dropdown > button', 3),
+  },
+
   'incident-hover': {
     run: async (page) => {
       await closeConfigAndLoad(page);
