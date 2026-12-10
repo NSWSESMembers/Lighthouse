@@ -29,10 +29,13 @@ export class JobPopupViewModel {
     }
 
     // A tasking row focuses its team, except for clicks in the row's status
-    // menu: those have to reach document so Bootstrap opens the dropdown.
+    // menu (those have to reach document so Bootstrap opens the dropdown)
+    // and the click that ends selecting the row's text.
     onTaskingRowClick = (tasking, event) => {
         if (event.target.closest('.dropdown, .dropdown-menu')) return true;
         event.stopPropagation();
+        const sel = window.getSelection?.();
+        if (sel && !sel.isCollapsed && event.currentTarget.contains(sel.anchorNode)) return false;
         if (tasking.team) tasking.team.markerFocus();
         return false;
     }
