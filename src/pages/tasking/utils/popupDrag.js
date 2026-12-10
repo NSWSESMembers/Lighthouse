@@ -242,9 +242,20 @@ function snapBack(popup) {
 
 // Elements that keep their own pointer behaviour: a drag never starts on
 // these, so buttons, links, inputs and menus inside a popup work as before.
+// That includes the clickable tasking rows (incident popup: focus the team;
+// asset popup: focus the incident) -- a press there is a click, and they keep
+// their pointer cursor -- and .no-drag text (address, situation), which keeps
+// its I-beam across the whole element, gaps between lines included.
 const INTERACTIVE = 'a, button, input, select, textarea, label, option, summary, video, audio, '
     + '[contenteditable], [role="button"], [role="menuitem"], [role="slider"], .btn, .dropdown-menu, '
-    + '.leaflet-popup-close-button';
+    + '.leaflet-popup-close-button, .no-drag, '
+    + '.job-popup__tasking-row, .job-popup__tasking-row--no-job, '
+    + '.veh-pop__tasking-item, .veh-pop__tasking-item--no-job';
+
+/** True when a press on `el` must never start a popup drag. */
+export function isDragExempt(el) {
+    return !!el.closest(INTERACTIVE);
+}
 
 function caretNodeAt(x, y) {
     if (document.caretPositionFromPoint) return document.caretPositionFromPoint(x, y)?.offsetNode ?? null;
@@ -292,7 +303,7 @@ function canStartDrag(ev, popup) {
     if (target.closest(`.${GRIP_CLASS}`)) return true;
     if (ev.pointerType === 'touch') return false;
     if (!popup._wrapper?.contains(target)) return false;
-    if (target.closest(INTERACTIVE)) return false;
+    if (isDragExempt(target)) return false;
     if (isOnScrollbar(target, ev)) return false;
     return !isOverText(ev.clientX, ev.clientY);
 }

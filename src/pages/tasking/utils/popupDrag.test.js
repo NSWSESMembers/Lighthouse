@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import L from 'leaflet';
-import { clampDelta, leaderEnd, segmentEntry, initPopupDrag } from './popupDrag.js';
+import { clampDelta, leaderEnd, segmentEntry, initPopupDrag, isDragExempt } from './popupDrag.js';
 
 describe('leaderEnd', () => {
   const box = { left: 0, top: 0, right: 300, bottom: 200 };
@@ -123,5 +123,23 @@ describe('segmentEntry', () => {
   it('is 0 from inside a shape and 1 when the segment misses them all', () => {
     expect(segmentEntry({ x: 5, y: 5 }, { x: 0, y: 0 }, [ring])).toBe(0);
     expect(segmentEntry({ x: 100, y: 100 }, { x: 60, y: 100 }, [ring, tab])).toBe(1);
+  });
+});
+
+describe('isDragExempt', () => {
+  const html = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d; };
+
+  it('exempts controls and the clickable tasking rows, including the text in them', () => {
+    const d = html(`<button><i id="i"></i></button>
+      <table><tbody><tr class="job-popup__tasking-row"><td id="td">DEM04</td></tr></tbody></table>
+      <ul><li class="veh-pop__tasking-item--no-job"><span id="sp">x</span></li></ul>
+      <span class="no-drag" id="nd">9 Blackbutt St</span>`);
+    for (const id of ['i', 'td', 'sp', 'nd']) expect(isDragExempt(d.querySelector('#' + id))).toBe(true);
+  });
+
+  it('leaves plain popup content draggable', () => {
+    const d = html('<div class="job-popup"><div id="jobType">FR - Tasked</div><table><thead><tr><th id="th">Team</th></tr></thead></table></div>');
+    expect(isDragExempt(d.querySelector('#jobType'))).toBe(false);
+    expect(isDragExempt(d.querySelector('#th'))).toBe(false);
   });
 });

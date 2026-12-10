@@ -23,6 +23,7 @@ import { ResizeDividers } from './resize.js';
 import { initPopupAutoPan } from './utils/popupAutoPan.js';
 import { initPopupDrag } from './utils/popupDrag.js';
 import { installDropdownPortal } from './utils/dropdownPortal.js';
+import { guardMiniMapEcho } from './utils/miniMapEcho.js';
 import { addOrUpdateJobMarker, removeJobMarker } from './markers/jobMarker.js';
 import { attachAssetMarker, detachAssetMarker } from './markers/assetMarker.js';
 import { attachUnmatchedAssetMarker, detachUnmatchedAssetMarker } from './markers/assetMarker.js';
@@ -544,7 +545,11 @@ function buildBasemapLayer(key) {
 
 const minimapInitialKey = localStorage.getItem("map.base") || "Topographic";
 var minimapLayer = buildBasemapLayer(minimapInitialKey) || buildBasemapLayer("Topographic");
-const miniMapControl = new MiniMap(minimapLayer, { toggleDisplay: true }).addTo(map);
+const miniMapControl = new MiniMap(minimapLayer, { toggleDisplay: true });
+// Only the user moving the minimap moves the main map (utils/miniMapEcho.js).
+const watchMiniMapGestures = guardMiniMapEcho(miniMapControl);
+miniMapControl.addTo(map);
+watchMiniMapGestures();
 
 const legend = new LegendControl({ collapsed: true, persist: true });
 legend.addTo(map);

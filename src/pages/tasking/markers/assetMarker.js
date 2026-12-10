@@ -320,12 +320,17 @@ function bindPopupWithKO(ko, marker, vm, asset, popupVm) {
     }
     popupVm.updatePopup?.();
 
-    // Real content is bound now -- turn autoPan on (it starts off, see
-    // the popup's own options) so the resulting pan is against the real
-    // content instead of the pristine placeholder Leaflet would
-    // otherwise have already panned for the instant the popup opened.
-    e.popup.options.autoPan = true;
+    // Lay out the real content with autoPan still off, then turn autoPan on
+    // (it starts off, see the popup's own options) for one last update:
+    // one pan, against the real content. Turning it on before
+    // deferPopupUpdate panned twice -- its two updates each started a pan,
+    // the second interrupting the first (as jobMarker.js avoids too).
     deferPopupUpdate(e.popup);
+    requestAnimationFrame(() => {
+      if (!e.popup.isOpen()) return;
+      e.popup.options.autoPan = true;
+      e.popup.update();
+    });
   };
 
   // Unbind after popup is fully closed for visual cleanliness

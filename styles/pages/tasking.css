@@ -2804,6 +2804,12 @@ body.dark-mode .hq-coverage-watermark.is-visible {
 .eta-line--late {
   color: #b02a37;
 }
+/* The incident popup is a fixed 380px: let a long ETA line (e.g. "ETC 15:55 ·
+   3d 19h late") wrap rather than push its taskings table into a horizontal
+   scrollbar. */
+.job-popup .eta-line {
+  white-space: normal;
+}
 
 /* Expanded panel inside same card */
 .team-details {
@@ -6683,6 +6689,13 @@ body.dark-mode .beacon-login-banner {
 .leaflet-popup .lh-popup-grip:hover {
   color: #555;
   background: rgba(0, 0, 0, 0.06);
+}
+/* Leaflet resets the map's grab cursor only inside its own
+   .leaflet-popup-pane; our popups mostly live in other panes
+   (pane-popup-top, the per-overlay panes), so without this every bit of a
+   popup -- its text included -- inherited the map's grab cursor. */
+.leaflet-popup {
+  cursor: auto;
 }
 .leaflet-popup.lh-popup--grabbable .leaflet-popup-content-wrapper,
 .leaflet-popup.lh-popup--grabbable .leaflet-popup-content-wrapper * {

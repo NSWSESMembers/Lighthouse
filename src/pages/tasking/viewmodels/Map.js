@@ -1145,7 +1145,7 @@ export function MapVM(Lmap, root) {
     // Asset popup's "Updated ..." line
     assetsFetchedAgo: () => root.assetsFetchedAgo?.() || '',
 
-    flyToBounds: (bounds, { opts }) => {
+    flyToBounds: (bounds, opts) => {
       self._flyingToBounds = true;
       self.map.flyToBounds(bounds, opts);
       self.map.once('moveend zoomend', () => {
