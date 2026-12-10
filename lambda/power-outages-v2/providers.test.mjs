@@ -2,6 +2,9 @@ import { gunzipSync } from 'node:zlib';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   parseAusgrid,
+  ausgridArea,
+  addAusgridAreas,
+  AUSGRID_DETAILS_URL,
   parseEndeavour,
   parseEssential,
   sydneyDateToIso,
@@ -43,6 +46,20 @@ const ausgridSample = [
   { EventId: 900003, OutageDisplayType: 'P', PowerStatus: 'Cancelled', MarkerLocation: { lat: -33.3, lng: 151.4 } },
   { EventId: 900004, OutageDisplayType: 'U', PowerStatus: 'Restored', MarkerLocation: { lat: -33.3, lng: 151.4 } },
   { EventId: 900005, OutageDisplayType: 'U', PowerStatus: 'InProgress', MarkerLocation: null },
+];
+
+// details-batch: [[EventId, { ...the list fields, Polygons }]], here for 900001 only.
+const ausgridDetailsSample = [
+  [900001, {
+    EventId: 900001,
+    OutageDisplayType: 'U',
+    Polygon: { Coords: [] },
+    Polygons: [
+      { Coords: [{ lat: -33.12, lng: 151.65 }, { lat: -33.12, lng: 151.66 }, { lat: -33.13, lng: 151.66 }] },
+      { Coords: [{ lat: -33.14, lng: 151.65 }, { lat: -33.14, lng: 151.651234567 }, { lat: -33.15, lng: 151.651 }, { lat: -33.14, lng: 151.65 }] },
+    ],
+  }],
+  [900002, { EventId: 900002, OutageDisplayType: 'P', Polygons: [] }],
 ];
 
 const square = (lng, lat, d = 0.01) => [[
@@ -130,6 +147,62 @@ describe('parseAusgrid', () => {
 
   it('rejects an unexpected shape', () => {
     expect(() => parseAusgrid({ error: 'nope' })).toThrow(/Ausgrid/);
+  });
+});
+
+describe('ausgridArea', () => {
+  it('makes one closed polygon per Polygons entry', () => {
+    expect(ausgridArea(ausgridDetailsSample[0][1])).toEqual({
+      type: 'MultiPolygon',
+      coordinates: [
+        [[[151.65, -33.12], [151.66, -33.12], [151.66, -33.13], [151.65, -33.12]]],
+        [[[151.65, -33.14], [151.65123, -33.14], [151.651, -33.15], [151.65, -33.14]]],
+      ],
+    });
+  });
+
+  it('is null without a usable ring', () => {
+    expect(ausgridArea({ Polygons: [] })).toBeNull();
+    expect(ausgridArea({ Polygons: [{ Coords: [{ lat: 1, lng: 2 }, { lat: 1, lng: 3 }] }] })).toBeNull();
+    expect(ausgridArea(null)).toBeNull();
+  });
+});
+
+describe('addAusgridAreas', () => {
+  const now = Date.parse('2026-11-09T09:00:00Z');
+  const points = parseAusgrid(ausgridSample);
+
+  it('swaps the marker for the outage area where details-batch has one', async () => {
+    const postJson = vi.fn(async () => ausgridDetailsSample);
+    const out = await addAusgridAreas(points, postJson, now);
+    expect(postJson).toHaveBeenCalledWith(AUSGRID_DETAILS_URL, {
+      items: [{ id: 900001, type: 'U' }, { id: 900002, type: 'P' }],
+    });
+    expect(out[0].geometry.type).toBe('MultiPolygon');
+    expect(out[0].properties).toEqual(points[0].properties);
+    expect(out[1].geometry.type).toBe('Point');
+  });
+
+  it('asks for at most 100 outages at a time, and only ones that will be shown', async () => {
+    const many = Array.from({ length: 150 }, (_, i) => ({
+      ...points[0],
+      properties: { ...points[0].properties, id: String(i + 1) },
+    }));
+    const tooFarAhead = {
+      ...points[1],
+      properties: { ...points[1].properties, start: '2026-11-20T00:00:00.000Z', estRestore: '2026-11-20T06:00:00.000Z' },
+    };
+    const postJson = vi.fn(async () => []);
+    await addAusgridAreas([...many, tooFarAhead], postJson, now);
+    expect(postJson.mock.calls.map(([, body]) => body.items.length)).toEqual([100, 50]);
+  });
+
+  it('keeps the markers if details-batch fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const out = await addAusgridAreas(points, async () => { throw new Error('HTTP 500'); }, now);
+    expect(out).toEqual(points);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('ausgrid_details_failed'));
+    warn.mockRestore();
   });
 });
 
@@ -278,6 +351,7 @@ describe('refresh', () => {
   const ok = (body) => ({ ok: true, status: 200, text: async () => body });
   const fakeFetch = (overrides = {}) => async (url) => {
     for (const [match, res] of Object.entries(overrides)) if (url.includes(match)) return res();
+    if (url.includes('details-batch')) return ok(JSON.stringify(ausgridDetailsSample));
     if (url.includes('ausgrid')) return ok(JSON.stringify(ausgridSample));
     if (url.includes('endeavour')) return ok(JSON.stringify(endeavourSample));
     return ok(essentialSample);
@@ -293,6 +367,19 @@ describe('refresh', () => {
       essential: { ok: true, count: 1 },
     });
     expect(body.features).toHaveLength(4);
+    const ausgrid = body.features.filter((f) => f.properties.provider === 'ausgrid');
+    expect(ausgrid.map((f) => f.geometry.type)).toEqual(['MultiPolygon', 'Point']);
+  });
+
+  it('keeps Ausgrid as markers if its outage areas fail', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const state = await refresh(null, {
+      now,
+      fetchImpl: fakeFetch({ 'details-batch': () => ({ ok: false, status: 503, text: async () => '' }) }),
+    });
+    warn.mockRestore();
+    expect(state.providers.ausgrid).toMatchObject({ ok: true, error: null });
+    expect(state.providers.ausgrid.features.map((f) => f.geometry.type)).toEqual(['Point', 'Point']);
   });
 
   it("keeps a failed company's last good outages", async () => {
@@ -335,6 +422,7 @@ describe('handler', () => {
       ok: true,
       status: 200,
       text: async () => {
+        if (url.includes('details-batch')) return JSON.stringify(ausgridDetailsSample);
         if (url.includes('ausgrid')) return JSON.stringify(ausgridSample);
         if (url.includes('endeavour')) return JSON.stringify(endeavourSample);
         return essentialSample;

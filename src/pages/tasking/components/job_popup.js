@@ -1,6 +1,6 @@
 export function buildJobPopupKO() {
   return `
-  <div class="job-popup" data-bind="with: job, draggableRow: { data: job, kind: 'job' }" draggable="true">
+  <div class="job-popup" data-bind="with: job">
     <!-- Header -->
     <div id="jobIdentifier"
          class="fw-bold text-center"
@@ -52,7 +52,7 @@ export function buildJobPopupKO() {
         <button type="button" class="btn btn-small btn-outline-secondary"
                       title="Job Timeline"
                       data-bind="click: $root.displayTimelineForJob, clickBubble: false">
-                      <i class="fas fa-list"></i>
+                      <i class="fas fa-history"></i>
         </button>
         <button type="button" class="btn btn-small btn-outline-secondary"
                       title="Job Timeline"
@@ -152,30 +152,45 @@ export function buildJobPopupKO() {
         <table style="width:100%;border-collapse:collapse;font-size:12px">
           <thead>
             <tr style="text-align:left;background:#f8f9fa">
-              <th style="padding:6px 8px;border-bottom:1px solid #ddd">Team</th>
-              <th style="padding:6px 8px;border-bottom:1px solid #ddd">Status</th>
-              <th style="padding:6px 8px;border-bottom:1px solid #ddd">Updated</th>
-              <th style="padding:6px 8px;border-bottom:1px solid #ddd">Actions</th>
+              <th style="padding:6px;border-bottom:1px solid #ddd">Team</th>
+              <th style="padding:6px;border-bottom:1px solid #ddd">Status</th>
+              <th style="padding:6px;border-bottom:1px solid #ddd">Updated</th>
+              <th style="padding:6px;border-bottom:1px solid #ddd">Actions</th>
             </tr>
           </thead>
           <tbody data-bind="fadeForeach: { data: sortedTaskings, afterRender:$root.updatePopup}">
             <tr data-bind="event: {
             mouseenter: $root.drawCrowsFliesToAssetFromTasking,
             mouseleave: $root.removeCrowsFlies
-            }, click: team && team.markerFocus,
-            clickBubble: false,
+            }, click: $root.onTaskingRowClick,
             css: { 'job-popup__tasking-row': hasTeam(), 'job-popup__tasking-row--no-job': !hasTeam() }">
-              <td style="padding:4px 8px;border-bottom:1px solid #eee"
+              <td style="padding:4px 6px;border-bottom:1px solid #eee"
                   data-bind="text: teamCallsign"></td>
-              <td style="padding:4px 8px;border-bottom:1px solid #eee"><span class="badge"
-                data-bind="text: currentStatus, css: tagColorFromStatus(), flashOnChange: currentStatus"></span></td>
-              <td style="padding:4px 8px;border-bottom:1px solid #eee">
+              <td style="padding:4px 6px;border-bottom:1px solid #eee">
+                <!-- Same status menu as the Incidents list's taskings table -->
+                <div class="dropdown">
+                  <button class="team-status-button dropdown-toggle"
+                      type="button"
+                      data-bs-toggle="dropdown"
+                      data-bs-auto-close="outside"
+                      data-bs-boundary="viewport"
+                      data-bind="text: currentStatus,
+                                 css: tagColorFromStatus(),
+                                 flashOnChange: currentStatus,
+                                 click: onStatusDropdownToggleClick">
+                  </button>
+                  <div class="dropdown-menu team-tasking-dropdown-menu tasking-dropdown-menu p-2 shadow">
+                    <!-- ko template: { name: 'tasking-status-menu-template' } --><!-- /ko -->
+                  </div>
+                </div>
+              </td>
+              <td style="padding:4px 6px;border-bottom:1px solid #eee">
                 <div data-bind="text: statusTimeAgoLabel"></div>
                 <!-- ko with: etaInfo -->
                 <div class="eta-line" data-bind="text: clockLabel, css: lineClass, fastTooltip: title"></div>
                 <!-- /ko -->
               </td>
-              <td style="padding:4px 8px;border-bottom:1px solid #eee">
+              <td style="padding:4px 6px;border-bottom:1px solid #eee">
                 <div class="btn-group btn-group-sm" role="group" aria-label="Tasking actions">               
                   <button type="button" class="btn btn-small btn-outline-secondary"
                       title="Route to Asset"

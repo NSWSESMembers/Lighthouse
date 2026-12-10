@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-this-alias */
 import ko from "knockout";
-import { addMinutesToInputTime, statusColorClass } from "../models/Tasking.js";
+import moment from "moment";
+import { addMinutesToInputTime, statusColorClass, quickAdd, etaClockNow } from "../models/Tasking.js";
 import { beaconErrorMessage } from "../utils/beaconError.js";
 
 // The banner text for a failed status change or tasking (BeaconApiError,
@@ -372,6 +373,8 @@ export function CreateOpsLogModalVM(parentVM) {
     self.statusEta(null);
     self.statusEtc(null);
     self.statusReason("");
+    self.statusEtaQuick.value("");
+    self.statusEtcQuick.value("");
   };
 
   self.pickPendingStatus = function (option) {
@@ -394,9 +397,20 @@ export function CreateOpsLogModalVM(parentVM) {
   };
 
 
-  self.statusQuickButtons = [1, 5, 10, 30, 60].map(minutes => ({ label: `+${minutes}`, minutes }));
-  self.onStatusEtaQuickButtonClick = (btn) => self.statusEta(addMinutesToInputTime(self.statusEta(), btn.minutes));
-  self.onStatusEtcQuickButtonClick = (btn) => self.statusEtc(addMinutesToInputTime(self.statusEtc(), btn.minutes));
+  // ETA/ETC: the same quick buttons and "Or add minutes" box as the status
+  // menu (Tasking's quickAdd), counting from the status time: now, or the
+  // override time.
+  const statusTimeAnchor = ko.pureComputed(() => {
+    etaClockNow();
+    const t = self.statusTimeOverride() ? self.statusTime() : null;
+    return t && moment(t).isValid() ? moment(t).seconds(0).milliseconds(0) : moment().seconds(0).milliseconds(0);
+  });
+  const etaQuick = quickAdd(self.statusEta, statusTimeAnchor);
+  const etcQuick = quickAdd(self.statusEtc, statusTimeAnchor);
+  self.statusEtaQuick = { label: etaQuick.label, buttons: etaQuick.buttons, click: etaQuick.click,
+    value: etaQuick.custom, invalid: etaQuick.customInvalid, add: etaQuick.addCustom, keydown: etaQuick.customKeydown };
+  self.statusEtcQuick = { label: etcQuick.label, buttons: etcQuick.buttons, click: etcQuick.click,
+    value: etcQuick.custom, invalid: etcQuick.customInvalid, add: etcQuick.addCustom, keydown: etcQuick.customKeydown };
 
   self.submitting = ko.observable(false);
 

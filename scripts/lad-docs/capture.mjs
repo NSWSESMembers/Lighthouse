@@ -125,7 +125,7 @@ const spotlightBox = (page) => unionOf(page,
   '#SpotlightSearchModal .input-group, #SpotlightSearchModal .modal-body > .d-flex.flex-wrap, #spotlightResults button', 6);
 
 /*
-  Fake overlay feeds. Transport NSW and HazardWatch reach LAD through the
+  Fake overlay feeds. Transport NSW, HazardWatch and RFS Fires Near Me reach LAD through the
   extension's background page (chrome.runtime.sendMessage), which the
   harness stubs, so these answer those messages with invented features
   around Demo City. Positions are [east, north] metres from OVERLAY_ORIGIN
@@ -187,6 +187,19 @@ const HAZARDWATCH_FEED = {
   },
 };
 
+/** A fake RFS Fires Near Me incident: its point, plus the mapped fire area nested as the feed does. */
+const RFS_FEED = {
+  at: [1000, 1500],
+  ring: [[640, 1400], [900, 1290], [1070, 1420], [1060, 1620], [860, 1740], [660, 1640], [640, 1400]],
+  label: 'RFS fire',
+  properties: {
+    title: 'Ironbark Rd, Demo Heights',
+    category: 'Advice',
+    link: 'https://www.rfs.nsw.gov.au/fire-information/fires-near-me',
+    description: 'ALERT LEVEL: Advice <br />LOCATION: Ironbark Rd, Demo Heights 2999 <br />COUNCIL AREA: Demo Shire <br />STATUS: Being controlled <br />TYPE: Grass Fire <br />FIRE: Yes <br />SIZE: 14 ha <br />RESPONSIBLE AGENCY: Rural Fire Service <br />UPDATED: 5 Oct 2026 14:20',
+  },
+};
+
 /**
  * Close the config, answer the background-page overlay feeds with the fake
  * data above, then switch on the overlay layers `keys` (mapVM.onlineLayers
@@ -196,17 +209,22 @@ const HAZARDWATCH_FEED = {
  */
 async function showOverlays(page, keys, { zoom = 15, centre = [0, 0] } = {}) {
   await closeConfigAndLoad(page);
-  await page.evaluate(({ keys, zoom, centre, origin, feeds, hw }) => {
+  await page.evaluate(({ keys, zoom, centre, origin, feeds, hw, rfs }) => {
     const vm = window.ko.dataFor(document.body); const mv = vm.mapVM; const map = mv.map;
     const toLngLat = ([e, n]) => [origin.lng + e / (111320 * Math.cos((origin.lat * Math.PI) / 180)), origin.lat + n / 110540];
     const feature = (geometry, properties) => ({ type: 'Feature', geometry, properties });
     const points = (rows) => ({ type: 'FeatureCollection', features: rows.map((r) => feature({ type: 'Point', coordinates: toLngLat(r.at) }, r.properties)) });
     const hazardWatch = { type: 'FeatureCollection', features: [feature({ type: 'Polygon', coordinates: [hw.ring.map(toLngLat)] }, hw.properties)] };
+    const rfsFires = { type: 'FeatureCollection', features: [feature({ type: 'GeometryCollection', geometries: [
+      { type: 'Point', coordinates: toLngLat(rfs.at) },
+      { type: 'GeometryCollection', geometries: [{ type: 'Polygon', coordinates: [rfs.ring.map(toLngLat)] }] },
+    ] }, rfs.properties)] };
     sessionStorage.setItem('lighthouseTransportApiKeyCache', 'demo');
     const send = window.chrome.runtime.sendMessage;
     window.chrome.runtime.sendMessage = (msg, cb) => {
       if (feeds[msg?.type]) return setTimeout(() => cb(points(feeds[msg.type])), 0);
       if (/^hazard-watch/.test(msg?.type)) return setTimeout(() => cb(hazardWatch), 0);
+      if (msg?.type === 'rfs') return setTimeout(() => cb(rfsFires), 0);
       return send(msg, cb);
     };
     vm.incidentsVisible(false);
@@ -215,7 +233,7 @@ async function showOverlays(page, keys, { zoom = 15, centre = [0, 0] } = {}) {
     window.__shotCentre = { lat, lng };
     map.setView(window.__shotCentre, zoom, { animate: false });
     keys.forEach((k) => { const e = mv.onlineLayers.get(k); map.addLayer(e.layerGroup); e.refresh(); });
-  }, { keys, zoom, centre, origin: OVERLAY_ORIGIN, feeds: OVERLAY_FEEDS, hw: HAZARDWATCH_FEED });
+  }, { keys, zoom, centre, origin: OVERLAY_ORIGIN, feeds: OVERLAY_FEEDS, hw: HAZARDWATCH_FEED, rfs: RFS_FEED });
   await settle(page, 2500);
 }
 
@@ -277,6 +295,18 @@ const SHOTS = {
   'config-instant-task': configTab('suggest'),
 
   main: { run: closeConfigAndLoad },
+
+  // The Situation Map pane as it opens: incidents, teams, assets, controls and legend.
+  // The guide uses it as situation-map.jpg (sips -s format jpeg -s formatOptions 85) to keep it small.
+  'situation-map': {
+    launch: { viewport: { width: 1800, height: 1100 } },
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.mouse.move(0, 0);
+      await settle(page, 2500);
+    },
+    target: (page) => page.locator('#map'),
+  },
 
   // The map legend, expanded.
   legend: {
@@ -406,6 +436,22 @@ const SHOTS = {
   // situation, status + unit, ICEMS agency badges and the action badge.
   // Agencies load when the incident is expanded, so expand it first, then
   // focus the map on it and hover its marker.
+  // The incident popup's action buttons (Task Team, timeline, ops log, Beacon, refresh).
+  'incident-popup-actions': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      const row = page.locator('tr.job-row[data-job-id="70006"]');
+      await row.scrollIntoViewIfNeeded();
+      await row.locator('[data-bind*="toggleAndExpand"]').first().click();
+      await settle(page, 800);
+      await row.locator('[data-bind*="click: j.focusMap"]').first().click(); // opens the incident's popup
+      await settle(page, 1500);
+      await page.mouse.move(0, 0);
+      await settle(page, 400);
+    },
+    target: (page) => unionOf(page, '.leaflet-popup .text-center.mt-2 > .dropdown > button', 3),
+  },
+
   'incident-hover': {
     run: async (page) => {
       await closeConfigAndLoad(page);
@@ -694,13 +740,13 @@ const SHOTS = {
 
   // Overlay layers that drop clickable markers on the map, each labelled:
   // a Transport NSW incident, council report and camera, a HazardWatch warning (area +
-  // icon) and an SES unit HQ (unit locations ship with the extension; the
+  // icon), an RFS fire (area + icon) and an SES unit HQ (unit locations ship with the extension; the
   // rest is fake). Incidents and assets are hidden.
   'overlay-markers': {
     launch: { viewport: { width: 1800, height: 1000 }, scale: 2 },
     run: async (page) => {
-      await showOverlays(page, ['transport-incidents', 'transport-cameras', 'hazardwatch-warnings', 'sesUnitLocations'], { centre: [0, 850] });
-      await page.evaluate(({ feeds, hw }) => {
+      await showOverlays(page, ['transport-incidents', 'transport-cameras', 'hazardwatch-warnings', 'rfs-fires', 'sesUnitLocations'], { centre: [0, 850] });
+      await page.evaluate(({ feeds, hw, rfs }) => {
         const mv = window.ko.dataFor(document.body).mapVM; const map = mv.map;
         const labels = [];
         // The incidents layer draws the incident feed, then the council reports feed.
@@ -715,6 +761,7 @@ const SHOTS = {
         }
         const markersOf = (key) => { const out = []; const walk = (g) => g.eachLayer((l) => (l.getLatLng && l.options.icon ? out.push(l) : l.eachLayer && walk(l))); walk(mv.onlineLayers.get(key).layerGroup); return out; };
         markersOf('hazardwatch-warnings').forEach((m) => labels.push([m, hw.label]));
+        markersOf('rfs-fires').forEach((m) => labels.push([m, rfs.label]));
         // The unit HQ marker nearest the view centre.
         const hq = markersOf('sesUnitLocations').sort((a, b) => map.distance(a.getLatLng(), window.__shotCentre) - map.distance(b.getLatLng(), window.__shotCentre))[0];
         labels.push([hq, 'SES unit HQ']);
@@ -722,7 +769,7 @@ const SHOTS = {
         const style = document.createElement('style');
         style.textContent = '.shot-callout{font-size:13px;font-weight:600;padding:3px 8px;border:2px solid #1f6feb;color:#1f2328}.shot-callout.leaflet-tooltip-right:before{border-right-color:#1f6feb}';
         document.head.appendChild(style);
-      }, { feeds: Object.fromEntries(Object.entries(OVERLAY_FEEDS).map(([k, rows]) => [k, rows.map((r) => ({ label: r.label }))])), hw: { label: HAZARDWATCH_FEED.label } });
+      }, { feeds: Object.fromEntries(Object.entries(OVERLAY_FEEDS).map(([k, rows]) => [k, rows.map((r) => ({ label: r.label }))])), hw: { label: HAZARDWATCH_FEED.label }, rfs: { label: RFS_FEED.label } });
       await settle(page, 800);
     },
     target: (page) => mapCrop(page, 640, 580, [60, 0]),
@@ -739,6 +786,25 @@ const SHOTS = {
       await settle(page, 1000);
     },
     target: (page) => mapCrop(page, 380, 320, [0, -110]),
+  },
+
+  // The same popup dragged aside by its grip: tip hidden, leader line to the marker.
+  'popup-moved': {
+    launch: { viewport: { width: 1800, height: 1000 } },
+    run: async (page) => {
+      await showOverlays(page, ['transport-incidents'], { centre: [450, 1250], zoom: 16 });
+      await page.evaluate(() => {
+        window.ko.dataFor(document.body).mapVM.onlineLayers.get('transport-incidents').layerGroup.getLayers().find((m) => m.options.icon).openPopup();
+      });
+      await settle(page, 1000);
+      const grip = await page.locator('.leaflet-popup .lh-popup-grip').boundingBox();
+      await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(grip.x + 190, grip.y - 70, { steps: 10 });
+      await page.mouse.up();
+      await settle(page, 500);
+    },
+    target: (page) => mapCrop(page, 600, 380, [90, -150]),
   },
 
   spotlight: {
@@ -892,6 +958,37 @@ const SHOTS = {
       await settle(page, 600);
     },
     target: (page) => page.locator('[data-rule-id="unmarked-arrival-teams"]'),
+  },
+
+  // Move DEM01's Tasked tasking to Enroute, alongside its Onsite one.
+  'alert-multi-active-bar': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const vm = ko.dataFor(document.body);
+        const team = vm.teams().find((t) => t.callsign() === 'DEM01');
+        team.taskings().find((x) => x.currentStatus() === 'Tasked').currentStatus('Enroute');
+      });
+      await page.locator('[data-rule-id="multi-enroute-offsite-teams"]').waitFor();
+      await settle(page, 600);
+    },
+    target: (page) => page.locator('[data-rule-id="multi-enroute-offsite-teams"]'),
+  },
+
+  // Star one incident and show starred incidents only: alerts from the
+  // unstarred ones are rolled into one summary alert.
+  'alert-hidden-unpinned-bar': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const vm = ko.dataFor(document.body);
+        vm.config.pinnedIncidentIds([String(vm.jobs()[0].id())]);
+        vm.showPinnedIncidentsOnly(true);
+      });
+      await page.locator('[data-rule-id="hidden-unpinned-summary"]').waitFor();
+      await settle(page, 600);
+    },
+    target: (page) => page.locator('[data-rule-id="hidden-unpinned-summary"]'),
   },
 };
 

@@ -17,6 +17,21 @@ import { driveSourceFor, fixFreshness, fetchDriveTime, fetchNearAddress } from "
 const _tick = ko.observable(Date.now());
 setInterval(() => _tick(Date.now()), 300000);
 
+// REST tasking times are local with no offset (e.g. 2026-10-27T10:09:32).
+const LOCAL_TIME_FORMAT = "YYYY-MM-DDTHH:mm:ss";
+
+// How long after a change made here its SignalR echo is recognised (see
+// applyOwnChange / isOwnChangeEcho).
+export const OWN_CHANGE_WINDOW_MS = 10000;
+const OWN_ACTION_STATUS = { Enroute: "Enroute", Onsite: "Onsite", Offsite: "Offsite", CallOff: "CalledOff", Untask: "Untasked" };
+
+// Same moment, whatever the format (or both empty).
+function sameInstant(a, b) {
+    if (!a || !b) return !a && !b;
+    const ma = moment(a), mb = moment(b);
+    return ma.isValid() && mb.isValid() ? ma.isSame(mb) : a === b;
+}
+
 // Separate, faster clock for the ETA/ETC countdowns and the overdue alert --
 // a 5-minute tick would leave "ETA 3m" on screen long after the team was due.
 const _etaTick = ko.observable(Date.now());
@@ -139,8 +154,10 @@ export function primaryEtaTasking(taskings) {
 // anchor if it's blank or earlier. The label reads "From 10:00, add:" and then
 // "From 10:00: +25m" -- how far the ETA/ETC is past the anchor, however it was
 // set (buttons or typed) -- so the "from" time only moves if the anchor does.
+// Also used by the Ops/Radio Log dialog's status change (OpsLogModalVM).
 const QUICK_ADD_MINUTES = [5, 10, 15, 30, 60];
-function quickAdd(target, anchor) {
+const QUICK_ADD_MAX_MINUTES = 24 * 60;
+export function quickAdd(target, anchor) {
     const pickedAfterAnchor = () => {
         const v = target();
         return v && moment(v).isValid() && !moment(v).isBefore(anchor(), "minute") ? moment(v) : null;
@@ -152,14 +169,44 @@ function quickAdd(target, anchor) {
         const diff = picked ? picked.diff(a, "minutes") : 0;
         return diff > 0 ? `From ${when}: +${formatMinutes(diff)}` : `From ${when}, add:`;
     });
-    const buttons = QUICK_ADD_MINUTES.map(minutes => ({ minutes, label: `+${minutes}` }));
-    const click = (btn, event) => {
+    const buttons = QUICK_ADD_MINUTES.map(minutes => ({ minutes, label: `+${formatMinutes(minutes)}` }));
+    const addMinutes = (minutes) => {
         const base = pickedAfterAnchor() || anchor().clone();
-        target(base.add(btn.minutes, "minutes").format("YYYY-MM-DDTHH:mm"));
+        target(base.add(minutes, "minutes").format("YYYY-MM-DDTHH:mm"));
+    };
+    const click = (btn, event) => {
+        addMinutes(btn.minutes);
         if (event && event.preventDefault) event.preventDefault();
         if (event && event.stopPropagation) event.stopPropagation();
     };
-    return { label, buttons, click };
+    // "Or add minutes": any whole number of minutes (up to a day), added the
+    // same way as a button. The box clears once it's added.
+    const custom = ko.observable("");
+    const customMinutes = ko.pureComputed(() => {
+        const text = String(custom() ?? "").trim();
+        if (!/^\d+$/.test(text)) return null;
+        const n = Number(text);
+        return n >= 1 && n <= QUICK_ADD_MAX_MINUTES ? n : null;
+    });
+    const customInvalid = ko.pureComputed(() => String(custom() ?? "").trim() !== "" && customMinutes() === null);
+    const addCustom = (data, event) => {
+        if (event && event.preventDefault) event.preventDefault();
+        if (event && event.stopPropagation) event.stopPropagation();
+        const n = customMinutes();
+        if (n === null) return;
+        addMinutes(n);
+        custom("");
+    };
+    // Enter in the box adds, rather than doing anything else in the menu.
+    // Ctrl/Cmd+Enter is left alone: it submits the Ops/Radio Log dialog.
+    const customKeydown = (data, event) => {
+        if (event && event.key === "Enter" && !event.ctrlKey && !event.metaKey) {
+            addCustom(data, event);
+            return false;
+        }
+        return true;
+    };
+    return { label, buttons, click, custom, customInvalid, addCustom, customKeydown };
 }
 
 // A tasking's forward progress, in order. Complete is a Beacon handoff.
@@ -327,7 +374,8 @@ export function Tasking(data = {}) {
     // data), so these must not assume it's set.
     self.teamCallsign = ko.pureComputed(() => self.team ? self.team.callsign() : '');
     self.jobIdentifier = ko.pureComputed(() => self.job.identifier());
-    self.jobTypeName = ko.pureComputed(() => self.job.typeName());
+    // Same text as the incident list's Type column (e.g. "Storm-2", "Flood Evac-1").
+    self.jobTypeName = ko.pureComputed(() => self.job.typeShort() + self.job.categoriesNameNumberDash());
     self.jobPriority = ko.pureComputed(() => self.job.priorityName());
     self.prettyAddress = ko.pureComputed(() => self.job.address.prettyAddress() || self.job.address.short());
 
@@ -353,7 +401,15 @@ export function Tasking(data = {}) {
             const resolved = Object.values(Enum.JobTeamStatusType).find(s => s.Id === patch.CurrentStatusId);
             if (resolved) self.currentStatus(resolved.Name);
         }
-        if (patch.CurrentStatusTime !== undefined) self.currentStatusTime(patch.CurrentStatusTime);
+        if (patch.CurrentStatusTime !== undefined) {
+            self.currentStatusTime(patch.CurrentStatusTime);
+        } else if (patch.TimeStatusSet) {
+            // taskingUpdated pushes name the status time TimeStatusSet, in UTC
+            // with an offset; REST sends CurrentStatusTime as local time with no
+            // offset. Store it in the REST form so the two compare.
+            const m = moment(patch.TimeStatusSet);
+            if (m.isValid()) self.currentStatusTime(m.format(LOCAL_TIME_FORMAT));
+        }
         if (patch.CurrentStatusId !== undefined) self.currentStatusId(patch.CurrentStatusId);
         if (patch.EstimatedStatusEndTime !== undefined) self.estimatedStatusEndTime(patch.EstimatedStatusEndTime);
         if (patch.Enroute !== undefined) self.enroute(patch.Enroute);
@@ -365,7 +421,7 @@ export function Tasking(data = {}) {
 
         if (patch.JobTeamStatusTypeHistory !== undefined) {
             self.statusHistory(patch.JobTeamStatusTypeHistory || []);
-        } else if (self.currentStatus() !== before.status || self.currentStatusTime() !== before.time) {
+        } else if (self.currentStatus() !== before.status || !sameInstant(self.currentStatusTime(), before.time)) {
             // A SignalR push carries no history -- record the change locally
             // so Call off gating doesn't wait for the next REST fetch.
             self.statusHistory.push({
@@ -373,6 +429,48 @@ export function Tasking(data = {}) {
                 TimeLogged: self.currentStatusTime() || moment().format("YYYY-MM-DDTHH:mm:ss"),
             });
         }
+    };
+
+    /*
+        OUR OWN CHANGES VS SIGNALR PUSHES
+        A taskingUpdated push carries the status and its time but never the
+        ETA/ETC, so a push from another terminal needs a taskings fetch to
+        bring the estimate (main.js upsertTaskingFromPush). A change made here
+        already re-fetches once Beacon accepts it, so its own push would fetch
+        a second time. applyOwnChange writes what we sent straight away and
+        remembers it; isOwnChangeEcho spots the push that echoes it (same
+        status, same time to the minute) for OWN_CHANGE_WINDOW_MS so main.js
+        can skip that fetch. Status alone can't tell them apart: changing an
+        ETA re-sends the current status with its original time, so another
+        terminal's ETA change looks identical to what we already hold.
+    */
+    self._pendingOwn = null;
+    self.applyOwnChange = function (action, payload = {}) {
+        const status = OWN_ACTION_STATUS[action];
+        if (!status) return;
+        const sent = payload.timeLogged ? moment(payload.timeLogged) : null;
+        const time = sent && sent.isValid() ? sent : null;
+        self._pendingOwn = { status, time, until: Date.now() + OWN_CHANGE_WINDOW_MS };
+
+        // Call off / untask: the re-fetch brings the result.
+        if (!["Enroute", "Onsite", "Offsite"].includes(action)) return;
+        const patch = { CurrentStatus: status };
+        if (time) patch.CurrentStatusTime = time.format(LOCAL_TIME_FORMAT);
+        const est = payload.estimatedCompletion ? moment(payload.estimatedCompletion) : null;
+        const estLocal = est && est.isValid() ? est.format(LOCAL_TIME_FORMAT) : null;
+        if (action === "Enroute") patch.EnrouteEstimatedCompletion = estLocal;
+        if (action === "Onsite") patch.OnsiteEstimatedCompletion = estLocal;
+        self.updateFrom(patch);
+    };
+    self.isOwnChangeEcho = function (message = {}) {
+        const p = self._pendingOwn;
+        if (!p || Date.now() > p.until) return false;
+        const status = message.CurrentStatus
+            ?? Object.values(Enum.JobTeamStatusType).find(s => s.Id === message.CurrentStatusId)?.Name;
+        if (!status || String(status).toLowerCase() !== p.status.toLowerCase()) return false;
+        if (!p.time) return true; // untask sends no time
+        const pushed = message.TimeStatusSet ? moment(message.TimeStatusSet) : null;
+        return !!pushed && pushed.isValid() && pushed.isSame(p.time, "minute");
     };
 
     self.setJob = function (newJob) {
@@ -458,6 +556,9 @@ export function Tasking(data = {}) {
         self.eta(null);
         self.etc(null);
         self.callOffReason(null);
+        self.etaCustomMinutes("");
+        self.etcCustomMinutes("");
+        self.estimateCustomMinutes("");
         self.resetDriveTime();
     };
 
@@ -547,10 +648,18 @@ export function Tasking(data = {}) {
     self.etaQuickButtons = etaQuick.buttons;
     self.etaQuickLabel = etaQuick.label;
     self.onEtaQuickButtonClick = etaQuick.click;
+    self.etaCustomMinutes = etaQuick.custom;
+    self.etaCustomInvalid = etaQuick.customInvalid;
+    self.addEtaCustomMinutes = etaQuick.addCustom;
+    self.onEtaCustomKeydown = etaQuick.customKeydown;
     const etcQuick = quickAdd(self.etc, statusTimeAnchor);
     self.etcQuickButtons = etcQuick.buttons;
     self.etcQuickLabel = etcQuick.label;
     self.onEtcQuickButtonClick = etcQuick.click;
+    self.etcCustomMinutes = etcQuick.custom;
+    self.etcCustomInvalid = etcQuick.customInvalid;
+    self.addEtcCustomMinutes = etcQuick.addCustom;
+    self.onEtcCustomKeydown = etcQuick.customKeydown;
 
     self.statusOptions = ko.pureComputed(function () {
         return [
@@ -795,6 +904,10 @@ export function Tasking(data = {}) {
     self.estimateQuickLabel = estimateQuick.label;
     self.estimateQuickButtons = estimateQuick.buttons;
     self.onEstimateQuickClick = estimateQuick.click;
+    self.estimateCustomMinutes = estimateQuick.custom;
+    self.estimateCustomInvalid = estimateQuick.customInvalid;
+    self.addEstimateCustomMinutes = estimateQuick.addCustom;
+    self.onEstimateCustomKeydown = estimateQuick.customKeydown;
     // Back to the current estimate (or blank if there isn't one).
     self.resetEstimateDraft = function (data, event) {
         const cur = currentEstimate();

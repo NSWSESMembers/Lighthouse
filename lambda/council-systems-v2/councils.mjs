@@ -17,6 +17,8 @@ import { tweed } from './tweed.mjs';
 import { clarence } from './clarence.mjs';
 import { bellingen } from './bellingen.mjs';
 import { coffsharbour } from './coffsharbour.mjs';
+import { lismore } from './lismore.mjs';
+import { byron } from './byron.mjs';
 
 export const COUNCILS = {
   parramatta,
@@ -25,4 +27,6 @@ export const COUNCILS = {
   clarence,
   bellingen,
   coffsharbour,
+  lismore,
+  byron,
 };

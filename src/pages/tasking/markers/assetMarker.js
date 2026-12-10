@@ -2,6 +2,7 @@ var L = require('leaflet');
 import { makePopupNode, bindKoToPopup, unbindKoFromPopup, deferPopupUpdate } from '../utils/popup_dom_utils.js';
 
 import { buildAssetPopupKO } from '../components/asset_popup.js';
+import { buildAssetTooltipHtml } from '../components/asset_tooltip.js';
 import { buildIcon } from '../components/asset_icon.js';
 import { restorePinPlacement } from './assetPinLayout.js';
 
@@ -40,6 +41,47 @@ function focusWhilePopupOpen(marker) {
   };
   marker.on('popupopen', () => set(true));
   marker.on('popupclose', () => set(false));
+}
+
+/**
+ * While the mouse is over a pin, draw its asset's breadcrumb trail. Not on
+ * touch screens: a tap fires mouseover but never mouseout, which would leave
+ * the trail stuck on (the tap opens the popup, which shows it anyway).
+ */
+function trailOnHover(marker, viewModel, asset) {
+  const trails = () => viewModel.mapVM.assetTrails;
+  const canHover = () => !window.matchMedia?.('(hover: none)').matches;
+  const leave = () => {
+    const t = trails();
+    if (t && t.hovered != null && t.hovered === String(asset.id?.())) t.hover(null);
+  };
+  marker.on('mouseover', () => { if (canHover()) trails()?.hover(asset); });
+  marker.on('mouseout', leave);
+  marker.on('remove', leave);
+}
+
+/**
+ * Hover tooltip: the asset's owning unit and type, at a glance without
+ * opening the popup (config.assetHoverInfo, off by default). Content is
+ * rebuilt on every hover, so it's never stale. Placed over the pin's head
+ * wherever the layout has moved it (tooltipAnchor in asset_icon.js, offset
+ * in assetPinLayout.js writePlacement). Not while the pin's popup is open
+ * (it says the same), and not on touch screens, where a tap fires mouseover
+ * but never mouseout.
+ */
+function wireAssetTooltip(marker, viewModel, asset) {
+  marker.bindTooltip(() => buildAssetTooltipHtml(asset), {
+    direction: 'top',
+    opacity: 0.96,
+    className: 'job-tooltip asset-tooltip',
+    // Above every marker and overlay pane, as the job tooltip does.
+    pane: 'pane-popup-top',
+  });
+  marker.on('tooltipopen', () => {
+    const off = !viewModel.config?.assetHoverInfo?.();
+    if (off || marker.isPopupOpen() || window.matchMedia?.('(hover: none)').matches) marker.closeTooltip();
+  });
+  marker.on('popupopen', () => marker.closeTooltip());
 }
 
 /**
@@ -150,6 +192,8 @@ export function attachAssetMarker(ko, map, viewModel, asset) {
       viewModel.mapVM.setOpen('asset', asset);
     });
     focusWhilePopupOpen(asset.marker);
+    trailOnHover(asset.marker, viewModel, asset);
+    wireAssetTooltip(asset.marker, viewModel, asset);
   }
 
   // Already wired? Done.
@@ -238,6 +282,8 @@ export function attachUnmatchedAssetMarker(ko, map, viewModel, asset) {
       viewModel.mapVM.setOpen('asset', asset);
     });
     focusWhilePopupOpen(asset.unmatchedMarker);
+    trailOnHover(asset.unmatchedMarker, viewModel, asset);
+    wireAssetTooltip(asset.unmatchedMarker, viewModel, asset);
   }
 
   // subs (separate from asset._markerSubs)
@@ -301,12 +347,17 @@ function bindPopupWithKO(ko, marker, vm, asset, popupVm) {
     }
     popupVm.updatePopup?.();
 
-    // Real content is bound now -- turn autoPan on (it starts off, see
-    // the popup's own options) so the resulting pan is against the real
-    // content instead of the pristine placeholder Leaflet would
-    // otherwise have already panned for the instant the popup opened.
-    e.popup.options.autoPan = true;
+    // Lay out the real content with autoPan still off, then turn autoPan on
+    // (it starts off, see the popup's own options) for one last update:
+    // one pan, against the real content. Turning it on before
+    // deferPopupUpdate panned twice -- its two updates each started a pan,
+    // the second interrupting the first (as jobMarker.js avoids too).
     deferPopupUpdate(e.popup);
+    requestAnimationFrame(() => {
+      if (!e.popup.isOpen()) return;
+      e.popup.options.autoPan = true;
+      e.popup.update();
+    });
   };
 
   // Unbind after popup is fully closed for visual cleanliness

@@ -6,7 +6,6 @@
 @import url('leaflet/dist/leaflet.css');
 @import url('leaflet.polylinemeasure/Leaflet.PolylineMeasure.css');
 @import url('leaflet-geosearch/dist/geosearch.css');
-@import url('leaflet.markercluster/dist/MarkerCluster.css');
 
 
 html {
@@ -570,6 +569,49 @@ body.env-devbeacon .incidents-header {
   background: #0d6efd;
   color: #fff;
 }
+.tsm-addmin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tsm-addmin-plus,
+.tsm-addmin-unit {
+  font-size: 12px;
+  font-weight: 600;
+  color: #495057;
+}
+.tsm-addmin .tsm-addmin-input {
+  width: 72px;
+  flex: 0 0 auto;
+  text-align: right;
+}
+.tsm-addmin .tsm-addmin-input.is-invalid {
+  padding-right: 0.5rem;
+  background-image: none;
+}
+/* The Ops/Radio Log dialog styles every text input full width. */
+#CreateOpsLogModal .tsm-addmin .tsm-addmin-input {
+  width: 72px;
+}
+#CreateOpsLogModal .tsm-addmin .tsm-addmin-input.is-invalid {
+  border-color: var(--bs-form-invalid-border-color, #dc3545);
+}
+.tsm-addmin-btn {
+  margin-left: auto;
+  padding: 4px 14px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  color: #212529;
+}
+.tsm-addmin-btn:hover {
+  border-color: #0d6efd;
+  background: #0d6efd;
+  color: #fff;
+}
 .tsm-eu-reset {
   padding: 0;
   border: 0;
@@ -944,6 +986,16 @@ body.sidebar-collapsed .vsplit {
 .job-tooltip__badge--warn {
   background: rgba(217, 119, 6, 0.16);
   color: #b45309;
+}
+/* Asset pin hover tooltip (owning unit + asset type, wireAssetTooltip() in
+   markers/assetMarker.js): the job tooltip's look, sized to its two short
+   lines rather than the job tooltip's 220px floor. */
+.leaflet-tooltip.asset-tooltip {
+  min-width: 0;
+  width: max-content;
+}
+.asset-tooltip__type {
+  color: #444444;
 }
 
 .pane--bottom {
@@ -2762,6 +2814,12 @@ body.dark-mode .hq-coverage-watermark.is-visible {
 .eta-line--late {
   color: #b02a37;
 }
+/* The incident popup is a fixed 380px: let a long ETA line (e.g. "ETC 15:55 ·
+   3d 19h late") wrap rather than push its taskings table into a horizontal
+   scrollbar. */
+.job-popup .eta-line {
+  white-space: normal;
+}
 
 /* Expanded panel inside same card */
 .team-details {
@@ -2985,18 +3043,6 @@ body.dark-mode .hq-coverage-watermark.is-visible {
   0%   { transform: scale(0.8); opacity: 0.9; }
   80%  { transform: scale(1.5); opacity: 0.12; }
   100% { transform: scale(1.7); opacity: 0; }
-}
-
-/* Override markercluster defaults on our pane */
-.leaflet-cluster-anim .leaflet-marker-icon,
-.leaflet-cluster-anim .leaflet-marker-shadow {
-  transition: transform 0.25s ease-out, opacity 0.25s ease-in;
-}
-
-/* Spiderfy legs */
-.leaflet-cluster-spider-leg {
-  stroke: rgba(100, 100, 100, 0.5);
-  stroke-width: 1.5;
 }
 
 /* New pulse ring / Active marching ring — drawn inside the job marker's own
@@ -6544,6 +6590,12 @@ input[type="search"]:focus {
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
 }
 
+body.dark-mode .tab-paused__card {
+  background: #2d2d2d;
+  color: #e0e0e0;
+  box-shadow: 0 0 0 1px #444, 0 4px 24px rgba(0, 0, 0, 0.5);
+}
+
 .signalr-status-banner__icon {
   font-size: 15px;
 }
@@ -6618,6 +6670,77 @@ body.dark-mode .beacon-login-banner {
 .leaflet-popup-content {
   max-width: calc(var(--map-w, 100vw) - 90px);
   overflow-x: auto;
+}
+
+/* Popup dragging (utils/popupDrag.js): the grip sits in the popup's right
+   gutter under the close button; with a mouse, blank parts of the popup
+   drag too and show the grab cursor (--grabbable) while hovered. A moved popup hides its pointer tip and is joined
+   to its marker by a thin leader line instead. */
+.leaflet-popup .lh-popup-grip {
+  position: absolute;
+  top: 24px;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9a9a9a;
+  fill: currentColor;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 6px;
+}
+.leaflet-popup .lh-popup-grip--top {
+  top: 0;
+}
+.leaflet-popup .lh-popup-grip:hover {
+  color: #555;
+  background: rgba(0, 0, 0, 0.06);
+}
+/* Leaflet resets the map's grab cursor only inside its own
+   .leaflet-popup-pane; our popups mostly live in other panes
+   (pane-popup-top, the per-overlay panes), so without this every bit of a
+   popup -- its text included -- inherited the map's grab cursor. */
+.leaflet-popup {
+  cursor: auto;
+}
+.leaflet-popup.lh-popup--grabbable .leaflet-popup-content-wrapper,
+.leaflet-popup.lh-popup--grabbable .leaflet-popup-content-wrapper * {
+  cursor: grab;
+}
+.leaflet-popup.lh-popup--dragging,
+.leaflet-popup.lh-popup--dragging * {
+  cursor: grabbing !important;
+}
+.leaflet-popup.lh-popup--moved {
+  z-index: 0;
+}
+.leaflet-popup.lh-popup--moved .leaflet-popup-tip-container {
+  display: none;
+}
+.leaflet-popup .lh-popup-leader {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: -1;
+}
+.leaflet-popup .lh-popup-leader line {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.leaflet-popup .lh-popup-leader line + line {
+  stroke: rgba(30, 30, 30, 0.85);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  stroke-linecap: butt;
 }
 
 /* ===== Touch screens (iPad etc.) =====
@@ -6939,4 +7062,10 @@ html {
 }
 .lh-aircraft-popup-stale {
   color: #6c757d;
+}
+
+/* Hover tooltip on an "Enroute Team Lines" line (mapLayers/enrouteLines.js) */
+.leaflet-tooltip.enroute-line-tooltip {
+  font-size: 12px;
+  line-height: 1.35;
 }

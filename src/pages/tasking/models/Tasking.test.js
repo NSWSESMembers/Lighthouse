@@ -298,6 +298,77 @@ describe('quick ETA/ETC buttons', () => {
   });
 });
 
+describe('Or add minutes', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T10:00:00'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('adds any number of minutes on top of the time picked so far, then clears the box', () => {
+    const t = new Tasking({});
+    t.etaCustomMinutes('45');
+    t.addEtaCustomMinutes();
+    expect(t.eta()).toBe('2026-06-15T10:45');
+    expect(t.etaCustomMinutes()).toBe('');
+    t.onEtaQuickButtonClick({ minutes: 5 });
+    t.etaCustomMinutes(' 7 ');
+    t.addEtaCustomMinutes();
+    expect(t.eta()).toBe('2026-06-15T10:57');
+    expect(t.etaQuickLabel()).toBe('From now (10:00): +57m');
+  });
+
+  it('works for an ETC and the Change ETA/ETC editor', () => {
+    const t = new Tasking({});
+    t.etcCustomMinutes('90');
+    t.addEtcCustomMinutes();
+    expect(t.etc()).toBe('2026-06-15T11:30');
+    t.estimateCustomMinutes('20');
+    t.addEstimateCustomMinutes();
+    expect(t.estimateDraft()).toBe('2026-06-15T10:20');
+  });
+
+  it('ignores anything but 1 to 1440 whole minutes, and flags it', () => {
+    const t = new Tasking({});
+    for (const bad of ['0', '-5', '1.5', 'abc', '1441']) {
+      t.etaCustomMinutes(bad);
+      expect(t.etaCustomInvalid()).toBe(true);
+      t.addEtaCustomMinutes();
+      expect(t.eta()).toBe(null);
+      expect(t.etaCustomMinutes()).toBe(bad);
+    }
+    t.etaCustomMinutes('');
+    expect(t.etaCustomInvalid()).toBe(false);
+    t.etaCustomMinutes('1440');
+    expect(t.etaCustomInvalid()).toBe(false);
+  });
+
+  it('adds on Enter and lets other keys through', () => {
+    const t = new Tasking({});
+    t.etaCustomMinutes('12');
+    expect(t.onEtaCustomKeydown(null, { key: '5' })).toBe(true);
+    expect(t.onEtaCustomKeydown(null, { key: 'Enter', ctrlKey: true })).toBe(true); // submits the dialog instead
+    expect(t.onEtaCustomKeydown(null, { key: 'Enter', metaKey: true })).toBe(true);
+    expect(t.eta()).toBe(null);
+    const enter = { key: 'Enter', preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    expect(t.onEtaCustomKeydown(null, enter)).toBe(false);
+    expect(enter.preventDefault).toHaveBeenCalled();
+    expect(t.eta()).toBe('2026-06-15T10:12');
+  });
+
+  it('is cleared when the status menu is opened again', () => {
+    const t = new Tasking({});
+    t.etaCustomMinutes('9');
+    t.etcCustomMinutes('9');
+    t.estimateCustomMinutes('9');
+    t.onStatusDropdownToggleClick();
+    expect([t.etaCustomMinutes(), t.etcCustomMinutes(), t.estimateCustomMinutes()]).toEqual(['', '', '']);
+  });
+});
+
 describe('onStatusOptionClick', () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -1165,5 +1236,91 @@ describe('drive-time ETA', () => {
     t.calculateDriveTime();
     await vi.waitFor(() => expect(t.driveTime().error).toBeTruthy());
     expect(t.eta()).toBe('2026-06-15T10:30');
+  });
+});
+
+describe('taskingUpdated pushes and our own changes', () => {
+  // Local wall-clock time in REST's offset-free form, and the same instant as
+  // a push sends it (UTC with an offset) -- timezone-independent.
+  const local = (hhmm) => `2026-12-05T${hhmm}:00`;
+  const pushed = (hhmm) => moment(local(hhmm)).utc().format('YYYY-MM-DDTHH:mm:ssZ');
+  const push = (over = {}) => ({ Id: 1, TeamId: 2, JobId: 3, Sequence: 1, CurrentStatus: 'Enroute', CurrentStatusId: 3, TimeStatusSet: pushed('14:35'), ...over });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(moment(local('14:36')).toDate());
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('takes the status time from TimeStatusSet, in the REST form', () => {
+    const t = new Tasking({ CurrentStatus: 'Tasked', CurrentStatusTime: local('14:00') });
+    t.updateFrom(push());
+    expect(t.currentStatus()).toBe('Enroute');
+    expect(t.currentStatusTime()).toBe(local('14:35'));
+    expect(t.statusHistory().at(-1)).toEqual({ Name: 'Enroute', TimeLogged: local('14:35') });
+  });
+
+  it('adds no history entry when the push repeats what a fetch already brought', () => {
+    const t = new Tasking({ CurrentStatus: 'Enroute', CurrentStatusTime: local('14:35'), JobTeamStatusTypeHistory: [{ Name: 'Enroute', TimeLogged: local('14:35') }] });
+    t.updateFrom(push());
+    expect(t.statusHistory().length).toBe(1);
+  });
+
+  it('applies our own change straight away, estimate included', () => {
+    const t = new Tasking({ Id: 1, CurrentStatus: 'Tasked', CurrentStatusTime: local('14:00') });
+    const { action, payload } = t.buildStatusChange({ newStatus: 'Enroute', time: local('14:35'), eta: local('14:50') });
+    t.applyOwnChange(action, payload);
+    expect(t.currentStatus()).toBe('Enroute');
+    expect(t.currentStatusTime()).toBe(local('14:35'));
+    expect(t.enrouteEstimatedCompletion()).toBe(local('14:50'));
+    expect(t.etaInfo().kind).toBe('ETA');
+  });
+
+  it('applies our own ETC change on site', () => {
+    const t = new Tasking({ Id: 1, CurrentStatus: 'Onsite', CurrentStatusTime: local('14:20') });
+    const { action, payload } = t.buildStatusChange({ newStatus: 'Onsite', time: local('14:20'), etc: local('16:00') });
+    t.applyOwnChange(action, payload);
+    expect(t.onsiteEstimatedCompletion()).toBe(local('16:00'));
+    expect(t.currentStatusTime()).toBe(local('14:20'));
+  });
+
+  it('recognises the push that echoes our own change', () => {
+    const t = new Tasking({ Id: 1, CurrentStatus: 'Tasked' });
+    const { action, payload } = t.buildStatusChange({ newStatus: 'Enroute', time: local('14:35'), eta: local('14:50') });
+    t.applyOwnChange(action, payload);
+    expect(t.isOwnChangeEcho(push())).toBe(true);
+    expect(t.isOwnChangeEcho(push({ CurrentStatus: undefined }))).toBe(true); // id only
+  });
+
+  it('treats a different status or time as someone else\'s change', () => {
+    const t = new Tasking({ Id: 1, CurrentStatus: 'Tasked' });
+    const { action, payload } = t.buildStatusChange({ newStatus: 'Enroute', time: local('14:35') });
+    t.applyOwnChange(action, payload);
+    expect(t.isOwnChangeEcho(push({ CurrentStatus: 'Onsite', CurrentStatusId: 4 }))).toBe(false);
+    expect(t.isOwnChangeEcho(push({ TimeStatusSet: pushed('14:30') }))).toBe(false);
+    expect(t.isOwnChangeEcho(push({ TimeStatusSet: undefined }))).toBe(false);
+  });
+
+  it('stops recognising the echo after the window', () => {
+    const t = new Tasking({ Id: 1, CurrentStatus: 'Tasked' });
+    const { action, payload } = t.buildStatusChange({ newStatus: 'Enroute', time: local('14:35') });
+    t.applyOwnChange(action, payload);
+    vi.advanceTimersByTime(10001);
+    expect(t.isOwnChangeEcho(push())).toBe(false);
+  });
+
+  it('never treats a push as ours without a change made here', () => {
+    const t = new Tasking({ Id: 1, CurrentStatus: 'Enroute', CurrentStatusTime: local('14:35') });
+    expect(t.isOwnChangeEcho(push())).toBe(false);
+  });
+
+  it('marks call off and untask without touching the tasking', () => {
+    const t = new Tasking({ Id: 1, CurrentStatus: 'Enroute', CurrentStatusTime: local('14:35') });
+    t.team = { id: () => 2 };
+    t.job = { id: () => 3 };
+    const untask = t.buildStatusChange({ newStatus: 'Untask' });
+    t.applyOwnChange(untask.action, untask.payload);
+    expect(t.currentStatus()).toBe('Enroute');
+    expect(t.isOwnChangeEcho(push({ CurrentStatus: 'Untasked', CurrentStatusId: 2, TimeStatusSet: pushed('14:36') }))).toBe(true);
   });
 });

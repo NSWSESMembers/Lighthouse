@@ -21,7 +21,9 @@ import { fmtRelative } from './utils/common.js';
 
 import { ResizeDividers } from './resize.js';
 import { initPopupAutoPan } from './utils/popupAutoPan.js';
+import { initPopupDrag } from './utils/popupDrag.js';
 import { installDropdownPortal } from './utils/dropdownPortal.js';
+import { guardMiniMapEcho } from './utils/miniMapEcho.js';
 import { addOrUpdateJobMarker, removeJobMarker } from './markers/jobMarker.js';
 import { attachAssetMarker, detachAssetMarker } from './markers/assetMarker.js';
 import { attachUnmatchedAssetMarker, detachUnmatchedAssetMarker } from './markers/assetMarker.js';
@@ -57,7 +59,7 @@ import { Tag } from "./models/Tag.js";
 import { Enum } from './utils/enum.js';
 
 import { fetchSharedDefaults } from './utils/defaultAssetSync.js';
-import { jobMatchesConfigFilters, teamMatchesConfigFilters, filterDescriptionsToEnumIds } from './utils/configFilters.js';
+import { jobMatchesConfigFilters, teamMatchesConfigFilters, filterDescriptionsToEnumIds, fetchWindow } from './utils/configFilters.js';
 import { computeMatchedAssetsForTeam, setTeamAssets, unlinkTeam, unlinkAsset, isAssetUnmatched } from './utils/assetTeamMatching.js';
 import { compareByKey, compareJobsByKey } from './utils/tableSort.js';
 import { buildJobSuggestionPool, buildTeamSuggestionPool, filterJobsBySearchTerm, filterTeamsBySearchTerm } from './utils/searchMatching.js';
@@ -92,6 +94,7 @@ import "./bindings/compactBelow.js";  // registers ko.bindingHandlers.compactBel
 
 import { registerTransportCamerasLayer } from "./mapLayers/transport.js";
 import { registerAircraftLayer } from "./mapLayers/aircraft.js";
+import { registerEnrouteLinesLayer } from "./mapLayers/enrouteLines.js";
 import { registerUnitBoundaryLayer } from "./mapLayers/geoservices.js";
 import { registerSESZonesGridLayer } from "./mapLayers/geoservices.js";
 import { registerSESClustersLayer } from "./mapLayers/geoservices.js";
@@ -100,6 +103,7 @@ import { registerSESUnitLocationsLayer } from "./mapLayers/geoservices.js";
 import { registerTransportIncidentsLayer } from "./mapLayers/transport.js";
 import { renderFRAOSLayer } from "./mapLayers/frao.js";
 import { registerHazardWatchWarningsLayer } from "./mapLayers/hazardwatch.js"
+import { registerRfsFiresNearMeLayer } from "./mapLayers/rfs.js";
 import { registerPowerBoundariesGridLayer } from "./mapLayers/power.js";
 import { registerPowerOutagesLayers } from "./mapLayers/powerOutages.js";
 import { registerWaterNSWBoundariesLayer, registerEPAContaminationSitesLayer } from "./mapLayers/waternsw.js";
@@ -113,6 +117,7 @@ import {
     parsePresets, serialisePresets, cleanName, newPresetId,
     presetState, presetToggleChanges, setPinned, missingDefaults, restoreDefaults, isDefaultPresets, listNames,
 } from "./utils/layerPresets.js";
+import { captureMapLayers, applyMapLayers } from "./utils/sharedMapLayers.js";
 import { registerNSWDeclaredDamsLayer } from "./mapLayers/dams.js";
 import { registerBOMLandWarningsLayer } from "./mapLayers/bom.js";
 import { registerRainRadarLayer } from "./mapLayers/rainviewer.js";
@@ -149,6 +154,8 @@ import {
 } from "./mapLayers/weather.js";
 
 import { fetchHqDetailsSummary } from './utils/hqSummary.js';
+import { createRefreshScheduler } from './utils/refreshScheduler.js';
+import { handleTaskingPush } from './signalr/taskingPush.js';
 
 import { installModalHotkeys } from './components/modalHotKeys.js';
 import { installMapContextMenu } from "./components/mapContextMenu.js";
@@ -329,6 +336,9 @@ const map = L.map('map', {
 // popups can't open underneath that floating chrome.
 initPopupAutoPan(map);
 
+// A grip on every popup to drag it out of the way; it snaps back on close.
+initPopupDrag(map);
+
 
 installMapContextMenu({
     map,
@@ -476,9 +486,9 @@ function buildBasemapLayer(key) {
             }
         );
         // Leaflet only applies zoom limits from grid (tile) layers, so as the
-        // only basemap this left the map's maxZoom at Infinity, and the
-        // marker cluster grid rebuild (MapVM.ensureClusterGridCompatibility)
-        // never ends. Register its limits the way GridLayer does.
+        // only basemap this left the map's maxZoom at Infinity, which the
+        // marker cluster group can't build its zoom levels for. Register its
+        // limits the way GridLayer does.
         layer.options.minZoom = 0;
         layer.options.maxZoom = BASEMAP_MAX_ZOOM;
         const { onAdd, onRemove } = layer;
@@ -535,7 +545,11 @@ function buildBasemapLayer(key) {
 
 const minimapInitialKey = localStorage.getItem("map.base") || "Topographic";
 var minimapLayer = buildBasemapLayer(minimapInitialKey) || buildBasemapLayer("Topographic");
-const miniMapControl = new MiniMap(minimapLayer, { toggleDisplay: true }).addTo(map);
+const miniMapControl = new MiniMap(minimapLayer, { toggleDisplay: true });
+// Only the user moving the minimap moves the main map (utils/miniMapEcho.js).
+const watchMiniMapGestures = guardMiniMapEcho(miniMapControl);
+miniMapControl.addTo(map);
+watchMiniMapGestures();
 
 const legend = new LegendControl({ collapsed: true, persist: true });
 legend.addTo(map);
@@ -1160,9 +1174,7 @@ function VM() {
         return {
             makeJobLink: (id) => `${params.source}/Jobs/${id}`,
 
-            fetchJobTasking: (jobId, cb) => {
-                self.fetchJobTasking(jobId, cb);
-            },
+            fetchJobTasking: (jobId, cb) => self.fetchJobTasking(jobId, cb),
 
             fetchJobById: (jobId, cb) => {
                 self.fetchJobById(jobId, cb);
@@ -2421,14 +2433,32 @@ function VM() {
 
     // The three below throw on an HTTP error (throwOnError) so Beacon's reason,
     // e.g. why a call-off was refused, reaches the user instead of being swallowed.
+    // One taskings fetch per job for a burst of changes -- our own change
+    // landing plus its SignalR push, or several pushes in a row.
+    const taskingRefreshes = createRefreshScheduler({ delayMs: 400 });
+    // The job's taskings rather than the team's: both bring the changed
+    // tasking with its ETA/ETC and status history, but the team's returns
+    // every tasking the team has had, each with its full job, where the job's
+    // is usually one or two.
+    self.scheduleTaskingRefresh = function (job) {
+        if (!job) return;
+        taskingRefreshes.request(job.id(), () => job.fetchTasking({ force: true }));
+    };
+
+    // After Beacon accepts a status/ETA change made here: show what we sent
+    // straight away, remember it so its SignalR echo doesn't fetch again
+    // (Tasking.applyOwnChange / isOwnChangeEcho), and fetch once to confirm.
+    self.afterOwnTaskingChange = function (tasking, action, payload) {
+        tasking.applyOwnChange(action, payload);
+        self.scheduleTaskingRefresh(tasking.job);
+        // Forced: the echo push, which used to refresh the team, now doesn't.
+        tasking.team?.refreshData({ force: true });
+    };
+
     self.updateTeamStatus = function (tasking, status, payload, cb) {
         BeaconClient.tasking.updateTeamStatus(tasking.id(), status, payload, { ...beaconCtx(token), throwOnError: true })
             .then((data) => {
-                tasking.job.fetchTasking({ force: true });
-                if (tasking.team?.isFilteredIn?.()) {
-                    tasking.team.fetchTasking({ force: true });
-                    tasking.team.refreshData();
-                }
+                self.afterOwnTaskingChange(tasking, status, payload);
                 cb(data || []);
             })
             .catch((err) => {
@@ -2441,11 +2471,7 @@ function VM() {
     self.callOffTeam = function (tasking, payload, cb) {
         BeaconClient.tasking.callOffTeam(tasking.id(), payload, { ...beaconCtx(token), throwOnError: true })
             .then((data) => {
-                tasking.job.fetchTasking({ force: true });
-                if (tasking.team?.isFilteredIn?.()) {
-                    tasking.team.fetchTasking({ force: true });
-                    tasking.team.refreshData();
-                }
+                self.afterOwnTaskingChange(tasking, "CallOff", payload);
                 cb(data || []);
             })
             .catch((err) => {
@@ -2458,11 +2484,7 @@ function VM() {
     self.untaskTeam = function (tasking, payload, cb) {
         BeaconClient.tasking.untaskTeam(tasking.id(), payload, { ...beaconCtx(token), throwOnError: true })
             .then((data) => {
-                tasking.job.fetchTasking({ force: true });
-                if (tasking.team?.isFilteredIn?.()) {
-                    tasking.team.fetchTasking({ force: true });
-                    tasking.team.refreshData();
-                }
+                self.afterOwnTaskingChange(tasking, "Untask", payload);
                 cb(data);
             })
             .catch((err) => {
@@ -2491,11 +2513,7 @@ function VM() {
         } else {
             throw new Error(`Unknown status action: ${action}`);
         }
-        tasking.job.fetchTasking({ force: true });
-        if (tasking.team?.isFilteredIn?.()) {
-            tasking.team.fetchTasking({ force: true });
-            tasking.team.refreshData();
-        }
+        self.afterOwnTaskingChange(tasking, action, payload);
         return data;
     }
 
@@ -2782,13 +2800,7 @@ function VM() {
         const statusFilterToView = myViewModel.config.jobStatusFilter().map(status => `JobStatusTypeIds=${Enum.JobStatusType[status]?.Id}`).filter(id => id !== undefined).join('&');
         const incidentTypeFilterToView = myViewModel.config.incidentTypeFilter().map(type => `JobTypeIds=${Enum.IncidentType[type]?.Id}`).filter(id => id !== undefined).join('&');
         const sectorToView = myViewModel.config.sectorFilters().map(s => `SectorIds=${s.id}`).join('&');
-        var end = new Date();
-        var start = new Date();
-
-        start.setDate(end.getDate() - myViewModel.config.fetchPeriod());
-
-        start.setMinutes(start.getMinutes() + 5); // slight overlap to catch late updates and drift
-        end.setDate(end.getDate() + self.config.fetchForward());
+        const { start, end } = fetchWindow(myViewModel.config);
 
 
         myViewModel.jobsLoading(true);
@@ -2872,11 +2884,7 @@ function VM() {
         // Team type allow-list (Field / Operations / Aviation) -> Beacon TypeIds.
         // Empty array means "all types" -- teamSearch omits the param entirely.
         const typeFilterToView = filterDescriptionsToEnumIds(myViewModel.config.teamTypeFilter(), Enum.TeamType, 'Name');
-        var end = new Date();
-        var start = new Date();
-        start.setDate(end.getDate() - myViewModel.config.fetchPeriod());
-        start.setMinutes(start.getMinutes() + 5); // slight overlap to catch late updates and drift
-        end.setDate(end.getDate() + self.config.fetchForward());
+        const { start, end } = fetchWindow(myViewModel.config);
         myViewModel.teamsLoading(true);
         // See fetchAllJobsData -- protects against a push landing on one of
         // these teams while this request is in flight.
@@ -3201,8 +3209,10 @@ function VM() {
 
     // --- Polling layers ---
     registerAircraftLayer(self, map, getToken, apiHost, params);
+    registerEnrouteLinesLayer(self, map);
     registerTransportCamerasLayer(self, map, getToken, apiHost, params);
     registerHazardWatchWarningsLayer(self, apiHost);
+    registerRfsFiresNearMeLayer(self);
 
     registerUnitBoundaryLayer(self, map, getToken, apiHost, params);
     registerTransportIncidentsLayer(self, map, getToken, apiHost, params);
@@ -3618,6 +3628,38 @@ function VM() {
                 icon.classList.toggle("fa-toggle-on", on);
                 icon.classList.toggle("fa-toggle-off", !on);
             }
+        },
+
+        /** Overlays on/off, basemap and incidents toggle, for a shared config. */
+        getShareLayers() {
+            return captureMapLayers({
+                overlayKeys: this._rows?.keys() || [],
+                isOn: (key) => !!this._isLayerOn(key),
+                basemap: this._baseKey,
+                incidentsVisible: self.incidentsVisible(),
+            });
+        },
+
+        /** Apply a shared config's map layers (utils/sharedMapLayers.js). */
+        applyShareLayers(shared) {
+            applyMapLayers(shared, {
+                hasOverlay: (key) => !!this._rows?.has(key),
+                setOverlay: (key, on) => this._setRow(key, on),
+                hasBasemap: (key) => !!this._container?.querySelector(`.ld-base-tile[data-base="${CSS.escape(key)}"]`),
+                setBasemap: (key) => {
+                    if (key === this._baseKey) return;
+                    this._setBasemap(key, this._map);
+                    this._baseKey = key;
+                    localStorage.setItem("map.base", key);
+                    this._markBasemap(key);
+                },
+                setIncidentsVisible: (on) => {
+                    if (on === self.incidentsVisible()) return;
+                    self.incidentsVisible(on);
+                    // its drawer toggle only repaints itself on a click
+                    this.refresh();
+                },
+            });
         },
 
         // --- Layer presets (utils/layerPresets.js) ---
@@ -4213,8 +4255,8 @@ function VM() {
 
         _setBasemap(key, map) {
             // Add the new basemap before removing the old one: with no basemap
-            // the map has no maxZoom, and the marker cluster grid rebuild on
-            // zoomlevelschange (MapVM.ensureClusterGridCompatibility) hangs.
+            // the map has no maxZoom for the marker cluster group to build
+            // its zoom levels from.
             const previous = this._currentBase;
             this._currentBase = buildBasemapLayer(key);
 
@@ -4729,37 +4771,8 @@ document.addEventListener('DOMContentLoaded', function () {
         };
         getSubject('teamCreated').subscribe(admitTeamIfInFilter);
         getSubject('teamUpdated').subscribe(admitTeamIfInFilter);
-        const upsertTaskingFromPush = (message) => {
-            const jobRef = myViewModel.jobsById.get(message.JobId);
-            const teamRef = myViewModel.teamsById.get(message.TeamId);
-
-            if (jobRef && teamRef) {
-                // Both sides are already tracked locally, so the push payload
-                // alone is enough -- upsertTaskingFromPayload patches an
-                // existing tasking (updateFrom, field-by-field) or constructs
-                // and links a new one, using the refs we already have instead
-                // of the nested {Job, Team} objects it normally expects (this
-                // flat payload doesn't carry those). No network round-trip.
-                myViewModel.upsertTaskingFromPayload(message, { jobContext: jobRef, teamContext: teamRef });
-
-                // Tasking status changes (Enroute/Onsite/etc) are closely
-                // tied to the team's own state, but this payload doesn't
-                // carry the team's own fields -- pull a fresh copy of the
-                // whole team. force: true -- SignalR telling us this
-                // specific thing changed is an authoritative signal, not a
-                // generic "might be stale" trigger like an expand-click or
-                // timer, so it shouldn't get swallowed by a cooldown that
-                // happened to be bumped by something unrelated moments ago.
-                teamRef.refreshData({ force: true });
-                return;
-            }
-
-            // Job or team itself isn't tracked locally -- nothing to link
-            // the tasking to, so fall back to their normal refresh path,
-            // forced for the same reason as above.
-            jobRef?.refreshDataAndTasking({ force: true });
-            teamRef?.refreshDataAndTasking({ force: true });
-        };
+        // See signalr/taskingPush.js.
+        const upsertTaskingFromPush = (message) => handleTaskingPush(myViewModel, message);
 
         getSubject('taskingUpdated').subscribe(upsertTaskingFromPush);
         // Beacon registers created/updated pairs for jobs and teams, but only

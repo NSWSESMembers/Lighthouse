@@ -606,6 +606,11 @@ body.dark-mode .leaflet-popup-content-wrapper {
   box-shadow: 0 3px 14px rgba(0, 0, 0, 0.6);
 }
 
+body.dark-mode .leaflet-popup .lh-popup-grip { color: #8a8a8a; }
+body.dark-mode .leaflet-popup .lh-popup-grip:hover {
+  color: #e0e0e0;
+  background: rgba(255, 255, 255, 0.08);
+}
 body.dark-mode .leaflet-popup-tip {
   background-color: #2d2d2d;
 }
@@ -640,6 +645,9 @@ body.dark-mode .job-tooltip__meta {
   color: #9a9a9a;
 }
 body.dark-mode .job-tooltip__sit {
+  color: #cfcfcf;
+}
+body.dark-mode .asset-tooltip__type {
   color: #cfcfcf;
 }
 body.dark-mode .job-tooltip__badge {
@@ -678,6 +686,10 @@ body.dark-mode .tsm-eu-new { background: rgba(59, 130, 246, 0.15); border-color:
 body.dark-mode .tsm-eu-new .v,
 body.dark-mode .tsm-eu-new .r { color: #93c5fd; }
 body.dark-mode .tsm-eu-label { color: #ced4da; }
+body.dark-mode .tsm-addmin-plus,
+body.dark-mode .tsm-addmin-unit { color: #ced4da; }
+body.dark-mode .tsm-addmin-btn { background: transparent; color: #93c5fd; border-color: #3b82f6; }
+body.dark-mode .tsm-addmin-btn:hover { background: #3b82f6; color: #fff; }
 body.dark-mode .tsm-eu-reset { color: #adb5bd; }
 body.dark-mode .tsm-drive { background: transparent; border-color: #495057; color: #f8f9fa; }
 body.dark-mode .tsm-drive:hover:not(:disabled) { border-color: #3b82f6; }
@@ -1570,3 +1582,14 @@ body.dark-mode .layout-preset-preview .preview-block {
 body.dark-mode .config-reset-detail { color: #9aa3ae; }
 body.dark-mode .lh-aircraft-popup-distress { color: #ff8a80; }
 body.dark-mode .lh-aircraft-popup-stale { color: #adb5bd; }
+
+body.dark-mode .leaflet-tooltip.enroute-line-tooltip {
+  background-color: #2d2d2d;
+  color: #e0e0e0;
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+body.dark-mode .leaflet-tooltip.enroute-line-tooltip.leaflet-tooltip-left:before { border-left-color: #2d2d2d; }
+body.dark-mode .leaflet-tooltip.enroute-line-tooltip.leaflet-tooltip-right:before { border-right-color: #2d2d2d; }
+body.dark-mode .leaflet-tooltip.enroute-line-tooltip.leaflet-tooltip-top:before { border-top-color: #2d2d2d; }
+body.dark-mode .leaflet-tooltip.enroute-line-tooltip.leaflet-tooltip-bottom:before { border-bottom-color: #2d2d2d; }

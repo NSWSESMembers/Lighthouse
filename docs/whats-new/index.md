@@ -18,6 +18,43 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Popup status menu and asset hover details
+
+*10 December 2026*
+
+- **Change a team's status from the incident's map popup.** The status of each tasked team in an incident's popup on the LAD map is now a button that opens the same status menu as the registers: move the tasking forward, call the team off, correct an earlier status, or change the ETA or ETC, without finding the incident in the Incident Register first. See [Incident Popup Actions](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-popup-actions).
+- **See who owns an asset by hovering over it.** Turn on **Hover Details** in the Configuration screen, under **Map markers** › **Asset markers**, and hovering the mouse over an asset marker on the LAD map shows the unit that owns the asset and its type, with the class for a vessel (such as **Vessel · Class 3**), without opening its popup. It's off by default. See [Asset Hover Details](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-hover-details).
+
+## Fires Near Me, Varley Lines and movable popups
+
+*9 December 2026 · [v2026.12.09](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.09)*
+
+### LAD map
+
+- **New map layer: RFS Fires Near Me.** Turn it on under **Warnings** in the Layers menu to see the fires and other incidents from the NSW Rural Fire Service's Fires Near Me map. Each one is marked with its alert level (Advice, Watch and Act or Emergency Warning), with the mapped fire area shaded where the RFS has drawn one. Click a fire for its status, type, size and responsible agency. See [Clickable Overlay Markers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#clickable-overlay-markers).
+- **New Enroute Team Lines (Varley Lines) layer.** **Enroute Team Lines (Varley Lines)**, on by default under **Markers** in the Layers menu, draws a dashed line from each Enroute team's asset to the incident it's heading to, with arrows pointing towards the incident, and keeps it up to date as the team moves. Hover over a line for the distance and how old the asset's position is. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
+- **Drag a LAD map popup out of the way.** Drag any blank part of a popup on the Situation Map, or the grip (six dots) under its cross, to move it off whatever it's covering. Dragging across text still selects it. A moved popup stays next to its marker as you pan and zoom, with a dashed line back to the marker, and opens in the normal place again next time. See [Moving a Popup](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#moving-a-popup).
+- **Incident popups no longer task a team by dragging.** Dragging an incident popup now moves it. To task by dragging, drag the incident's row in the Incident Register onto a team instead. See [Drag & Drop Team Tasking](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#drag--drop-team-tasking).
+- **Hover over an asset to see where it has been.** An asset's breadcrumb trail used to show only while its popup was open. Now it also shows while the mouse is over its marker, so you can check a vehicle's recent travel without opening it. See [Asset Breadcrumb Trails](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-breadcrumb-trails).
+- **Close spread-out incidents with Esc.** When you click a cluster of incidents at the same address on the LAD map and they spread out, pressing **Esc** now brings them back together, as does clicking the cluster again or clicking the map. See [Incident Clustering](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-clustering).
+- **Clusters work with the keyboard and screen readers.** A cluster can be reached with **Tab** and opened with **Enter**, and is announced with the number of incidents in it.
+- **Lismore City Council's flood cameras on the LAD map.** Under **Council Systems** › **Council Flood Cameras**, **Lismore Flood Cameras** shows the council's cameras at Wyrallah Road (Monaltrie), Boatharbour Road (Boat Harbour) and Nimbin Road (Coffee Camp). Click one for its latest image. They take a picture twice a day until they detect rising water, then every 15 minutes, so check the time on the image. See [Clickable Overlay Markers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#clickable-overlay-markers).
+- **Byron Shire Council's flood cameras on the LAD map.** **Byron Flood Cameras**, in the same place, shows the council's four cameras around Mullumbimby: Mullumbimby Road, Left Bank Road, Main Arm Road and Myocum Road. They take a picture every 15 minutes, and the time is on the image. See [Clickable Overlay Markers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#clickable-overlay-markers).
+- **Sharing a LAD configuration now shares your map too.** The code from **Share** now also captures which map layers are switched on, the basemap and whether incidents are shown, so whoever loads it sees the same map as you. Before, it only carried the layer order and transparency, and the other operator kept their own layers. Codes shared before this change still load, and leave the map as it was. See [Sharing Configurations](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#sharing-configurations).
+
+### LAD tasking and loading
+
+- **Add any number of minutes to an ETA or ETC.** Under the +5m to +1h buttons, type a number of minutes in **Or add minutes** and press Enter or **Add**, instead of typing the whole time. It adds on top of the time picked so far, the same as the buttons. It's in the status menu (going **En route** or **On site**), in **Change ETA** / **Change ETC**, and when changing a team's status from **New Radio Log** or **New Ops Log**, where the ETA and ETC now look and work the same as in the status menu (the quick buttons there were +1 to +60). See [Tasking](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#tasking-status).
+- **ETAs and ETCs set elsewhere now show straight away.** When a team's status or ETA/ETC was changed in Beacon or by another LAD user, Live Updates brought the new status but not the ETA or ETC, so the team showed no countdown, and wasn't counted as overdue, until LAD next reloaded. The time the status was set also stayed at the previous status's time. Now both arrive within a second or two. An ETA or ETC you set yourself also shows as soon as Beacon accepts it. See [Arrival and Completion Times](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#arrival-and-completion-times).
+- **History set to Today now loads from midnight.** LAD counted back from the current time, so with **Today** it loaded next to nothing. Now it loads everything since midnight this morning. With **Lookahead** set to **None**, LAD also loads up to midnight tonight, where before it stopped at the current time. See [History](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#history).
+- **Team taskings show the incident type the same way as the incident list.** The **Taskings** list in an expanded team, and the taskings in an asset's popup, showed the full type without its category, such as *Storm*, where the incident list showed *Storm-2*. They now show the same short type and category as the incident list, such as *Storm-2* or *Flood Evac-1*. See [Team Taskings](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#team-taskings).
+- **No more freezes when lots changes at once.** When a refresh or live update changed many incidents or teams together, the map and registers could freeze for a second or more while every changed value flashed. The flashes look the same, but now cost almost nothing, so the map keeps moving.
+- **The "This tab was paused" message is readable in dark mode.** When LAD had been left in the background for 30 minutes, the message asking you to reload showed pale text on a white box in dark mode, so only the **Reload** button could be read. It now has a dark box like LAD's other dialogs.
+
+### Beacon
+
+- **Headquarters details now show the right unit.** On Beacon's map and on the map in an incident, the details for an SES headquarters (status, contacts, incident and team counts) could be another unit's when two units matched the search, for example Denman showing Deniliquin-Conargo's. Lighthouse now picks the unit whose code or name matches exactly.
+
 ## No false login banner from asset feeds
 
 *5 December 2026 · [v2026.12.05](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.05)*
