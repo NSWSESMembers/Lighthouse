@@ -52,7 +52,7 @@ export function buildJobPopupKO() {
         <button type="button" class="btn btn-small btn-outline-secondary"
                       title="Job Timeline"
                       data-bind="click: $root.displayTimelineForJob, clickBubble: false">
-                      <i class="fas fa-list"></i>
+                      <i class="fas fa-scroll"></i>
         </button>
         <button type="button" class="btn btn-small btn-outline-secondary"
                       title="Job Timeline"
