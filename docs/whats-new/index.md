@@ -34,6 +34,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
   ![Hover Details over a vessel's marker: the owning unit, then Vessel · Class 4](images/asset-hover-details.png)
 - **BOM Flood Levels is now BOM River Observations, with water levels.** The layer under **Radar & Observations** in the Layers menu has been renamed to match BOM's name for it, and now labels each river gauge with its name and latest water level in metres, as well as its flood class and whether the river is rising or falling. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 - **No more stray grey box on the minimap.** After zooming and panning the LAD map quickly, a grey box could be left on the minimap until you next dragged it. The grey box now shows only while you drag the minimap itself. See [Minimap](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#minimap).
+- **Holding Space hides LAD map popups again.** Holding **Space** to see the map under the popups had stopped working for incident, asset and overlay popups. It now hides them all again until you let go. See [Hiding All Popups](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#hiding-all-popups).
 
 ### Lighthouse menu in Beacon
 
