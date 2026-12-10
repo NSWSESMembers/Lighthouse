@@ -647,6 +647,9 @@ body.dark-mode .job-tooltip__meta {
 body.dark-mode .job-tooltip__sit {
   color: #cfcfcf;
 }
+body.dark-mode .asset-tooltip__type {
+  color: #cfcfcf;
+}
 body.dark-mode .job-tooltip__badge {
   background: rgba(255, 255, 255, 0.09);
   color: #e0e0e0;

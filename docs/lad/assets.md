@@ -136,6 +136,10 @@ A tab on top of each asset marker shows the asset's capability as a short code, 
 
 Assets with any other capability, or none, have a grey marker and no code.
 
+### Asset Hover Details
+
+Turn on [Hover Details](configuration.md#hover-details) in Configuration to see who owns an asset without opening its popup. Hovering the mouse over an asset marker then shows the unit that owns the asset, in bold, and its type, such as Storm or Heavy Rescue. Vessels also show their class, such as **Vessel · Class 3**. It's off by default, and doesn't show on touch screens, where tapping a marker opens its popup instead.
+
 ### Overlapping Asset Markers
 
 When you're zoomed in to street level (zoom 15 by default), asset markers that would otherwise sit on top of each other spread out so every vehicle can be seen and clicked:

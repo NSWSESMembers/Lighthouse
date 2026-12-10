@@ -2843,6 +2843,29 @@
                                                             </fieldset>
                                                         </div>
 
+                                                        <!-- Asset hover details (wireAssetTooltip in markers/assetMarker.js) -->
+                                                        <div class="col-md-6">
+                                                            <fieldset>
+                                                                <legend class="form-label fw-semibold mb-2">
+                                                                    <i class="fa fa-mouse-pointer me-1"></i>Hover Details
+                                                                </legend>
+                                                                <div class="form-check form-switch mb-2">
+                                                                    <input class="form-check-input" type="checkbox"
+                                                                        role="switch" id="assetHoverInfoToggle"
+                                                                        data-bind="checked: config.assetHoverInfo">
+                                                                    <label class="form-check-label"
+                                                                        for="assetHoverInfoToggle">
+                                                                        Show owner and type when hovering an asset
+                                                                    </label>
+                                                                </div>
+                                                                <div class="form-text">
+                                                                    Hovering the mouse over an asset marker shows
+                                                                    the unit that owns it and its type, without
+                                                                    opening its popup.
+                                                                </div>
+                                                            </fieldset>
+                                                        </div>
+
                                                         <!-- Arrived, not marked Onsite alert (utils/onsiteGeofence.js) -->
                                                         <div class="col-md-6">
                                                             <fieldset>
