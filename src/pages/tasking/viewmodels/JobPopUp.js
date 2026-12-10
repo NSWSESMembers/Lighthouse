@@ -50,11 +50,8 @@ export class JobPopupViewModel {
             tasking.getTeamLatLng(),
             tasking.getJobLatLng()
         ]);
-        this.api.flyToBounds(bounds, {
-            padding: [150, 150],  // add more if you have a sidebar, e.g. [200, 80]
-            maxZoom: 13,        // optional: prevent over-zoom
-            duration: 1.2       // seconds; optional for smoother transition
-        });
+        // A quick fly: zooms as far in as fits both ends, as it always has.
+        this.api.flyToBounds(bounds, { duration: 0.4 });
     }
 
 
@@ -121,12 +118,8 @@ export class JobPopupViewModel {
 
 
 
-            //Smooth zoom/pan to fit the whole route with padding
-            this.api.flyToBounds(bounds, {
-                padding: [150, 150],  // add more if you have a sidebar, e.g. [200, 80]
-                maxZoom: 13,        // optional: prevent over-zoom
-                duration: 1.2       // seconds; optional for smoother transition
-            });
+            // Fly to fit the whole route (Leaflet's default fly).
+            this.api.flyToBounds(bounds);
 
             // Auto-update route when the team's first asset or job location moves
             const team = tasking.team;
