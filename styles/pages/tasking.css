@@ -2804,6 +2804,12 @@ body.dark-mode .hq-coverage-watermark.is-visible {
 .eta-line--late {
   color: #b02a37;
 }
+/* The incident popup is a fixed 380px: let a long ETA line (e.g. "ETC 15:55 ·
+   3d 19h late") wrap rather than push its taskings table into a horizontal
+   scrollbar. */
+.job-popup .eta-line {
+  white-space: normal;
+}
 
 /* Expanded panel inside same card */
 .team-details {
