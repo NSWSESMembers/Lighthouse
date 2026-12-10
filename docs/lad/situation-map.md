@@ -7,6 +7,8 @@ nav_order: 4
 
 The Situation Map is on the right of the screen (by default, see [Layout](configuration.md#layout)). It displays all filtered incidents and matched teams, giving you a visual picture to support tasking and decision making.
 
+![The Situation Map with incidents, teams on their way to incidents, alerts, the map controls, minimap and legend](images/situation-map.jpg)
+
 Map layers (incidents, assets, routes and each overlay) are stacked in order, with higher layers drawn over lower ones. By default incident markers are drawn on top and weather imagery at the bottom. You can change the order, and make any layer see-through, on the [Map layers](configuration.md#map-layers) tab of the Configuration screen.
 
 ## Map Control

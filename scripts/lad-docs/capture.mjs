@@ -296,6 +296,18 @@ const SHOTS = {
 
   main: { run: closeConfigAndLoad },
 
+  // The Situation Map pane as it opens: incidents, teams, assets, controls and legend.
+  // The guide uses it as situation-map.jpg (sips -s format jpeg -s formatOptions 85) to keep it small.
+  'situation-map': {
+    launch: { viewport: { width: 1800, height: 1100 } },
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.mouse.move(0, 0);
+      await settle(page, 2500);
+    },
+    target: (page) => page.locator('#map'),
+  },
+
   // The map legend, expanded.
   legend: {
     run: async (page) => {
