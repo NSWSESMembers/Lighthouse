@@ -24,6 +24,7 @@ The home page shows the first three `##` entries, so keep the title short.
 
 - **Change a team's status from the incident's map popup.** The status of each tasked team in an incident's popup on the LAD map is now a button that opens the same status menu as the registers: move the tasking forward, call the team off, correct an earlier status, or change the ETA or ETC, without finding the incident in the Incident Register first. See [Incident Popup Actions](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-popup-actions).
 - **See who owns an asset by hovering over it.** Turn on **Hover Details** in the Configuration screen, under **Map markers** › **Asset markers**, and hovering the mouse over an asset marker on the LAD map shows the unit that owns the asset and its type, with the class for a vessel (such as **Vessel · Class 3**), without opening its popup. It's off by default. See [Asset Hover Details](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-hover-details).
+- **Holding Space hides LAD map popups again.** Holding **Space** to see the map under the popups had stopped working for incident, asset and overlay popups. It now hides them all again until you let go. See [Hiding All Popups](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#hiding-all-popups).
 
 ## Fires Near Me, Varley Lines and movable popups
 

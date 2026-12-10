@@ -6379,7 +6379,10 @@ input[type='search']::-ms-clear {
 }
 
 /* hide popups + tooltips while hotkey held */
+/* (most popups, and the enroute line tooltips, sit in the custom
+   pane-popup-top pane created in main.js, not Leaflet's popupPane) */
 .map-popups-hidden .leaflet-popup-pane,
+.map-popups-hidden .leaflet-pane-popup-top-pane,
 .map-popups-hidden .leaflet-tooltip-pane {
   display: none !important;
 }
