@@ -162,13 +162,28 @@ export function buildJobPopupKO() {
             <tr data-bind="event: {
             mouseenter: $root.drawCrowsFliesToAssetFromTasking,
             mouseleave: $root.removeCrowsFlies
-            }, click: team && team.markerFocus,
-            clickBubble: false,
+            }, click: $root.onTaskingRowClick,
             css: { 'job-popup__tasking-row': hasTeam(), 'job-popup__tasking-row--no-job': !hasTeam() }">
               <td style="padding:4px 8px;border-bottom:1px solid #eee"
                   data-bind="text: teamCallsign"></td>
-              <td style="padding:4px 8px;border-bottom:1px solid #eee"><span class="badge"
-                data-bind="text: currentStatus, css: tagColorFromStatus(), flashOnChange: currentStatus"></span></td>
+              <td style="padding:4px 8px;border-bottom:1px solid #eee">
+                <!-- Same status menu as the Incidents list's taskings table -->
+                <div class="dropdown">
+                  <button class="team-status-button dropdown-toggle"
+                      type="button"
+                      data-bs-toggle="dropdown"
+                      data-bs-auto-close="outside"
+                      data-bs-boundary="viewport"
+                      data-bind="text: currentStatus,
+                                 css: tagColorFromStatus(),
+                                 flashOnChange: currentStatus,
+                                 click: onStatusDropdownToggleClick">
+                  </button>
+                  <div class="dropdown-menu team-tasking-dropdown-menu tasking-dropdown-menu p-2 shadow">
+                    <!-- ko template: { name: 'tasking-status-menu-template' } --><!-- /ko -->
+                  </div>
+                </div>
+              </td>
               <td style="padding:4px 8px;border-bottom:1px solid #eee">
                 <div data-bind="text: statusTimeAgoLabel"></div>
                 <!-- ko with: etaInfo -->

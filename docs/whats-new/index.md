@@ -18,6 +18,12 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Change status from the incident popup
+
+*10 December 2026*
+
+- **Change a team's status from the incident's map popup.** The status of each tasked team in an incident's popup on the LAD map is now a button that opens the same status menu as the registers: move the tasking forward, call the team off, correct an earlier status, or change the ETA or ETC, without finding the incident in the Incident Register first. See [Incident Popup Actions](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-popup-actions).
+
 ## Fires Near Me, Varley Lines and movable popups
 
 *9 December 2026 · [v2026.12.09](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.09)*

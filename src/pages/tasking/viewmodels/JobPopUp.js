@@ -28,6 +28,15 @@ export class JobPopupViewModel {
         this.api.drawCrowsFliesToAssetFromTasking(tasking)
     }
 
+    // A tasking row focuses its team, except for clicks in the row's status
+    // menu: those have to reach document so Bootstrap opens the dropdown.
+    onTaskingRowClick = (tasking, event) => {
+        if (event.target.closest('.dropdown, .dropdown-menu')) return true;
+        event.stopPropagation();
+        if (tasking.team) tasking.team.markerFocus();
+        return false;
+    }
+
     displayTimelineForJob = () => {
         this.job.attachAndFillTimelineModal(this.job);
     }
