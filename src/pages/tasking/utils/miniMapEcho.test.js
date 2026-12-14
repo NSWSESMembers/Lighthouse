@@ -12,6 +12,7 @@ function fakeControl() {
         _miniMap: { getCenter: () => ({ lat: 1, lng: 2 }) },
         _decideZoom: () => 9,
         _shadowRect: { setStyle: vi.fn() },
+        _onMiniMapMoving: vi.fn(), // the plugin's own: draws the grey shadow box
     };
 }
 
@@ -59,5 +60,29 @@ describe('guardMiniMapEcho', () => {
         t += 500; // inertia finishing after release
         c._onMiniMapMoved();
         expect(c._mainMap.setView).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not draw the grey shadow box while the minimap catches up', () => {
+        const c = fakeControl();
+        const pluginMoving = c._onMiniMapMoving;
+        guardMiniMapEcho(c, () => 10_000)();
+        c._onMiniMapMoving({});
+        expect(pluginMoving).not.toHaveBeenCalled();
+    });
+
+    it('draws the shadow box while the user drags the minimap', () => {
+        const c = fakeControl();
+        const pluginMoving = c._onMiniMapMoving;
+        guardMiniMapEcho(c, () => 10_000)();
+        c._container.dispatchEvent(new Event('pointerdown'));
+        c._onMiniMapMoving({});
+        expect(pluginMoving).toHaveBeenCalledTimes(1);
+    });
+
+    it('hides the shadow box at an ignored catch-up moveend', () => {
+        const c = fakeControl();
+        guardMiniMapEcho(c, () => 10_000)();
+        c._onMiniMapMoved();
+        expect(c._shadowRect.setStyle).toHaveBeenCalledWith({ opacity: 0, fillOpacity: 0 });
     });
 });

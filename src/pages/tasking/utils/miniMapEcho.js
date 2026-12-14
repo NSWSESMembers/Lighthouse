@@ -12,6 +12,12 @@
   So the minimap only moves the main map after the user has actually touched
   it (pointer, wheel, double-click or key, within GESTURE_MS); every other
   minimap moveend is its own catch-up and is ignored.
+
+  The same wrongly cleared flag made the plugin draw its grey "shadow" box
+  (where the view was before a minimap drag) during a catch-up, and since
+  the catch-up's moveend is ignored nothing hid it again: a grey box stuck
+  on the minimap until the next real minimap drag. So the shadow box is only
+  drawn for the user's own gesture, and is hidden at every moveend.
 */
 
 export const GESTURE_MS = 1500;
@@ -27,15 +33,23 @@ export function guardMiniMapEcho(control, now = () => Date.now()) {
     let lastGesture = -Infinity;
     const userMoving = () => pointerDown || now() - lastGesture < GESTURE_MS;
 
+    const hideShadow = (c) => c._shadowRect.setStyle({ opacity: 0, fillOpacity: 0 });
+
+    const showShadow = control._onMiniMapMoving;
+    control._onMiniMapMoving = function (e) {
+        if (userMoving()) showShadow.call(this, e);
+    };
+
     control._onMiniMapMoved = function () {
         if (!userMoving()) {
-            // The minimap catching up with the main map: nothing to do.
+            // The minimap catching up with the main map: nothing to move.
             this._mainMapMoving = false;
+            hideShadow(this);
             return;
         }
         this._miniMapMoving = true;
         this._mainMap.setView(this._miniMap.getCenter(), this._decideZoom(false));
-        this._shadowRect.setStyle({ opacity: 0, fillOpacity: 0 });
+        hideShadow(this);
     };
 
     /** Listen for the user's gestures on the minimap; call after addTo(map). */

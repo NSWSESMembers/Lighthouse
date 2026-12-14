@@ -23,7 +23,7 @@ Click and hold the left or middle mouse button and drag.
 
 ### Minimap
 
-The minimap in the bottom right shows the current view in context of the wider area, and can be dragged to move the map. Hide or expand it with the arrow in its bottom right corner.
+The minimap in the bottom right shows the current view in context of the wider area, and can be dragged to move the map. The orange box marks what the main map is showing; while you drag the minimap, a grey box marks where the view was before you started. Hide or expand it with the arrow in its bottom right corner.
 
 ### Hiding All Popups
 
