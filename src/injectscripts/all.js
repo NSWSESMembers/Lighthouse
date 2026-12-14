@@ -168,7 +168,7 @@ whenWeAreReady(function () {
     <a href="#" id="LHClearStorage">Delete All Collections</a>\
     </li>\
     <li>\
-    <a href="https://lighthouse.ses.nsw.gov.au/preview/guides/lad/">User Guide (Dev Preview)</a>\
+    <a href="https://lighthouse.ses.nsw.gov.au/guides.html">User Guides</a>\
     </li>\
     <li id="lhwhatsnewmenuitem">\
     <a href="https://lighthouse.ses.nsw.gov.au/preview/whats-new/" target="_blank">What\'s New (Dev Preview)</a>\
