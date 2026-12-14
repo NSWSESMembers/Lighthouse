@@ -5,6 +5,7 @@ const webpack = require('webpack');
 const DotenvPlugin = require('dotenv-webpack');
 const ESLintPlugin = require('eslint-webpack-plugin');
 const CopyPlugin = require('copy-webpack-plugin');
+const { readLatestWhatsNew } = require('./webpack.whatsnew.js');
 
 
 const contentScripts = glob.sync('./src/contentscripts/**/*.js')
@@ -116,6 +117,11 @@ module.exports = {
       path.resolve(__dirname, 'src/lib/noop.js')
     ),
     new DotenvPlugin(),
+    // The newest What's New entry, for the Lighthouse menu's What's New mark
+    // (contentscripts/all.js, background.js).
+    new webpack.DefinePlugin({
+      __LH_WHATS_NEW__: JSON.stringify(readLatestWhatsNew()),
+    }),
     new ESLintPlugin({
       extensions: ['js', 'ts'],
       configType: 'flat',
