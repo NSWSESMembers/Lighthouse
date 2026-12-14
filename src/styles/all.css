@@ -294,25 +294,25 @@ border: 2px dashed rgb(51, 51, 51);
   background-color: #ffcd39;
 }
 /* What's New in the Lighthouse menu (injectscripts/all.js): after an update
-   with new notes, a ! badge on the menu (with a short pulse) and a small New
-   pill on the item, until the user opens it. Sized here rather than with
-   Bootstrap's .label, which Beacon draws large. A white ring keeps the red
-   badge clear on every Beacon's navbar colour. */
+   with new notes, a small dot in the menu button's top corner (with a short
+   pulse) and a small New pill on the item, until the user opens it. Sized
+   here rather than with Bootstrap's .label, which Beacon draws large. A white
+   ring keeps the red dot clear on every Beacon's navbar colour. */
+#lhmenu > a.dropdown-toggle {
+  position: relative;
+}
+
 .lh-whatsnew-badge {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  margin-left: 5px;
-  vertical-align: 1px;
+  position: absolute;
+  top: 8px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
   border: 1.5px solid #fff;
   border-radius: 50%;
   background-color: #dc3545;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 14px;
-  text-align: center;
   box-sizing: content-box;
+  pointer-events: none;
   animation: lh-whatsnew-pulse 1.6s ease-out 4;
 }
 
