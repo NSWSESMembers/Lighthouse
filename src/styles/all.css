@@ -294,7 +294,7 @@ border: 2px dashed rgb(51, 51, 51);
   background-color: #ffcd39;
 }
 /* What's New in the Lighthouse menu (injectscripts/all.js): after an update
-   with new notes, a small New features badge on the menu button (with a
+   with new notes, a small New release badge on the menu button (with a
    short pulse) and a small New pill on the item, until the user opens it.
    Sized here rather than with Bootstrap's .label, which Beacon draws large.
    A white ring keeps the red badge clear on every Beacon's navbar colour. */
