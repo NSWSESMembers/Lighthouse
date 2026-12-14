@@ -170,6 +170,9 @@ whenWeAreReady(function () {
     <li>\
     <a href="https://lighthouse.ses.nsw.gov.au/preview/guides/lad/">User Guide (Dev Preview)</a>\
     </li>\
+    <li id="lhwhatsnewmenuitem">\
+    <a href="https://lighthouse.ses.nsw.gov.au/preview/whats-new/" target="_blank">What\'s New (Dev Preview)</a>\
+    </li>\
     <li>\
     <a href="http://lighthouse.ses.nsw.gov.au">About Lighthouse</a>\
     </li>\
@@ -258,6 +261,9 @@ whenWeAreReady(function () {
     <li>\
     <a href="http://lighthouse.ses.nsw.gov.au/guides.html">User Guides</a>\
     </li>\
+    <li id="lhwhatsnewmenuitem">\
+    <a href="https://lighthouse.ses.nsw.gov.au/whats-new/" target="_blank">What\'s New</a>\
+    </li>\
     <li>\
     <a href="http://lighthouse.ses.nsw.gov.au">About Lighthouse</a>\
     </li>\
@@ -325,6 +331,28 @@ whenWeAreReady(function () {
 
   $('#lhsimexmenuitem > a').mousedown(function () {
     updateToken();
+  });
+
+  // After an update with new What's New notes, a Just updated badge on the Lighthouse menu
+  // and an Unread label on What's New, until the user opens it (in any Beacon
+  // tab). contentscripts/all.js keeps track of what they've seen.
+  var whatsNewToggle = $('#lhmenu > a.dropdown-toggle');
+  var whatsNewItem = $('#lhwhatsnewmenuitem > a');
+  var whatsNewBadge = $('<span class="lh-whatsnew-badge">Just updated</span>').hide();
+  var whatsNewLabel = $('<span class="lh-whatsnew-label">Unread</span>').hide();
+  whatsNewToggle.children('.nav-text').append(whatsNewBadge);
+  whatsNewItem.append(whatsNewLabel);
+
+  window.addEventListener('message', function (event) {
+    if (event.source !== window || event.data.type !== 'RETURN_WHATS_NEW') return;
+    whatsNewToggle.attr('title', event.data.unseen ? `Lighthouse has updated: ${event.data.title}` : null);
+    whatsNewBadge.toggle(!!event.data.unseen);
+    whatsNewLabel.toggle(!!event.data.unseen);
+  });
+  window.postMessage({ type: 'FETCH_WHATS_NEW' }, '*');
+
+  whatsNewItem.mousedown(function () {
+    window.postMessage({ type: 'SEEN_WHATS_NEW' }, '*');
   });
 
   // Train and Test Beacon: while a CADence exercise is chosen, a pill beside

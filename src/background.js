@@ -7,6 +7,14 @@ import { installSharedSelection, SHARE_ACCESS_MESSAGE } from './shared/cadenceSi
 // the CADence Simulated Exercise page (shared/cadenceSimulationShare.js).
 const simulatedExerciseShareReady = installSharedSelection();
 
+// A new install has nothing to catch up on, so the Lighthouse menu doesn't
+// mark What's New until a later update changes it (contentscripts/all.js).
+chrome.runtime.onInstalled.addListener(function (details) {
+  if (details.reason === 'install' && __LH_WHATS_NEW__.id) {
+    chrome.storage.sync.set({ lighthouseWhatsNewSeen: __LH_WHATS_NEW__.id });
+  }
+});
+
 // Check whether new version is installed
 // chrome.runtime.onInstalled.addListener(function(details){
 //     const reason = details.reason
