@@ -333,13 +333,13 @@ whenWeAreReady(function () {
     updateToken();
   });
 
-  // After an update with new What's New notes, a dot on the Lighthouse menu
+  // After an update with new What's New notes, a ! badge on the Lighthouse menu
   // and a New label on What's New, until the user opens it (in any Beacon
   // tab). contentscripts/all.js keeps track of what they've seen.
   var whatsNewToggle = $('#lhmenu > a.dropdown-toggle');
   var whatsNewItem = $('#lhwhatsnewmenuitem > a');
-  var whatsNewDot = $('<span class="lh-whatsnew-dot" aria-hidden="true"></span>').hide();
-  var whatsNewLabel = $('<span class="label lh-whatsnew-label">New</span>').hide();
+  var whatsNewDot = $('<span class="lh-whatsnew-badge" aria-hidden="true">!</span>').hide();
+  var whatsNewLabel = $('<span class="lh-whatsnew-label">New</span>').hide();
   whatsNewToggle.children('.nav-text').append(whatsNewDot);
   whatsNewItem.append(whatsNewLabel);
 
