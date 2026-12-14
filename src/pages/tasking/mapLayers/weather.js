@@ -104,12 +104,13 @@ const WmsViewImageLayer = L.LayerGroup.extend({
 });
 
 /**
- * Register BOM All WMS layer using provided URL
+ * Register BOM River Observations WMS layer using provided URL: NSW river gauges
+ * with their flood class and tendency, water level (m) and station name.
  */
 export function registerBOMAllFloodLevelsLayer(vm, sourceUrl) {
   const allUrl = `${sourceUrl}/MappingLayers/RequestBomLayer`;
   vm.mapVM.registerPollingLayer("bomAll", {
-    label: "BOM Flood Levels",
+    label: "BOM River Observations",
     menuGroup: "Radar & Observations",
     stack: "tiles",
     refreshMs: 600000, // 10 min
@@ -117,7 +118,7 @@ export function registerBOMAllFloodLevelsLayer(vm, sourceUrl) {
     fetchFn: async () => ({ cacheBuster: Date.now() }),
     drawFn: (layerGroup, data) => {
       const wmsLayer = L.tileLayer.wms(allUrl, {
-        layers: "IDN62011_all",
+        layers: "IDN62011_all,IDN62011_wtr_lvl,IDN62011_stn_name",
         styles: "default",
         format: "image/png",
         transparent: true,
