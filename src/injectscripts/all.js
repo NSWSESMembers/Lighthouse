@@ -334,12 +334,12 @@ whenWeAreReady(function () {
   });
 
   // After an update with new What's New notes, a Just updated badge on the Lighthouse menu
-  // and a New label on What's New, until the user opens it (in any Beacon
+  // and an Unread label on What's New, until the user opens it (in any Beacon
   // tab). contentscripts/all.js keeps track of what they've seen.
   var whatsNewToggle = $('#lhmenu > a.dropdown-toggle');
   var whatsNewItem = $('#lhwhatsnewmenuitem > a');
   var whatsNewBadge = $('<span class="lh-whatsnew-badge">Just updated</span>').hide();
-  var whatsNewLabel = $('<span class="lh-whatsnew-label">New</span>').hide();
+  var whatsNewLabel = $('<span class="lh-whatsnew-label">Unread</span>').hide();
   whatsNewToggle.children('.nav-text').append(whatsNewBadge);
   whatsNewItem.append(whatsNewLabel);
 
