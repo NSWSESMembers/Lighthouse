@@ -333,19 +333,19 @@ whenWeAreReady(function () {
     updateToken();
   });
 
-  // After an update with new What's New notes, a New release badge on the Lighthouse menu
+  // After an update with new What's New notes, a Just updated badge on the Lighthouse menu
   // and a New label on What's New, until the user opens it (in any Beacon
   // tab). contentscripts/all.js keeps track of what they've seen.
   var whatsNewToggle = $('#lhmenu > a.dropdown-toggle');
   var whatsNewItem = $('#lhwhatsnewmenuitem > a');
-  var whatsNewBadge = $('<span class="lh-whatsnew-badge">New release</span>').hide();
+  var whatsNewBadge = $('<span class="lh-whatsnew-badge">Just updated</span>').hide();
   var whatsNewLabel = $('<span class="lh-whatsnew-label">New</span>').hide();
   whatsNewToggle.children('.nav-text').append(whatsNewBadge);
   whatsNewItem.append(whatsNewLabel);
 
   window.addEventListener('message', function (event) {
     if (event.source !== window || event.data.type !== 'RETURN_WHATS_NEW') return;
-    whatsNewToggle.attr('title', event.data.unseen ? `New in Lighthouse: ${event.data.title}` : null);
+    whatsNewToggle.attr('title', event.data.unseen ? `Lighthouse has updated: ${event.data.title}` : null);
     whatsNewBadge.toggle(!!event.data.unseen);
     whatsNewLabel.toggle(!!event.data.unseen);
   });
