@@ -520,6 +520,43 @@ const SHOTS = {
     target: (page) => page.locator('.leaflet-popup-content-wrapper'),
   },
 
+  // Hover Details on: the tooltip over the vessel DEMB1's pin (owning unit,
+  // type and class). Show on map opens its popup, which hides the tooltip,
+  // so close the popup first, then hover the pin.
+  'asset-hover-details': {
+    launch: { config: { assetHoverInfo: true } },
+    run: async (page) => {
+      await openAssetLibrary(page);
+      await libraryCard(page, 'DEMB1').locator('button[title="Show on map"]').click();
+      await page.locator('.leaflet-popup .veh-pop').waitFor();
+      await settle(page, 1200);
+      await page.locator('.leaflet-popup-close-button').click();
+      await settle(page, 400);
+      await page.locator('.leaflet-marker-icon:has-text("DEMB1") .asset-pin__body').first().hover();
+      await page.locator('.leaflet-tooltip.asset-tooltip').waitFor();
+      await settle(page, 400);
+    },
+    target: (page) => unionOf(page, '.leaflet-tooltip.asset-tooltip, .leaflet-marker-icon:has-text("DEMB1")', 24),
+  },
+
+  // The status menu opened from a tasking in 2610-1207's map popup.
+  'popup-status-menu': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      const row = page.locator('tr.job-row[data-job-id="70006"]');
+      await row.scrollIntoViewIfNeeded();
+      await row.locator('[data-bind*="click: j.focusMap"]').first().click(); // opens the incident's popup
+      await page.locator('.leaflet-popup .team-status-button').first().waitFor();
+      await settle(page, 1500);
+      await page.locator('.leaflet-popup .team-status-button').first().click();
+      await page.locator('.tasking-dropdown-menu.show').waitFor();
+      await settle(page, 600);
+      await page.mouse.move(0, 0);
+      await settle(page, 300);
+    },
+    target: (page) => unionOf(page, '.leaflet-popup-content-wrapper, .tasking-dropdown-menu.show', 4),
+  },
+
   // The Layers drawer's button to the Map layers settings, for inline use.
   'icon-layer-order': {
     run: async (page) => {
