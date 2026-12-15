@@ -72,6 +72,16 @@ export function compareJobsByKey(a, b, key, asc) {
         bv = `${ko.unwrap(b.typeShort) || ''}${ko.unwrap(b.categoriesNameNumberDash) || ''}`;
     }
 
+    // Received displays as DD/MM/YYYY, which doesn't sort as text across
+    // months, so sort on the underlying timestamp. Missing times sort first.
+    if (key === 'receivedAt') {
+        var at = a.jobReceived ? Date.parse(ko.unwrap(a.jobReceived)) : NaN;
+        var bt = b.jobReceived ? Date.parse(ko.unwrap(b.jobReceived)) : NaN;
+        var tcmp = (isNaN(at) ? -Infinity : at) - (isNaN(bt) ? -Infinity : bt);
+        if (isNaN(tcmp)) tcmp = 0; // both missing
+        return asc ? tcmp : -tcmp;
+    }
+
     // --- custom status order ---
     if (key === 'statusName') {
         var ar = JOB_STATUS_RANK[av] ?? Number.MAX_SAFE_INTEGER;
