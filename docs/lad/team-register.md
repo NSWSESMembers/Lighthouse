@@ -91,6 +91,7 @@ When a team has more than one matched asset, a star shows next to each one. The 
 
 - [Instant Task](tasking.md#instant-task) distances, bearings and [suggestions](tasking.md#instant-task-suggestions)
 - routes and distance lines from the team to an incident
+- the team's **Zoom to** button
 
 A team with only one matched asset has no stars, and that asset is always used.
 
@@ -99,7 +100,7 @@ A team with only one matched asset has no stars, and that asset is always used.
 - The choice is shared with all LAD users. Other browsers pick it up when they next refresh their asset data.
 - An asset can be the chosen default for only one team. Choosing it for another team clears it from the first.
 
-The focus button and [In Map View](interface.md#listing-only-whats-in-the-map-view) still use all of a team's matched assets.
+The team's **Zoom to** button flies to the default asset first. Click it again while that asset's popup is open to move on to the team's other matched assets in turn. [In Map View](interface.md#listing-only-whats-in-the-map-view) still uses all of a team's matched assets.
 
 ### Team Taskings
 

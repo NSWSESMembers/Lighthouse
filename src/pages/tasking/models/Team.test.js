@@ -432,6 +432,38 @@ describe('markerFocus', () => {
     expect(flyToAsset).toHaveBeenCalledWith(a1);
   });
 
+  it('flies to the starred (default) asset first', () => {
+    const flyToAsset = vi.fn();
+    const t = new Team({ Id: 'team1' }, { flyToAsset, currentlyOpenMapPopup: () => null });
+    t.isFilteredIn(true);
+    const a3 = assetStub('a3');
+    t.trackableAssets.push(assetStub('a1'));
+    t.trackableAssets.push(assetStub('a2'));
+    t.trackableAssets.push(a3);
+    t.setDefaultAsset(a3);
+    t.markerFocus();
+    expect(flyToAsset).toHaveBeenCalledWith(a3);
+  });
+
+  it('cycles from the starred asset through the others in list order, then back', () => {
+    let openId = null;
+    const flyToAsset = vi.fn((a) => { openId = a.id(); });
+    const t = new Team({ Id: 'team1' }, {
+      flyToAsset,
+      currentlyOpenMapPopup: () => (openId ? { kind: 'asset', id: openId } : null),
+    });
+    t.isFilteredIn(true);
+    const a1 = assetStub('a1');
+    const a2 = assetStub('a2');
+    t.trackableAssets.push(a1);
+    t.trackableAssets.push(a2);
+    t.setDefaultAsset(a2);
+    t.markerFocus();
+    t.markerFocus();
+    t.markerFocus();
+    expect(flyToAsset.mock.calls.map(([a]) => a)).toEqual([a2, a1, a2]);
+  });
+
   it('expands the team in the list when it has no trackable asset', () => {
     const flyToAsset = vi.fn();
     const t = new Team({}, { flyToAsset, currentlyOpenMapPopup: () => null });
