@@ -35,7 +35,10 @@ export function openURLInBeacon(url) {
         // Persist (no timeout) so the user has time to read it and click the link.
         const id = showAlert(`<div style="text-align:center;">${escapeHtml(reason)}<br>${link}</div>`, "warning", 0);
 
-        // Dismiss the alert once the user has followed the link.
-        document.getElementById(id)?.querySelector("a")?.addEventListener("click", () => closeAlert(id));
+        // Dismiss the alert once the user has followed the link: a plain or
+        // modifier click fires "click", a middle-click only "auxclick".
+        const a = document.getElementById(id)?.querySelector("a");
+        a?.addEventListener("click", () => closeAlert(id));
+        a?.addEventListener("auxclick", (e) => { if (e.button === 1) closeAlert(id); });
     });
 }
