@@ -823,43 +823,27 @@ function VM() {
     };
 
     // --- sorted arrays ---
-    let teamLastKey, teamLastAsc, teamLastInput, teamLastOutput;
-
-    self.sortedTeams = ko.pureComputed(function () { //heavy caching to reduce the slice/sort load
+    // No input/key cache here: the comparator reads each team's sort value
+    // (e.g. taskedJobCount), so a re-evaluation with the same list, key and
+    // direction means one of those values changed and the list must re-sort.
+    // Returning a cached order would show a stale order and drop those
+    // dependencies. The rateLimit below batches bursts of changes.
+    self.sortedTeams = ko.pureComputed(function () {
         const key = self.teamSortKey();
         const asc = self.teamSortAsc();
         const input = self.listedTeams();
-
-        if (input === teamLastInput && key === teamLastKey && asc === teamLastAsc) {
-            return teamLastOutput;
-        }
-
-        teamLastInput = input;
-        teamLastKey = key;
-        teamLastAsc = asc;
         // See utils/tableSort.js for the comparator itself.
-        teamLastOutput = input.slice().sort((a, b) => compareByKey(a, b, key, asc));
-        return teamLastOutput;
+        return input.slice().sort((a, b) => compareByKey(a, b, key, asc));
     }).extend({ rateLimit: { timeout: 100, method: 'notifyWhenChangesStop' } });
 
-    let jobLastKey, jobLastAsc, jobLastInput, jobLastOutput;
-
+    // Same as sortedTeams: no cache, so a change to an incident's sort value
+    // (status, type, unit) re-sorts the list.
     self.sortedJobs = ko.pureComputed(function () {
-        const key = self.jobSortKey()
+        const key = self.jobSortKey();
         const asc = self.jobSortAsc();
         const input = self.listedJobs();
-
-        if (input === jobLastInput && key === jobLastKey && asc === jobLastAsc) {
-            return jobLastOutput;
-        }
-
-        jobLastInput = input;
-        jobLastKey = key;
-        jobLastAsc = asc;
-
         // See utils/tableSort.js for the comparator itself.
-        jobLastOutput = input.slice().sort((a, b) => compareJobsByKey(a, b, key, asc));
-        return jobLastOutput;
+        return input.slice().sort((a, b) => compareJobsByKey(a, b, key, asc));
     });
 
     // --- UI updater shared helper ---

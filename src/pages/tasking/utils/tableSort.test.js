@@ -45,6 +45,21 @@ describe('compareByKey', () => {
 });
 
 describe('compareJobsByKey', () => {
+  it('sorts "receivedAt" by the received time, not the DD/MM/YYYY text', () => {
+    // As text, "02/11/2026" < "15/10/2026"; by time, 15 Oct is first.
+    const oct = { jobReceived: ko.observable('2026-10-15T09:00:00'), receivedAt: '15/10/2026 09:00:00' };
+    const nov = { jobReceived: ko.observable('2026-11-02T09:00:00'), receivedAt: '02/11/2026 09:00:00' };
+    expect(compareJobsByKey(oct, nov, 'receivedAt', true)).toBeLessThan(0);
+    expect(compareJobsByKey(oct, nov, 'receivedAt', false)).toBeGreaterThan(0);
+  });
+
+  it('sorts a missing received time first ascending', () => {
+    const none = { jobReceived: ko.observable(null) };
+    const some = { jobReceived: ko.observable('2026-10-15T09:00:00') };
+    expect(compareJobsByKey(none, some, 'receivedAt', true)).toBeLessThan(0);
+    expect(compareJobsByKey(none, { jobReceived: ko.observable(null) }, 'receivedAt', true)).toBe(0);
+  });
+
   it('sorts the "type" column by typeShort + categoriesNameNumberDash', () => {
     const a = { typeShort: () => 'FR', categoriesNameNumberDash: () => '-1' };
     const b = { typeShort: () => 'FR', categoriesNameNumberDash: () => '-2' };
