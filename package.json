@@ -71,7 +71,7 @@
     "d3-cloud": "^2.0.1",
     "dc": "^4.2.7",
     "esri-leaflet": "^3.0.19",
-    "esri-leaflet-vector": "^4.3.2",
+    "esri-leaflet-vector": "^5.0.0",
     "exceljs": "^4.4.0",
     "fontawesome7": "npm:@fortawesome/fontawesome-free@^7.3.1",
     "gridstack": "^14.1.1",
