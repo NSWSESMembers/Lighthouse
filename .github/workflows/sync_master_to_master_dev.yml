@@ -6,7 +6,8 @@ on:
 
 # The PR is opened with SYNC_PR_TOKEN, not GITHUB_TOKEN: the repo doesn't let
 # Actions create pull requests. SYNC_PR_TOKEN is a fine-grained token limited to
-# this repo with Pull requests: read and write (and Contents: read).
+# this repo with Pull requests: read and write (and Contents: read), kept in the
+# sync-pr environment so that only workflows running on master can read it.
 permissions:
   contents: read
 
@@ -18,6 +19,8 @@ jobs:
   sync:
     name: Open back-merge PR
     runs-on: ubuntu-latest
+    # SYNC_PR_TOKEN is a secret of this environment, which only master can use.
+    environment: sync-pr
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
