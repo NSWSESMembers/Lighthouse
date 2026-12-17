@@ -652,6 +652,32 @@ const SHOTS = {
     }),
   },
 
+  // The same trail shown by hovering the marker, without opening its popup.
+  'asset-trail-hover': {
+    launch: { scale: 2 },
+    run: async (page) => {
+      await SHOTS['asset-trail'].run(page);
+      await page.evaluate(() => {
+        const map = window.ko.dataFor(document.body).mapVM.map;
+        window.__shotMarker.closePopup();
+        // Centre on the middle of the trail, which runs down and right of the marker.
+        map.panTo(map.containerPointToLatLng(map.latLngToContainerPoint(window.__shotMarker.getLatLng()).add([125, 105])), { animate: false });
+      });
+      await settle(page, 800);
+      const box = await page.locator('#map').boundingBox();
+      const c = await page.evaluate(() => window.ko.dataFor(document.body).mapVM.map.latLngToContainerPoint(window.__shotMarker.getLatLng()));
+      await page.mouse.move(box.x + c.x, box.y + c.y - 22);
+      await settle(page, 800);
+    },
+    target: (page) => ({
+      async screenshot(opts) {
+        const box = await page.locator('#map').boundingBox();
+        const c = await page.evaluate(() => window.ko.dataFor(document.body).mapVM.map.latLngToContainerPoint(window.__shotMarker.getLatLng()));
+        return page.screenshot({ ...opts, clip: { x: box.x + c.x - 110, y: box.y + c.y - 80, width: 420, height: 340 } });
+      },
+    }),
+  },
+
   // New Radio Log opened from a tasking: Radio tag selected, incident and
   // team filled, current status + "update to" in the footer.
   'radio-log-dialog': {
@@ -842,6 +868,82 @@ const SHOTS = {
       await settle(page, 500);
     },
     target: (page) => mapCrop(page, 600, 380, [90, -150]),
+  },
+
+  // An RFS Fires Near Me fire: its alert-level icon, the shaded fire area and its popup.
+  'rfs-fire-popup': {
+    launch: { viewport: { width: 1800, height: 1000 }, scale: 2 },
+    run: async (page) => {
+      await showOverlays(page, ['rfs-fires'], { centre: [860, 1520], zoom: 15 });
+      await page.evaluate(() => {
+        const mv = window.ko.dataFor(document.body).mapVM;
+        const out = []; const walk = (g) => g.eachLayer((l) => (l.getLatLng && l.options.icon ? out.push(l) : l.eachLayer && walk(l)));
+        walk(mv.onlineLayers.get('rfs-fires').layerGroup);
+        out[0].openPopup();
+      });
+      await settle(page, 1200);
+    },
+    target: (page) => mapCrop(page, 560, 560, [0, -120]),
+  },
+
+  // Enroute Team Lines (Varley Lines): the dashed line from an Enroute team's
+  // asset to its incident, with the hover tooltip (distance, position age).
+  'enroute-lines': {
+    launch: { viewport: { width: 1600, height: 1000 }, scale: 2 },
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await settle(page, 1500);
+      await page.evaluate(() => {
+        const mv = window.ko.dataFor(document.body).mapVM; const map = mv.map;
+        const lines = []; const walk = (g) => g.eachLayer((l) => (l.getLatLngs ? lines.push(l) : l.eachLayer && walk(l)));
+        walk(mv.onlineLayers.get('enrouteLines').layerGroup);
+        const line = lines[0];
+        map.fitBounds(line.getBounds(), { padding: [300, 300], animate: false });
+        window.__shotCentre = line.getBounds().getCenter();
+        window.__shotLine = line;
+      });
+      await settle(page, 1500);
+      // Hover along the line until the pointer lands on a dash, not a gap.
+      const box = await page.locator('#map').boundingBox();
+      for (let f = 0.6; f < 0.8; f += 0.02) {
+        const pt = await page.evaluate((f) => {
+          const map = window.ko.dataFor(document.body).mapVM.map;
+          const [a, b] = window.__shotLine.getLatLngs();
+          const p = map.latLngToContainerPoint(a).multiplyBy(1 - f).add(map.latLngToContainerPoint(b).multiplyBy(f));
+          return { x: p.x, y: p.y };
+        }, f);
+        await page.mouse.move(box.x + pt.x, box.y + pt.y);
+        await settle(page, 150);
+        if (await page.locator('.enroute-line-tooltip').count()) break;
+      }
+      await settle(page, 500);
+    },
+    target: (page) => ({
+      async screenshot(opts) {
+        const box = await page.locator('#map').boundingBox();
+        const [a, b] = await page.evaluate(() => {
+          const map = window.ko.dataFor(document.body).mapVM.map;
+          return window.__shotLine.getLatLngs().map((ll) => map.latLngToContainerPoint(ll)).map(({ x, y }) => ({ x, y }));
+        });
+        const x = Math.min(a.x, b.x) - 130; const y = Math.min(a.y, b.y) - 60;
+        return page.screenshot({ ...opts, clip: { x: box.x + x, y: box.y + y, width: Math.abs(a.x - b.x) + 260, height: Math.abs(a.y - b.y) + 120 } });
+      },
+    }),
+  },
+
+  // The "This tab was paused" dialog, in dark mode.
+  'tab-paused-dark': {
+    launch: { config: { darkMode: true } },
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const vm = window.ko.dataFor(document.body);
+        vm.pausedLogin('ok');
+        vm.tabPaused(true);
+      });
+      await settle(page, 600);
+    },
+    target: (page) => unionOf(page, '#tab-paused .tab-paused__card', 40),
   },
 
   spotlight: {
