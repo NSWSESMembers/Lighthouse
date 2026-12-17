@@ -123,6 +123,19 @@ describe('updateFrom', () => {
     expect(t.onsite()).toBe('c');
     expect(t.offsite()).toBe('b');
   });
+
+  it('applies a changed Sequence (task order) from a fetch or push', () => {
+    const t = new Tasking({ Sequence: 0 });
+    t.updateFrom({ Sequence: 2 });
+    expect(t.sequence()).toBe(2);
+  });
+
+  it('keeps the Sequence when the update does not carry one', () => {
+    const t = new Tasking({ Sequence: 3 });
+    t.updateFrom({ CurrentStatus: 'Onsite' });
+    t.updateFrom({ Sequence: null });
+    expect(t.sequence()).toBe(3);
+  });
 });
 
 describe('setJob', () => {

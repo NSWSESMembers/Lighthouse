@@ -418,6 +418,9 @@ export function Tasking(data = {}) {
         if (patch.OnsiteEstimatedCompletion !== undefined) self.onsiteEstimatedCompletion(patch.OnsiteEstimatedCompletion);
         if (patch.Offsite !== undefined) self.offsite(patch.Offsite);
         if (patch.Complete !== undefined) self.complete(patch.Complete);
+        // The team's task order -- REST fetches and taskingUpdated pushes both
+        // carry it, so a reorder made elsewhere (Beacon, another LAD) lands here.
+        if (patch.Sequence !== undefined && patch.Sequence !== null) self.sequence(patch.Sequence);
 
         if (patch.JobTeamStatusTypeHistory !== undefined) {
             self.statusHistory(patch.JobTeamStatusTypeHistory || []);
