@@ -633,6 +633,21 @@ function writePlacement(marker) {
         popup.options.offset = [len * Math.sin(a), -len * Math.cos(a) + PIN_TIP_TO_CENTRE + 7 + drop];
         if (popup.isOpen()) popup.update();
     }
+
+    // The hover tooltip follows the head the same way: its tooltipAnchor
+    // ([0, -50], or higher by the tab while it shows, see asset_icon.js) is
+    // above an upright head, so offset it by how far the head has moved from
+    // upright, keeping only as much of the tab's lift as the tab points up.
+    const tooltip = marker.getTooltip?.();
+    if (tooltip) {
+        const a = st.angle * Math.PI / 180;
+        const len = PIN_TIP_TO_CENTRE + ext;
+        const anchorY = marker.options?.icon?.options?.tooltipAnchor?.[1] ?? -50;
+        const codeLift = Math.max(0, -50 - anchorY);
+        const drop = codeLift * (1 - Math.max(0, Math.cos(a)));
+        tooltip.options.offset = [len * Math.sin(a), -len * Math.cos(a) + PIN_TIP_TO_CENTRE + drop];
+        if (tooltip.isOpen()) tooltip.update();
+    }
 }
 
 /**

@@ -236,4 +236,22 @@ export function registerCouncilCamerasLayers(vm, getToken) {
     attribution: "City of Coffs Harbour bridge cameras",
     menu: CAMERAS_MENU,
   });
+
+  registerCouncilCamerasLayer(vm, getToken, {
+    key: "lismoreFloodCameras",
+    label: "Lismore Flood Cameras",
+    council: "lismore",
+    dataset: "flood-cameras",
+    attribution: "Lismore City Council flood monitoring cameras",
+    menu: CAMERAS_MENU,
+  });
+
+  registerCouncilCamerasLayer(vm, getToken, {
+    key: "byronFloodCameras",
+    label: "Byron Flood Cameras",
+    council: "byron",
+    dataset: "flood-cameras",
+    attribution: "Byron Shire Council flood cameras",
+    menu: CAMERAS_MENU,
+  });
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { jobMatchesConfigFilters, teamMatchesConfigFilters, filterDescriptionsToEnumIds } from './configFilters.js';
+import { jobMatchesConfigFilters, teamMatchesConfigFilters, filterDescriptionsToEnumIds, fetchWindow } from './configFilters.js';
 
 function makeConfig(overrides = {}) {
     return {
@@ -203,5 +203,31 @@ describe('filterDescriptionsToEnumIds', () => {
     it('returns [] for an empty/missing input', () => {
         expect(filterDescriptionsToEnumIds([], enumMap)).toEqual([]);
         expect(filterDescriptionsToEnumIds(undefined, enumMap)).toEqual([]);
+    });
+});
+
+describe('fetchWindow', () => {
+    const now = new Date(2026, 11, 5, 14, 30, 0);
+
+    it('runs "Today" with no look-ahead from midnight this morning to midnight tonight', () => {
+        const { start, end } = fetchWindow(makeConfig({ fetchPeriod: () => 0, fetchForward: () => 0 }), now);
+        expect(start).toEqual(new Date(2026, 11, 5, 0, 0, 0));
+        expect(end).toEqual(new Date(2026, 11, 6, 0, 0, 0));
+    });
+
+    it('ends at midnight tonight with no look-ahead even when looking back days', () => {
+        const { end } = fetchWindow(makeConfig({ fetchPeriod: () => 7, fetchForward: () => 0 }), now);
+        expect(end).toEqual(new Date(2026, 11, 6, 0, 0, 0));
+    });
+
+    it('keeps longer periods rolling from now, with the 5-minute drift', () => {
+        const { start, end } = fetchWindow(makeConfig({ fetchPeriod: () => 3, fetchForward: () => 1 }), now);
+        expect(start).toEqual(new Date(2026, 11, 2, 14, 35, 0));
+        expect(end).toEqual(new Date(2026, 11, 6, 14, 30, 0));
+    });
+
+    it('admits a job received just after midnight under "Today"', () => {
+        const cfg = makeConfig({ fetchPeriod: () => 0, fetchForward: () => 0 });
+        expect(fetchWindow(cfg, now).start <= new Date(2026, 11, 5, 0, 1, 0)).toBe(true);
     });
 });

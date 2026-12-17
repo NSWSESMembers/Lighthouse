@@ -48,8 +48,6 @@ Clicking a team shows a confirmation with three options:
 
 Drag an incident from the Incident Register onto a team in the Team Register to task that team. Click and hold on the blue **+** / **−** icon at the left of the incident row, then drag it onto a team row.
 
-Incident popups on the Situation Map can also be dragged onto a team in the Team Register.
-
 ## Finding Nearby Teams
 
 - **Target Teams** on an expanded incident finds the closest teams and shows their straight-line distance to the incident.
@@ -73,7 +71,7 @@ The menu is built to move the tasking forward, towards completion:
 After choosing a status, the menu shows what's changing, e.g. *Tasked → En route*, and you confirm it with the button at the bottom, e.g. **Set En route**. Some statuses need extra information:
 
 - **En route**, **On site** and **Off site** are logged at the current time. To log a different time, click **Change** beside it; **Use now** goes back to the current time.
-- **En route** can have an ETA, and **On site** an ETC. Each click of a quick button (+5 to +60) adds to the ETA/ETC picked so far, starting from the status time. The label above the buttons shows how far the ETA/ETC is after the status time, e.g. *From now (10:00): +45m*; it only changes its *From* time if you change the status time. You can also type an exact date and time; times are 24-hour, e.g. `1045` or `10:45`.
+- **En route** can have an ETA, and **On site** an ETC. Each click of a quick button (+5m to +1h) adds to the ETA/ETC picked so far, starting from the status time. The label above the buttons shows how far the ETA/ETC is after the status time, e.g. *From now (10:00): +45m*; it only changes its *From* time if you change the status time. For any other amount, type the number of minutes under **Or add minutes** and press Enter or **Add**; it adds to the ETA/ETC the same way, e.g. `45` for 45 minutes. You can also type an exact date and time; times are 24-hour, e.g. `1045` or `10:45`.
 - **Call off** requires a reason.
 
 ![Setting a team En route](images/tasking-status-enroute.png)
@@ -95,7 +93,7 @@ Once the ETA is set, the row shows the drive time and road distance, e.g. *18m d
 While a team is En route or On site, the **Now** box in the status menu shows its current ETA or ETC. Click **Change** (or **Set ETA** / **Set ETC** if there isn't one) to give a new time without changing the status:
 
 - The current and new times show side by side, with how far away each is.
-- Each click of a quick button (+5 to +60) adds to the time picked so far, starting from the current ETA or ETC, or from now if that has already passed. The label above the buttons shows how far the new time is after that, e.g. *From 10:35: +20m*. **Reset** goes back to the current time, or type an exact time instead (24-hour).
+- Each click of a quick button (+5m to +1h) adds to the time picked so far, starting from the current ETA or ETC, or from now if that has already passed. The label above the buttons shows how far the new time is after that, e.g. *From 10:35: +20m*. **Or add minutes** adds any number of minutes the same way. **Reset** goes back to the current time, or type an exact time instead (24-hour).
 - For an ETA, **Or the drive time** sets the new time from a road route; see [Drive time](#drive-time).
 - Click **Save ETA** / **Save ETC**. The time the team went En route or On site stays the same.
 
@@ -125,7 +123,7 @@ When a team is set to *En-Route* with an ETA, or *On-Site* with an ETC, LAD coun
 - **ETA** (estimated time of arrival) shows while the team is *Enroute*.
 - **ETC** (estimated time of completion) shows while the team is *Onsite*.
 
-Teams in any other status, or without an ETA or ETC, don't show one. The times come from Beacon, so an ETA set in Beacon, or by another LAD user, shows too. The countdown updates every 30 seconds, and its colour shows how the team is tracking:
+Teams in any other status, or without an ETA or ETC, don't show one. The times come from Beacon, so an ETA set in Beacon, or by another LAD user, shows too: with [Live Updates](configuration.md#live-updates) on, within a second or two of the change. The countdown updates every 30 seconds, and its colour shows how the team is tracking:
 
 | Colour | Meaning |
 | --- | --- |

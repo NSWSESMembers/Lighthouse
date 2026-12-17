@@ -18,7 +18,11 @@
 //     exceeds) what Team.js reads, unlike the job events, so no separate
 //     REST fetch is needed to backfill it.
 //   teamUpdated(message) -- same shape as teamCreated
-//   taskingUpdated(message) -- { Id, JobId, TeamId, EntityId, CurrentStatusId, Sequence, ... }
+//   taskingUpdated(message) -- { Id, JobId, TeamId, EntityId, Sequence,
+//     CurrentStatus, CurrentStatusId, TimeStatusSet (UTC, with offset),
+//     SafetyManagementSheet } -- no ETA/ETC (EnrouteEstimatedCompletion /
+//     OnsiteEstimatedCompletion); Sequence is the team's task order, not a
+//     revision.
 //   opsLogUpdated(message) -- full OpsLog entry object: { Id, JobId,
 //     JobLabel, Entity, Subject, Text, Tags, CreatedOn, CreatedBy, ... }
 //   NotificationAcknowledged/IUMReceived/UrgentIUMReceived(message) -- same

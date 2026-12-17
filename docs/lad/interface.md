@@ -62,7 +62,7 @@ The list updates as you pan and zoom the map.
 
 ![Zoomed-in map with both registers listing only what's in view](images/in-view-only.png)
 
-> **Note:** This only changes the register lists. The map still shows every filtered incident and team, and [alerts](#alerts) still count everything that matches your filters.
+> **Note:** This only changes the register lists. The map still shows every filtered incident and team, and [alerts](#alerts) still count everything that matches your filters. **Toggle Starred** on the Incident Register does limit the incident alerts to starred incidents.
 
 Each register's toggle is separate and works alongside **Toggle Starred** and the register search. LAD remembers the setting on this computer; **Restore Defaults** on the [Configuration](configuration.md#restoring-default-settings) screen turns it off.
 
@@ -78,7 +78,7 @@ Alerts display in the top right corner of LAD under certain conditions:
 
   ![Untasked incidents alert](images/alert-untasked-bar.png)
 
-- **Unacknowledged ICEMS**: all filtered incidents with an unacknowledged ICEMS message. See [ICEMS](incident-register.md#icems).
+- **Unacknowledged ICEMS**: all filtered incidents with an unacknowledged ICEMS message. Clicking an incident also opens its timeline with the notifications. See [ICEMS](incident-register.md#icems).
 
   ![Unacknowledged ICEMS notifications alert](images/alert-icems-bar.png)
 
@@ -90,13 +90,23 @@ Alerts display in the top right corner of LAD under certain conditions:
 
   ![Incidents missing geolocation alert](images/alert-missing-geolocation-bar.png)
 
-- **Teams overdue on ETA/ETC**: teams 5 minutes or more past their ETA (while *Enroute*) or ETC (while *Onsite*). Click a team to fly to its asset on the map and open the asset's popup. See [Arrival and Completion Times](tasking.md#arrival-and-completion-times).
+- **Teams overdue on ETA/ETC**: teams 5 minutes or more past their ETA (while *Enroute*) or ETC (while *Onsite*). Click a team to open it in the Team Register. See [Arrival and Completion Times](tasking.md#arrival-and-completion-times).
 
   ![Teams overdue on ETA/ETC alert](images/alert-overdue-eta-bar.png)
+
+- **Teams with multiple Enroute/Offsite/Onsite taskings**: teams with more than one tasking that is *Enroute*, *Offsite* or *Onsite*, which usually means a tasking's status wasn't moved on. Each line shows the team, how many taskings are active and each incident with its status. Click a team to open it in the Team Register.
+
+  ![Teams with multiple Enroute/Offsite/Onsite taskings alert](images/alert-multi-active-bar.png)
 
 - **Arrived, not marked Onsite**: a low-priority alert listing teams still *Tasked* or *Enroute* whose asset is near their incident, i.e. they've probably arrived but haven't been set to *Onsite*. It uses the team's matched [radio or satellite tracker](assets.md#setting-up-a-team-for-radio-tracking), and only counts a location reported in the last 15 minutes. Each line shows the team, incident, status and how far the asset is from the incident marker. Click a team to fly to its asset on the map and open the asset's popup. Turn it off, or set how close counts as arrived (50 m to 1 km, 200 m to start), under [Asset Markers](configuration.md#asset-markers).
 
   ![Arrived, not marked Onsite alert](images/alert-unmarked-arrival-bar.png)
+
+- **Alerts hidden (from unpinned incidents)**: while **Toggle Starred** is showing only [starred](#starring-incidents-and-teams) incidents, the incident alerts above only count starred incidents. This alert counts the unstarred incidents that would otherwise raise an incident alert. Click **Show all incidents** to switch the Incident Register back to all filtered incidents.
+
+  ![Alerts hidden (from unpinned incidents) alert](images/alert-hidden-unpinned-bar.png)
+
+- **Simulated exercise assets**: shown while simulated exercise assets are on the map. See [Simulated Exercises](simulated-exercises.md).
 
 ### Managing Alerts
 
@@ -108,7 +118,7 @@ To have alerts start minimised, turn on **Auto-collapse alert popups** under [Ap
 
 ### Selecting Alerts
 
-Click the incident text in an alert to select that incident in the Incident Register and focus the Situation Map on it.
+Click the incident text in an alert to select that incident in the Incident Register and focus the Situation Map on it. In the team alerts, click a team instead: see each alert above for what that does.
 
 ![Alert with an incident listed](images/alert-unacknowledged.png)
 

@@ -15,6 +15,8 @@ export default tseslint.config(
         ...globals.browser,
         ...globals.node,
         ...globals.webextensions,
+        // Build-time constant from webpack.common.js (DefinePlugin).
+        __LH_WHATS_NEW__: 'readonly',
       },
     },
     rules: {

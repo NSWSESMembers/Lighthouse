@@ -1,5 +1,6 @@
 import BeaconClient from "../../../shared/BeaconClient";
 import L from "leaflet";
+import { fetchWindow } from "../utils/configFilters.js";
 
 const NSW_LGA_QUERY_URL =
     "https://six.lighthouse-extension.com/arcgis/rest/services/public/NSW_Administrative_Boundaries/MapServer/1/query";
@@ -67,9 +68,9 @@ export function renderFRAOSLayer(vm, map, getToken, apiHost, params) {
         refreshMs: 600000, // 10 min
         visibleByDefault: localStorage.getItem(`ov.fraos`) || false,
         fetchFn: async () => {
-            const start = new Date();
+            // Ends now: no look-ahead for FRAOs.
+            const { start } = fetchWindow(vm.config);
             const end = new Date();
-            start.setDate(end.getDate() - vm.config.fetchPeriod());
 
             const t = await getToken(); // blocks until token is ready
             const res = await fetchFRAOSAsync(

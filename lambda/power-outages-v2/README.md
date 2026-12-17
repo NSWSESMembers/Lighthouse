@@ -23,6 +23,12 @@ they're under way or start within 48 hours (`PLANNED_WINDOW_HOURS`).
 Endeavour's single-premise outages (individual home addresses) and Ausgrid's
 planned retailer meter changes are dropped.
 
+Endeavour and Essential send outage areas in their feeds. Ausgrid's list has
+only a marker, so its areas are fetched from a second Ausgrid request
+(`details-batch`, at most 100 outages each, sent in parallel) for the outages
+being returned. If that fails, Ausgrid's outages show as markers only, and the
+CloudWatch logs have an `ausgrid_details_failed` line.
+
 ## Files
 
 | File | |
@@ -43,14 +49,16 @@ so on), in `ap-southeast-2`.
    **Node.js 22.x**, handler `index.handler`. Add `index.mjs` and
    `providers.mjs` (paste both into the console editor, or zip the two files).
 2. **Configuration**:
-   - **Timeout**: 20 seconds. Each company gets 6 seconds, fetched in parallel, plus the S3 read and write.
+   - **Timeout**: 20 seconds. Each request gets 6 seconds and the companies are fetched in parallel, but
+     Ausgrid makes two requests in a row (the list, then its outage areas), so a refresh can take 12 seconds,
+     plus the S3 read and write.
    - **Memory**: 256 MB.
    - **Environment variables**:
      - `BUCKET_NAME` (required for the S3 cache): an existing private bucket is fine, for example the
        default-assets bucket. Without it the cache only lives in each warm instance's memory.
      - `CACHE_KEY` (optional): default `power-outages/latest.json`.
      - `CACHE_TTL_SECONDS` (optional): default `120`.
-     - `FETCH_TIMEOUT_MS` (optional): default `6000`.
+     - `FETCH_TIMEOUT_MS` (optional): default `6000`, per request.
 3. **Permissions**: give the function's role `s3:GetObject` and
    `s3:PutObject` on `arn:aws:s3:::<bucket>/power-outages/*`.
 4. **API Gateway**: on the HTTP API that serves `lambda.lighthouse-extension.com/lad_v2/...`,

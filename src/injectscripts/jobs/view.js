@@ -8,6 +8,7 @@ var vincenty = require('../../lib/vincenty.js');
 var esri = require('esri-leaflet');
 var chroma = require('chroma-js');
 import BeaconClient from '../../shared/BeaconClient.js';
+import { pickHeadquarters } from '../../shared/pickHeadquarters.js';
 import AmazonLocationRouter from "../../shared/als.js";
 import { createPageSimulation } from '../../shared/cadenceSimulationPage.js';
 import {
@@ -3607,7 +3608,7 @@ function fetchHqDetails(search, cb) {
     complete: function (response, textStatus) {
       if (textStatus == 'success') {
         if (response.responseJSON.Results.length) {
-          var v = response.responseJSON.Results[0];
+          var v = pickHeadquarters(response.responseJSON.Results, search);
           hq.Entity = v.Entity;
           v.Entity.EntityTypeId = 1; //shouldnt be using entity for filters, so add the missing things
           hq.HeadquartersStatus = v.HeadquartersStatusType.Name;

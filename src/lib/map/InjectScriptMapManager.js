@@ -6,6 +6,7 @@ const moment = require('moment');
 const LighthouseMap = require('./LighthouseMap.js').default;
 const MapLayer = require('./MapLayer.js').default;
 import { escapeHtml, httpUrl, sanitizeFeedHtml } from '../../shared/feedHtml.js';
+import { pickHeadquarters } from '../../shared/pickHeadquarters.js';
 import { fetchPowerOutages, outageRows, outageTitle } from '../../shared/powerOutages.js';
 
 /**
@@ -1378,7 +1379,7 @@ function fetchHqDetails(HQName, cb) {
     complete: function (response, textStatus) {
       if (textStatus == 'success') {
         if (response.responseJSON.Results.length) {
-          var v = response.responseJSON.Results[0];
+          var v = pickHeadquarters(response.responseJSON.Results, HQName);
           hq.Entity = v.Entity;
           v.Entity.EntityTypeId = 1; //shouldnt be using entity for filters, so add the missing things
           hq.HeadquartersStatus = v.HeadquartersStatusType.Name;

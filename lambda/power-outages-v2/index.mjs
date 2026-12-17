@@ -23,7 +23,8 @@
  *                      survive cold starts; without it only 1 is used)
  *   CACHE_KEY          object key, default power-outages/latest.json
  *   CACHE_TTL_SECONDS  default 120
- *   FETCH_TIMEOUT_MS   per company, default 6000
+ *   FETCH_TIMEOUT_MS   per request, default 6000 (Ausgrid makes two in a row:
+ *                      the list, then its outage areas)
  */
 
 import { gzipSync } from 'node:zlib';
@@ -111,6 +112,18 @@ async function fetchText(url, fetchImpl) {
   return res.text();
 }
 
+async function postJson(url, body, fetchImpl) {
+  const res = await fetchImpl(url, {
+    method: 'POST',
+    headers: { ...FETCH_HEADERS, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    redirect: 'manual',
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return JSON.parse(await res.text());
+}
+
 /**
  * Fetch every company; a failed one keeps `previous`'s outages for it.
  * Exported for tests.
@@ -120,7 +133,8 @@ export async function refresh(previous, { fetchImpl = fetch, now = Date.now() } 
   const entries = await Promise.all(
     Object.entries(PROVIDERS).map(async ([name, p]) => {
       try {
-        const features = p.parse(await fetchText(p.url, fetchImpl));
+        let features = p.parse(await fetchText(p.url, fetchImpl));
+        if (p.addAreas) features = await p.addAreas(features, (url, body) => postJson(url, body, fetchImpl), now);
         return [name, { ok: true, fetchedAt: nowIso, lastGoodAt: nowIso, error: null, features }];
       } catch (err) {
         const error = err?.name === 'TimeoutError'

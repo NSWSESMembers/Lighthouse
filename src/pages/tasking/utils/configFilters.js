@@ -7,6 +7,38 @@
  */
 
 /**
+ * The window LAD loads incidents and teams for, from the Data pane's
+ * "how far back" (fetchPeriod, days) and "look ahead" (fetchForward, days).
+ *
+ * "Today" (fetchPeriod 0) starts at local midnight this morning. Longer
+ * periods are rolling: now minus that many days, plus 5 minutes for drift.
+ * No look-ahead (fetchForward 0) ends at local midnight tonight; a look-ahead
+ * of N days ends N days from now.
+ *
+ * @param {object} config  the ConfigVM instance
+ * @param {Date} [now]
+ * @returns {{ start: Date, end: Date }}
+ */
+export function fetchWindow(config, now = new Date()) {
+    const back = Math.max(0, Number(config.fetchPeriod()) || 0);
+    const start = new Date(now);
+    if (back === 0) {
+        start.setHours(0, 0, 0, 0);
+    } else {
+        start.setDate(now.getDate() - back);
+        start.setMinutes(start.getMinutes() + 5);
+    }
+    const fwd = Math.max(0, Number(config.fetchForward()) || 0);
+    const end = new Date(now);
+    if (fwd === 0) {
+        end.setHours(24, 0, 0, 0);
+    } else {
+        end.setDate(now.getDate() + fwd);
+    }
+    return { start, end };
+}
+
+/**
  * @param {object} jb  a Job view-model
  * @param {object} config  the ConfigVM instance (self.config in main.js)
  * @returns {boolean}
@@ -24,15 +56,7 @@ export function jobMatchesConfigFilters(jb, config) {
             : [];
     const incidentTypeSet = new Set(Array.from(incidentTypeIterable, id => String(id)));
 
-    var start = new Date();
-    var end = new Date();
-
-    start.setDate(end.getDate() - config.fetchPeriod());
-
-    // Add 5 minutes to the start time just to account for drift
-    start.setMinutes(start.getMinutes() + 5);
-
-    end.setDate(end.getDate() + config.fetchForward());
+    const { start, end } = fetchWindow(config);
 
     // Same drift/clock-skew allowance as start, above -- without it, a
     // job admitted via push the instant it's created (jobReceived from
@@ -107,15 +131,7 @@ export function teamMatchesConfigFilters(tm, config) {
     const applySectorsToTeams = config.applySectorsToTeams();
     const sectorIds = new Set((config.sectorFilters() || []).map(s => String(s.id)));
 
-    var start = new Date();
-    var end = new Date();
-
-    start.setDate(end.getDate() - config.fetchPeriod());
-
-    // Add 5 minutes to the start time just to account for drift
-    start.setMinutes(start.getMinutes() + 5);
-
-    end.setDate(end.getDate() + config.fetchForward());
+    const { start, end } = fetchWindow(config);
 
     const status = tm.teamStatusType()?.Name;
     const teamHqId = String(tm.assignedTo().id());

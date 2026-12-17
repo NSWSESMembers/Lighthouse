@@ -17,6 +17,9 @@
  *   lat, lng (the marker position).
  * Its geometry is the outage area (Polygon / MultiPolygon) where the feed
  * has one, else the marker Point.
+ *
+ * A provider can also have addAreas(features, postJson, now), run after
+ * parse, for a company whose outage areas come from a second request.
  */
 
 export const PROVIDERS = {
@@ -24,6 +27,7 @@ export const PROVIDERS = {
     name: 'Ausgrid',
     url: 'https://www.ausgrid.com.au/api/outages-map/outages/list?futureDayLimit=2',
     parse: (text) => parseAusgrid(JSON.parse(text)),
+    addAreas: (features, postJson, now) => addAusgridAreas(features, postJson, now),
   },
   endeavour: {
     name: 'Endeavour Energy',
@@ -121,8 +125,9 @@ export function isRelevant(props, now = Date.now()) {
 }
 
 // ── Ausgrid ─────────────────────────────────────────────────────────
-// A JSON array. OutageDisplayType 'U' is unplanned, 'P' planned. No outage
-// areas, only a marker and a bounding box.
+// A JSON array. OutageDisplayType 'U' is unplanned, 'P' planned. The list
+// has only a marker and a bounding box: the outage areas come from
+// details-batch (see addAusgridAreas).
 
 const AUSGRID_FINISHED = new Set(['completed', 'cancelled', 'restored']);
 
@@ -153,6 +158,58 @@ export function parseAusgrid(json) {
       }),
     )
     .filter(Boolean);
+}
+
+export const AUSGRID_DETAILS_URL = 'https://www.ausgrid.com.au/api/outages-map/outages/details-batch';
+/** The most outages details-batch takes in one request. */
+export const AUSGRID_DETAILS_BATCH = 100;
+
+/**
+ * details-batch `Polygons` -> GeoJSON MultiPolygon, or null if it has none.
+ * Each entry is a separate area ({ Coords: [{ lat, lng }] }), not a hole.
+ */
+export function ausgridArea(details) {
+  const rings = (Array.isArray(details?.Polygons) ? details.Polygons : [])
+    .map((p) =>
+      (Array.isArray(p?.Coords) ? p.Coords : [])
+        .map((c) => [Number(c?.lng), Number(c?.lat)])
+        .filter(([lng, lat]) => Number.isFinite(lng) && Number.isFinite(lat)),
+    )
+    .filter((ring) => ring.length >= 3)
+    .map((ring) => {
+      const [first, last] = [ring[0], ring[ring.length - 1]];
+      return first[0] === last[0] && first[1] === last[1] ? ring : [...ring, first];
+    });
+  return rings.length ? { type: 'MultiPolygon', coordinates: roundCoords(rings.map((ring) => [ring])) } : null;
+}
+
+/**
+ * Give Ausgrid outages their areas from details-batch, `AUSGRID_DETAILS_BATCH`
+ * at a time. Only outages that will be shown (isRelevant) are looked up. An
+ * outage whose batch fails, or that has no area, keeps its marker Point.
+ */
+export async function addAusgridAreas(features, postJson, now = Date.now()) {
+  const items = features
+    .filter((f) => isRelevant(f.properties, now))
+    .map((f) => ({ id: Number(f.properties.id), type: f.properties.type === 'planned' ? 'P' : 'U' }))
+    .filter((item) => Number.isFinite(item.id));
+  const batches = [];
+  for (let i = 0; i < items.length; i += AUSGRID_DETAILS_BATCH) batches.push(items.slice(i, i + AUSGRID_DETAILS_BATCH));
+
+  const areas = new Map();
+  const results = await Promise.allSettled(batches.map((batch) => postJson(AUSGRID_DETAILS_URL, { items: batch })));
+  for (const r of results) {
+    if (r.status === 'rejected') {
+      console.warn(JSON.stringify({ msg: 'ausgrid_details_failed', fn: 'power-outages-v2', error: r.reason?.message || String(r.reason) }));
+      continue;
+    }
+    // [[EventId, details], ...]
+    for (const entry of Array.isArray(r.value) ? r.value : []) {
+      const area = Array.isArray(entry) ? ausgridArea(entry[1]) : null;
+      if (area) areas.set(str(entry[0]), area);
+    }
+  }
+  return features.map((f) => (areas.has(f.properties.id) ? { ...f, geometry: areas.get(f.properties.id) } : f));
 }
 
 // ── Endeavour Energy ────────────────────────────────────────────────

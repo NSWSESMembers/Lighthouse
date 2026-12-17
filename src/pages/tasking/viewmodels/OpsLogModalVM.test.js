@@ -96,6 +96,35 @@ describe('OpsLogModalVM team status change', () => {
     expect(modal.hide).toHaveBeenCalled();
   });
 
+  it('ETA quick buttons and "Or add minutes" count from the status time and add up', () => {
+    vm.pickPendingStatus(option(vm, 'Enroute'));
+    vm.statusTimeOverride(true);
+    vm.statusTime('2026-01-01T09:30');
+    expect(vm.statusEtaQuick.label()).toBe('From 09:30, add:');
+    vm.statusEtaQuick.click({ minutes: 15 });
+    vm.statusEtaQuick.value('45');
+    vm.statusEtaQuick.add();
+    expect(vm.statusEta()).toBe('2026-01-01T10:30');
+    expect(vm.statusEtaQuick.label()).toBe('From 09:30: +1h');
+    expect(vm.statusEtaQuick.value()).toBe('');
+    vm.statusEtaQuick.value('abc');
+    expect(vm.statusEtaQuick.invalid()).toBe(true);
+    vm.statusEtaQuick.add();
+    expect(vm.statusEta()).toBe('2026-01-01T10:30');
+  });
+
+  it('ETC "Or add minutes" adds on Enter, and picking another status clears the box', () => {
+    vm.pickPendingStatus(option(vm, 'Onsite'));
+    vm.statusTimeOverride(true);
+    vm.statusTime('2026-01-01T09:30');
+    vm.statusEtcQuick.value('20');
+    expect(vm.statusEtcQuick.keydown(null, { key: 'Enter', preventDefault() {}, stopPropagation() {} })).toBe(false);
+    expect(vm.statusEtc()).toBe('2026-01-01T09:50');
+    vm.statusEtcQuick.value('5');
+    vm.pickPendingStatus(option(vm, 'Enroute'));
+    expect(vm.statusEtcQuick.value()).toBe('');
+  });
+
   it('does not log and shows an error when the status change fails', async () => {
     parent.applyTaskingStatusChange.mockRejectedValueOnce(
       new BeaconApiError(400, 'Bad Request', 'u', JSON.stringify({ Message: 'Tasking is already complete' }))

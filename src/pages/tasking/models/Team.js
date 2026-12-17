@@ -656,17 +656,20 @@ export function Team(data = {}, deps = {}) {
             self.focusAndExpandInList();
             return;
         }
+        // Start at the starred (default) asset, then cycle through the rest.
+        const def = self.defaultAsset();
+        const order = def ? [def, ...assets.filter(a => a !== def)] : assets;
         const op = currentlyOpenMapPopup();
         let nextIdx = 0;
 
         if (op && op.kind === 'asset') {
-            const curIdx = assets.findIndex(a => a.id() === op.id);
+            const curIdx = order.findIndex(a => a.id() === op.id);
             if (curIdx !== -1) {
-                nextIdx = (curIdx + 1) % assets.length;
+                nextIdx = (curIdx + 1) % order.length;
             }
         }
 
-        const asset = assets[nextIdx];
+        const asset = order[nextIdx];
         if (!asset) return;
 
         flyToAsset(asset);

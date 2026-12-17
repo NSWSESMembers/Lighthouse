@@ -12,15 +12,78 @@ Add an entry in the same PR as any user-facing change. Edits go live on the
 website when master-dev is released to master.
 
 Format: one `##` heading per release (a short title), then a line with the
-date and the release tag, then one bullet per change. Use `###` sub-headings
-when a release touches more than one area. Link LAD changes to the matching
+date and the release tag. Under it, one `###` heading per page or feature the
+change is in, named in full (e.g. `### Lighthouse Aided Dispatch (LAD)`,
+`### Team Summary`, `### Beacon incident page`), even when there's only one,
+then one bullet per change. When LAD has several areas, group them under
+`####` headings (Map, Tasking, Assets...). Link LAD changes to the matching
 section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/lad/... URL.
-The home page shows the first three `##` entries, so keep the title short.
+Images go in images/ (take them with `npm run lad:shots`, fake data only),
+on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
+
+## Fires Near Me, Varley Lines and movable popups
+
+*17 December 2026 · [v2026.12.17](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.17)*
+
+### Lighthouse Aided Dispatch (LAD)
+
+#### New features
+
+- **New map layer: RFS Fires Near Me.** Turn it on under **Warnings** in the Layers menu to see the fires and other incidents from the NSW Rural Fire Service's Fires Near Me map. Each one is marked with its alert level (Advice, Watch and Act or Emergency Warning), with the mapped fire area shaded where the RFS has drawn one. Click a fire for its status, type, size and responsible agency. See [Clickable Overlay Markers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#clickable-overlay-markers).<br>
+  ![An RFS fire on the LAD map: its Advice icon, the shaded fire area and its popup](images/rfs-fires-near-me.jpg)
+- **New Enroute Team Lines (Varley Lines) layer.** **Enroute Team Lines (Varley Lines)**, on by default under **Markers** in the Layers menu, draws a dashed line from each Enroute team's asset to the incident it's heading to, with arrows pointing towards the incident, and keeps it up to date as the team moves. Hover over a line for the distance and how old the asset's position is. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).<br>
+  ![A dashed Varley Line from DEM02's asset to the incident it's heading to, with the hover tooltip giving the distance and position age](images/enroute-team-lines.jpg)
+- **BOM Flood Levels is now BOM River Observations, with water levels.** The layer under **Radar & Observations** in the Layers menu has been renamed to match BOM's name for it, and now labels each river gauge with its name and latest water level in metres, as well as its flood class and whether the river is rising or falling. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
+- **Drag a LAD map popup out of the way.** Drag any blank part of a popup on the Situation Map, or the grip (six dots) under its cross, to move it off whatever it's covering. Dragging across text still selects it. A moved popup stays next to its marker as you pan and zoom, with a dashed line back to the marker, and opens in the normal place again next time. See [Moving a Popup](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#moving-a-popup).<br>
+  ![A popup dragged off its marker, with a dashed line back to the marker](images/popup-moved.png)
+- **Incident popups no longer task a team by dragging.** Dragging an incident popup now moves it. To task by dragging, drag the incident's row in the Incident Register onto a team instead. See [Drag & Drop Team Tasking](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#drag--drop-team-tasking).
+- **Hover over an asset to see where it has been.** An asset's breadcrumb trail used to show only while its popup was open. Now it also shows while the mouse is over its marker, so you can check a vehicle's recent travel without opening it. See [Asset Breadcrumb Trails](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-breadcrumb-trails).<br>
+  ![An asset's breadcrumb trail showing while the mouse is over its marker, with no popup open](images/asset-trail-hover.jpg)
+- **Change a team's status from the incident's map popup.** The status of each tasked team in an incident's popup on the LAD map is now a button that opens the same status menu as the registers: move the tasking forward, call the team off, correct an earlier status, or change the ETA or ETC, without finding the incident in the Incident Register first. See [Incident Popup Actions](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-popup-actions).<br>
+  ![The status menu opened from a team's status in an incident's map popup](images/popup-status-menu.png)
+- **See who owns an asset by hovering over it.** Turn on **Hover Details** in the Configuration screen, under **Map markers** › **Asset markers**, and hovering the mouse over an asset marker on the LAD map shows the unit that owns the asset and its type, with the class for a vessel (such as **Vessel · Class 3**), without opening its popup. It's off by default. See [Asset Hover Details](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-hover-details).<br>
+  ![Hover Details over a vessel's marker: the owning unit, then Vessel · Class 4](images/asset-hover-details.png)
+- **Add any number of minutes to an ETA or ETC.** Under the +5m to +1h buttons, type a number of minutes in **Or add minutes** and press Enter or **Add**, instead of typing the whole time. It adds on top of the time picked so far, the same as the buttons. It's in the status menu (going **En route** or **On site**), in **Change ETA** / **Change ETC**, and when changing a team's status from **New Radio Log** or **New Ops Log**, where the ETA and ETC now look and work the same as in the status menu (the quick buttons there were +1 to +60). See [Tasking](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#tasking-status).<br>
+  ![The En route step of the status menu, with Or add minutes under the quick buttons](images/eta-add-minutes.png)
+- **Close spread-out incidents with Esc.** When you click a cluster of incidents at the same address on the LAD map and they spread out, pressing **Esc** now brings them back together, as does clicking the cluster again or clicking the map. See [Incident Clustering](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-clustering).
+- **Clusters work with the keyboard and screen readers.** A cluster can be reached with **Tab** and opened with **Enter**, and is announced with the number of incidents in it.
+- **Lismore City Council's flood cameras on the LAD map.** Under **Council Systems** › **Council Flood Cameras**, **Lismore Flood Cameras** shows the council's cameras at Wyrallah Road (Monaltrie), Boatharbour Road (Boat Harbour) and Nimbin Road (Coffee Camp). Click one for its latest image. They take a picture twice a day until they detect rising water, then every 15 minutes, so check the time on the image. See [Clickable Overlay Markers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#clickable-overlay-markers).
+- **Byron Shire Council's flood cameras on the LAD map.** **Byron Flood Cameras**, in the same place, shows the council's four cameras around Mullumbimby: Mullumbimby Road, Left Bank Road, Main Arm Road and Myocum Road. They take a picture every 15 minutes, and the time is on the image. See [Clickable Overlay Markers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#clickable-overlay-markers).
+- **Sharing a LAD configuration now shares your map too.** The code from **Share** now also captures which map layers are switched on, the basemap and whether incidents are shown, so whoever loads it sees the same map as you. Before, it only carried the layer order and transparency, and the other operator kept their own layers. Codes shared before this change still load, and leave the map as it was. See [Sharing Configurations](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#sharing-configurations).
+
+#### Fixes
+
+- **ETAs and ETCs set elsewhere now show straight away.** When a team's status or ETA/ETC was changed in Beacon or by another LAD user, Live Updates brought the new status but not the ETA or ETC, so the team showed no countdown, and wasn't counted as overdue, until LAD next reloaded. The time the status was set also stayed at the previous status's time. Now both arrive within a second or two. An ETA or ETC you set yourself also shows as soon as Beacon accepts it. See [Arrival and Completion Times](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#arrival-and-completion-times).
+- **History set to Today now loads from midnight.** LAD counted back from the current time, so with **Today** it loaded next to nothing. Now it loads everything since midnight this morning. With **Lookahead** set to **None**, LAD also loads up to midnight tonight, where before it stopped at the current time. See [History](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#history).
+- **No more freezes when lots changes at once.** When a refresh or live update changed many incidents or teams together, the map and registers could freeze for a second or more while every changed value flashed. The flashes look the same, but now cost almost nothing, so the map keeps moving.
+- **Sorted registers keep up with changes.** When the Team Register was sorted by Tasking or Status, a team stayed where it was after its count or status changed, and the Incident Register did the same when sorted by Status, Type or HQ. Both now re-sort as soon as the value changes. Sorting incidents by **Recv** also now orders them by the time received across different months, where before it went by the day of the month first. See [Team Register](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html) and [Incident Register](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register.html).
+- **Taskings pick up a new task order.** When a team's taskings were reordered in Beacon or another LAD, refreshing the team or a live update left them in the order they were first loaded in. They now follow the new order. See [Reordering Taskings](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#reordering-taskings).
+- **A team's Zoom to button goes to its starred asset first.** For a team with more than one matched asset, **Zoom to** used to fly to the first asset in the list, even when another one was starred as the team's default. It now flies to the starred asset first, and clicking again moves on to the team's other assets. See [Default Asset](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#default-asset).
+- **Team taskings show the incident type the same way as the incident list.** The **Taskings** list in an expanded team, and the taskings in an asset's popup, showed the full type without its category, such as *Storm*, where the incident list showed *Storm-2*. They now show the same short type and category as the incident list, such as *Storm-2* or *Flood Evac-1*. See [Team Taskings](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#team-taskings).
+- **No more stray grey box on the minimap.** After zooming and panning the LAD map quickly, a grey box could be left on the minimap until you next dragged it. The grey box now shows only while you drag the minimap itself. See [Minimap](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#minimap).
+- **Holding Space hides LAD map popups again.** Holding **Space** to see the map under the popups had stopped working for incident, asset and overlay popups. It now hides them all again until you let go. See [Hiding All Popups](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#hiding-all-popups).
+- **The "This tab was paused" message is readable in dark mode.** When LAD had been left in the background for 30 minutes, the message asking you to reload showed pale text on a white box in dark mode, so only the **Reload** button could be read. It now has a dark box like LAD's other dialogs.<br>
+  ![The This tab was paused message in dark mode](images/tab-paused-dark.png)
+- **Middle-clicking the remote tab warning's link closes the warning.** Opening **Open this page in a new window** with a middle-click opened the page but left the warning showing. It now closes, as it does on a normal click. See [Remote Beacon Tab](https://lighthouse.ses.nsw.gov.au/guides/lad/getting-started.html#remote-beacon-tab).
+
+### Beacon map and incident pages
+
+#### Fixes
+
+- **Headquarters details now show the right unit.** On Beacon's map and on the map in an incident, the details for an SES headquarters (status, contacts, incident and team counts) could be another unit's when two units matched the search, for example Denman showing Deniliquin-Conargo's. Lighthouse now picks the unit whose code or name matches exactly.
+
+### Lighthouse menu in Beacon
+
+#### New features
+
+- **What's New is in the Lighthouse menu.** Open **What's New** under **About** in Beacon's Lighthouse menu to see this page. After an update that adds to it, a **Just updated** badge on the Lighthouse menu and an **Unread** label on **What's New** show until you open it.
 
 ## No false login banner from asset feeds
 
 *5 December 2026 · [v2026.12.05](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.05)*
+
+### Lighthouse Aided Dispatch (LAD)
 
 - **The Beacon login banner no longer shows when only the asset feeds are refused.** Beacon refuses the radio and telematics asset feeds for some logins that otherwise work, and LAD took that as an expired login, so it showed the red banner and said the whole page might be out of date. Now the asset layers just stay empty and the banner only shows when the rest of Beacon refuses LAD's login. See [Beacon Login](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#beacon-login).
 
@@ -28,7 +91,9 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *2 December 2026 · [v2026.12.02](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.02)*
 
-### LAD map
+### Lighthouse Aided Dispatch (LAD)
+
+#### Map
 
 - **New Aircraft layer.** Under **Markers** in the Layers menu, **Aircraft** shows the firefighting and emergency planes and helicopters Beacon tracks, updated every minute. Each shows its registration, and while it's moving, it turns the way it's heading, with a line out the front that gets longer the faster it goes. Aircraft without a position in the last 30 minutes are greyed out, and one sending a distress signal shows in red. Click an aircraft for its type, registration, altitude, speed, when its position was last reported and its last event, such as take-off or landing. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 - **New Council Systems layers.** The Layers menu has a new **Council Systems** section with data from councils' own flood systems. **Parramatta FloodSmart** shows City of Parramatta's flood warning areas shaded by what its flood model forecasts for the next 5 hours, which key assets the model forecasts to flood, forecast flood hazard (H1 to H6) and catchment rainfall. **Northern Beaches FLASH** shows Northern Beaches Council's catchment rainfall. Everything from a flood model is labelled as a forecast: it isn't an observed level or a warning. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
@@ -36,19 +101,19 @@ The home page shows the first three `##` entries, so keep the title short.
 - **New NSW SES Cluster Boundaries layer.** Under **NSW SES Geoservices** in the Layers menu, it shows each SES cluster's boundary and name. The unit boundaries in **Unit/Zone Boundaries Hybrid** are also up to date, including Blue Mountains East and Blue Mountains West. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 - **Live Traffic icons are back.** Transport NSW hazard, flood and traffic camera markers had lost their icons after Live Traffic NSW moved them. This also fixes the Lighthouse map in Beacon.
 
-### Creating incidents and address search
+#### Creating incidents and address search
 
 - **Create Incident here.** Right-click the map and choose **Create Incident here**. LAD finds the nearest address and shows it with a **Create Incident** button, which opens Beacon's *Create New Incident* page with the incident pinned where you clicked and **Near** the address in the additional address information. The red pin from **Geocode here** has the same button now. See [Creating Incidents from the Map](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#creating-incidents-from-the-map).
 - **Tidier address search.** The search box now closes when you click anywhere else, and clicking the map clears the address you found, like the **Geocode here** pins. It no longer leaves an empty box under it after you pick a result. In dark mode the results are now readable. Picking a result goes straight to that address, without searching again for its name. See [Address Search](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#address-search).
 
-### Assets
+#### Assets
 
 - **Asset pins no longer disappear when a hidden team is created or tasked.** If a team your filters hide was created or tasked with a callsign matching a radio (another unit's team, a stood-down team, or an Operations team when you only show Field teams), that radio's pin vanished from both asset layers until you reloaded LAD. It now stays on the map, on the **Unmatched against Teams** layer unless a team you can see matches it. See [Asset Layers](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-layers).
 - **No more frozen duplicate pins.** A radio that briefly dropped out of the feed, often while LAD was in a background tab, could leave an old pin stuck where it was next to the live one.
 - **Pins no longer jump off the map when a radio has no position.** They stay at the last known position, and a new radio gets its pin as soon as it reports one.
 - **Load asset positions on demand.** The Team Register's **Refresh Data** button now also loads asset locations straight away, instead of waiting for the next 30-second update. The [asset popup](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-popup) now shows when its details were last refreshed (**Updated just now**), and **Last seen** is now **Position reported**, so the two times are easier to tell apart.
 
-### Beacon login and loading
+#### Beacon login and loading
 
 - **A banner when Beacon stops accepting LAD's login.** If Beacon refuses LAD's login, usually because it has expired, a red banner across the top of the page now says LAD may be out of date and how to fix it: open LAD again from the **Lighthouse** menu in Beacon, then reload. It offers **Reload** once LAD has a new login, and goes away by itself once incidents and teams have loaded again. On the Configuration screen, before anything has loaded, it goes away as soon as LAD has a new login. See [Beacon Login](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#beacon-login).
 - **Searches in the Configuration screen say when they fail.** The Headquarters search, and the HQ, event and moderator searches for collaborative layers, used to show **No results found** when they couldn't reach Beacon. They now say why. Expanding a zone, and loading the HQ LAD was opened for, also say when they fail instead of doing nothing. See [Adding Headquarters](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#adding-headquarters).
@@ -66,7 +131,9 @@ The home page shows the first three `##` entries, so keep the title short.
 - **Clearer when Beacon doesn't answer.** The page says why a load failed, keeps the teams on screen and tries again after 30 seconds. A team whose history can't be loaded says so on its card.
 - **Works on a phone or tablet.** Narrow windows show fewer teams across, down to one on a phone.
 
-### LAD map
+### Lighthouse Aided Dispatch (LAD)
+
+#### Map
 
 - **New Elevation overlay.** Colours the ground by height across NSW, so low ground and floodplains stand out on the map. Find it under **Terrain** in the **Layers** menu. Heights are indicative. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 - **New Hillshade and Steepness overlays**, also under **Terrain**, show the shape of the land and how steep it is.
@@ -75,7 +142,7 @@ The home page shows the first three `##` entries, so keep the title short.
 - **New Power Outages overlays.** Current Ausgrid, Endeavour Energy and Essential Energy outages, with the area affected, customers, cause and estimated restore time. Unplanned and planned outages (next 48 hours) are separate overlays under **Infrastructure** in the **Layers** menu. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 - **Zoom in closer on the Situation Map.** Every basemap now zooms in to at least zoom 20, and you can go as far as zoom 22 with [Zoom in as far as](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#map-zoom) in the Configuration screen. Past a basemap's closest imagery, the map enlarges it instead of going blank.
 
-### LAD teams and phones
+#### Teams and phones
 
 - **See what a team can do at a glance.** Expanding a team in the Team Register now shows a [Team Capabilities](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#team-capabilities) box counting how many members hold each capability. Each member counts at their highest level, so a count such as **Storm Ground only** leaves out anyone with Storm Heights.
 - **Members column in the Team Register.** The Team Leader column is now Members and shows the team leader and how many others are on the team, such as Alex Nguyen + 4.
@@ -84,7 +151,7 @@ The home page shows the first three `##` entries, so keep the title short.
 - **Members beside Team Capabilities.** On a phone or an iPad in portrait, an expanded team shows Members next to Team Capabilities. Collapsing Team Capabilities puts Members next to Matched Assets instead.
 - **The Configuration screen and Trackable Assets Library work on a phone.** Both open full screen and fit without scrolling sideways. In the Configuration screen the sections are one row you swipe along. In the library, each asset's details sit under its callsign, and on an iPad in portrait the library uses the full width.
 
-### LAD refreshes and background tabs
+#### Refreshes and background tabs
 
 - **The full refresh now defaults to 10 minutes.** With Live Updates on, changes already arrive as they happen, so LAD doesn't need to reload as often. If you were on the old 3-minute default you move to 10 minutes, and any other value you picked stays as it was. See [Full Refresh Interval](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#full-refresh-interval).
 - **Clearer wording with Live Updates off.** The Configuration screen now says what happens: LAD reloads every minute, and expanding an incident or team refreshes it.
@@ -94,14 +161,17 @@ The home page shows the first three `##` entries, so keep the title short.
 - **Tasking keeps refreshing in large events.** With more than about 180 incidents showing, the regular tasking refresh could fail without any message, leaving the teams shown on incidents out of date or missing. LAD now splits large refreshes into several smaller requests.
 - **A team deleted in Beacon now disappears from LAD** without a page reload, whatever your team filters are set to. Taskings it had on an incident still show its callsign, and it comes back if the team is restored.
 
-### LAD on Production Beacon
+#### On Production Beacon
 
 - **LAD always loads at least one headquarters on Production Beacon.** An empty Teams or Incidents filter, including after **Clear**, now uses your Beacon focus unit instead of loading every unit. Train and Dev Beacon can still load all units. See [Clearing Headquarters](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#clearing-headquarters).
 - **Each Beacon keeps its own LAD Configuration.** Changes on Train or Dev Beacon no longer carry over to Production Beacon, or the other way around. Train and Dev go back to the default settings the first time you open them after this update.
 
-### Beacon
+### Lighthouse map in Beacon
 
 - **Power outages on the Lighthouse map in Beacon work again.** Ausgrid and Endeavour Energy outages had stopped showing after both companies changed their websites. **All Power Outages** is now two buttons, **Unplanned Power Outages** and **Planned Power Outages (next 48 hrs)**.
+
+### Beacon Non-Incident Task Cards
+
 - **Summed hours are back on Non-Incident Task Cards.** The total of all participants' hours shows beside the duration at the top of a task card again. It had stopped appearing after a change to Beacon's page layout.
 
 ## New Statistics, Summary and Export pages
@@ -153,7 +223,6 @@ The home page shows the first three `##` entries, so keep the title short.
 - **Times are right, in ISO 8601 format** (e.g. *2026-10-15T09:41:00+11:00*). The old export's times were 11 hours early in daylight saving (10 hours outside it), and in the long *Thu Oct 15 2026 09:41:00 GMT+1100 (…)* text. See [Hours and times](https://lighthouse.ses.nsw.gov.au/guides/nitc/#hours-and-times).
 - Task names keep any *#* in them (it used to be removed), and a member with no sign-off time gets the task's end time instead of a nonsense number of hours.
 - If Beacon can't be reached, or no tasks match, the page now says so, instead of doing nothing.
-- On all four pages, the footer stays at the bottom of the window instead of sitting partway up a short page.
 
 ### CADence Simulated Exercise
 
@@ -164,46 +233,66 @@ The home page shows the first three `##` entries, so keep the title short.
 - **A reminder in Beacon:** while an exercise is chosen, a **Simulated locations** pill next to the **Lighthouse** menu on every Beacon page says the locations Lighthouse shows aren't live. Click it to change or stop the exercise. See [Choosing an Exercise](https://lighthouse.ses.nsw.gov.au/guides/lad/simulated-exercises.html#choosing-an-exercise).
 - The [privacy policy](https://lighthouse.ses.nsw.gov.au/privacy/#the-cadence-exercise-service) now covers the CADence exercise service: what Lighthouse sends to it, and what it keeps.
 
-### Beacon Incident Page
+### Beacon incident page
 
 - **Instant Category shows the incident's current category.** On an incident in Beacon, the **Instant Category** menu now checks the incident when you open it and shows its current category in bold, as **Instant Sector** does for sectors.
 
-### LAD
+### Lighthouse Aided Dispatch (LAD)
+
+#### Tasking and alerts
 
 - **Work out an ETA from the drive time.** When setting a team En route or changing its ETA, click **Or the drive time** to use the road travel time from the team's asset, with how long ago the asset last reported its location. See [Drive time](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#drive-time).
-- **Search teams by member or asset.** The **Teams** search box now finds teams by member name or member number, and by the name, number plate or radio ID of the team's matched asset, as well as callsign. It suggests matches as you type, like the **Incidents** search. Searching no longer warns that the team you had open was "filtered out". See [Searching](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#searching).
-- **LAD works on tablets such as an iPad.** Buttons, dividers and close buttons are easier to hit with a finger, and a long press on the map opens its menu. Status menus open over the other list instead of being cut off at the edge of the one you're in, incident popups fit a narrow map, and the searches on the **Configuration** screen and elsewhere no longer drop letters as you type on an iPad. Desktop LAD is unchanged.
-- **New Tabs layout: one list at a time, at full height.** Switch between **Teams** and **Incidents** with the tabs at the top of the side drawer. It's the starting layout on tablets. With the iPad in portrait, the map moves below the lists at full width; drag the divider between them to share the height. See [Layout](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#layout).
-- **Simpler Layout settings.** The **Layout** tab of the **Configuration** screen now shows each layout as a picture to pick, with a **Map on the left** switch, instead of a card for every combination. See [Layout](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#layout).
-- **Layer presets: turn a set of map layers on or off with one click.** The **Layers** menu has a new **Presets** section under **On the map**. Lighthouse comes with **Weather** (BOM Severe Thunderstorm Cells and BOM Rain Radar Still), **Roads** (Transport NSW Cameras and Transport NSW Incidents) and **Boundaries** (Unit/Zone Boundaries Hybrid). Save the layers you have on as your own preset, and pin up to three presets as buttons on the map, grouped with the Layers button. See [Layer Presets](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#layer-presets).
-- **Restore Defaults lets you choose what to reset.** It lists Configuration settings, Layout, Map layers, Layer presets, Collaborative layer subscriptions and Asset trails, with the first three ticked. It also no longer clears settings for other Lighthouse pages: before, it wiped the Radio Console's quick messages and callsign checks, the Statistics chart layout and the export choices too. See [Restoring Default Settings](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#restoring-default-settings).
 - **New alert: Arrived, not marked Onsite.** When a team is still *Tasked* or *Enroute* but its asset has been reported near the incident in the last 15 minutes, it's listed in a low-priority alert, as a reminder to set it to *Onsite*. Click a team in the alert to fly to its asset and open its popup. Turn it off, or change how close counts as arrived (200 m to start), under **Map markers** → **Asset markers** on the **Configuration** screen. See [Alerts](https://lighthouse.ses.nsw.gov.au/guides/lad/interface.html#alerts).
 - **The green dashed line from a team's asset to an incident now shows its length**, e.g. *524 m* or *3.2 km*, on a label along the line. See [Incident Popup](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-popup).
-- **Breadcrumb trails show which way the asset went**, with a small arrow along each stretch, so a trail is no longer mistaken for the line of a spread-out marker. See [Asset Breadcrumb Trails](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-breadcrumb-trails).
-- **Reorder and fade any map layer.** The new **Map layers** tab of the **Configuration** screen lists every map layer, each overlay on its own, instead of the five fixed groups that were under **Map markers**. Drag a layer or use the arrows to move it, use the slider to make it see-through (BOM Rain Radar Still now starts at 50%, so roads and boundaries show through), and turn it on or off with its switch. Search the list, or show only the layers on the map. Layers showing now are marked **On map**. To get there from the map, use the new button next to the search bar in the **Layers** menu. See [Map Layers](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#map-layers).
-- **The RainViewer radar playback bar no longer covers the map.** It's now a small **Radar** bar above the Legend showing play/pause, the frame time and how far behind the latest frame it is. Click it to open the slider, step buttons, speed and colour scale. Its opacity slider has moved to the **Map layers** tab (still 60% to start). See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
-- **The Layers menu fits smaller screens.** Instead of every group side by side, it has a list of sections down the left: **Basemap**, **On the map** and each group of overlays, with a count of how many layers are on in each. It sizes itself to the map, so it no longer runs off the edge or under the Legend, and on a narrow map the sections become a row of buttons. Basemaps are now pictures to pick from in the **Basemap** section, and search finds basemaps as well as overlays. See [Layers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#layers).
-- **Performance improvements** for LAD left open for a long time.
-- **The pulsing ring on New incidents and the marching ring on Active incidents now move with their marker.** They used to stay behind for a moment when markers gathered into a cluster or spread out of one, and could go missing until the next zoom. See [Incident Clustering](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-clustering).
-- With clustering turned off, an incident that drops off the list now disappears from the map too.
+
+#### Teams
+
+- **Search teams by member or asset.** The **Teams** search box now finds teams by member name or member number, and by the name, number plate or radio ID of the team's matched asset, as well as callsign. It suggests matches as you type, like the **Incidents** search. Searching no longer warns that the team you had open was "filtered out". See [Searching](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#searching).
 - **Member capabilities are hidden by default** in an expanded team, under a shorter **Members (count)** heading. Click the tags icon to show them. See [Toggle Member Capability](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#toggle-member-capability).
 - A team with no matching radio asset shows a car with a red no-entry badge in place of its **Focus on map** button. See [Team Row Actions](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#team-row-actions).
 - Status, sector and task-team menus now close when you click anywhere else.
 
-### All Lighthouse pages
+#### Tablets and layout
 
-- Lighthouse pages now only open from Beacon, and say **Open this page from Beacon** otherwise.
+- **LAD works on tablets such as an iPad.** Buttons, dividers and close buttons are easier to hit with a finger, and a long press on the map opens its menu. Status menus open over the other list instead of being cut off at the edge of the one you're in, incident popups fit a narrow map, and the searches on the **Configuration** screen and elsewhere no longer drop letters as you type on an iPad. Desktop LAD is unchanged.
+- **New Tabs layout: one list at a time, at full height.** Switch between **Teams** and **Incidents** with the tabs at the top of the side drawer. It's the starting layout on tablets. With the iPad in portrait, the map moves below the lists at full width; drag the divider between them to share the height. See [Layout](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#layout).
+- **Simpler Layout settings.** The **Layout** tab of the **Configuration** screen now shows each layout as a picture to pick, with a **Map on the left** switch, instead of a card for every combination. See [Layout](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#layout).
+
+#### Map layers
+
+- **Layer presets: turn a set of map layers on or off with one click.** The **Layers** menu has a new **Presets** section under **On the map**. Lighthouse comes with **Weather** (BOM Severe Thunderstorm Cells and BOM Rain Radar Still), **Roads** (Transport NSW Cameras and Transport NSW Incidents) and **Boundaries** (Unit/Zone Boundaries Hybrid). Save the layers you have on as your own preset, and pin up to three presets as buttons on the map, grouped with the Layers button. See [Layer Presets](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#layer-presets).
+- **Reorder and fade any map layer.** The new **Map layers** tab of the **Configuration** screen lists every map layer, each overlay on its own, instead of the five fixed groups that were under **Map markers**. Drag a layer or use the arrows to move it, use the slider to make it see-through (BOM Rain Radar Still now starts at 50%, so roads and boundaries show through), and turn it on or off with its switch. Search the list, or show only the layers on the map. Layers showing now are marked **On map**. To get there from the map, use the new button next to the search bar in the **Layers** menu. See [Map Layers](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#map-layers).
 - **BOM Thunderstorm Tracking is now drawn above BOM Rain Radar Still** by default, so storm cells and their tracks aren't hidden under the rain. If you've already arranged your layers, use **Reset** on the Map layers tab to get the new order. See [Map Layers](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#map-layers).
 - **BOM radar, satellite and lightning no longer tear or change between zoom levels.** BOM map layers used to be stretched out of place, by up to tens of kilometres when zoomed out, and the radar could show different scans side by side. All BOM layers now line up with the map, and radar, thunderstorm tracking, satellite and lightning load as one picture of the area you're looking at, so the whole map shows the same scan. **BOM Wind Barbs & Raster** and **BOM MSLP Contours** show the same forecast hour across the whole map. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 - **New BOM overlays:** **BOM Severe Thunderstorm Warning** (the warning areas), **BOM Severe Thunderstorm Cells** (the warned storm cells, which way they're heading and when), **BOM Volcanic Ash Advisory** and **BOM Sea Surface Temperature (°C)**. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 - **BOM radar, satellite, lightning and the thunderstorm layers now show their loading status** in the **Layers** menu, like the other overlays: a spinner while they load, and *failed* or *stale* if they don't. See [Overlay Loading Status](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-loading-status).
 - **BOM Land Warnings now comes from BOM itself**, through Beacon, instead of a Queensland copy of the feed that is being shut down. The warnings are drawn in BOM's own colours, and clicking one no longer opens a popup. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
+- **The RainViewer radar playback bar no longer covers the map.** It's now a small **Radar** bar above the Legend showing play/pause, the frame time and how far behind the latest frame it is. Click it to open the slider, step buttons, speed and colour scale. Its opacity slider has moved to the **Map layers** tab (still 60% to start). See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
+- **The Layers menu fits smaller screens.** Instead of every group side by side, it has a list of sections down the left: **Basemap**, **On the map** and each group of overlays, with a count of how many layers are on in each. It sizes itself to the map, so it no longer runs off the edge or under the Legend, and on a narrow map the sections become a row of buttons. Basemaps are now pictures to pick from in the **Basemap** section, and search finds basemaps as well as overlays. See [Layers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#layers).
+
+#### Map markers
+
+- **The pulsing ring on New incidents and the marching ring on Active incidents now move with their marker.** They used to stay behind for a moment when markers gathered into a cluster or spread out of one, and could go missing until the next zoom. See [Incident Clustering](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-clustering).
+- With clustering turned off, an incident that drops off the list now disappears from the map too.
+- **Breadcrumb trails show which way the asset went**, with a small arrow along each stretch, so a trail is no longer mistaken for the line of a spread-out marker. See [Asset Breadcrumb Trails](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#asset-breadcrumb-trails).
+
+#### Configuration and performance
+
+- **Restore Defaults lets you choose what to reset.** It lists Configuration settings, Layout, Map layers, Layer presets, Collaborative layer subscriptions and Asset trails, with the first three ticked. It also no longer clears settings for other Lighthouse pages: before, it wiped the Radio Console's quick messages and callsign checks, the Statistics chart layout and the export choices too. See [Restoring Default Settings](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#restoring-default-settings).
+- **Performance improvements** for LAD left open for a long time.
+
+### All Lighthouse pages
+
+- Lighthouse pages now only open from Beacon, and say **Open this page from Beacon** otherwise.
+- On the Incident Statistics, Incident Summary, Incident Export and NITC Export pages, the footer stays at the bottom of the window instead of sitting partway up a short page.
 
 ## LAD arrival times, overlay status and street zoom
 
 *26 October 2026 · [v2026.10.26](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.10.26)*
 
-### Arrival times and the status menu
+### Lighthouse Aided Dispatch (LAD)
+
+#### Arrival times and the status menu
 
 - **See when teams will arrive and finish.** When a team is En-Route with an ETA, or On-Site with an ETC, LAD counts down to it in the Team Register, the Incident Register, expanded teams and incidents, the map popups and the incident hover tooltip. Blue is on track, amber is due within 5 minutes and red is overdue. Hover over a countdown to see the clock time. See [Arrival and Completion Times](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#arrival-and-completion-times).
 - **New alert: Teams overdue on ETA/ETC.** Lists teams that are 5 minutes or more past their ETA or ETC. Click a team to jump to it. See [Alerts](https://lighthouse.ses.nsw.gov.au/guides/lad/interface.html#alerts).
@@ -213,7 +302,7 @@ The home page shows the first three `##` entries, so keep the title short.
 - **Correct an earlier status on purpose.** Setting a tasking back, e.g. On site to En route, is now under **Correct an earlier status…**, shows which status times Beacon will clear, and needs a tick to confirm. See [Correcting an Earlier Status](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html#correcting-an-earlier-status).
 - **Call off is only offered when Beacon will accept it.** LAD now uses the same rule as Beacon's own screens, so it no longer offers Call off for a team that has been on site (unless corrected back to En route) or Off site. If Beacon still refuses a status change, call off or remove, LAD now shows Beacon's reason instead of failing silently.
 
-### Map
+#### Map
 
 - The Layers menu now shows whether each overlay loaded. A spinner shows while it loads, then the number of items it put on the map, *Nothing to show right now* if it loaded empty, or **failed** with the reason and a **Retry** link. Before, an overlay that failed looked the same as one with nothing to show. See [Overlay Loading Status](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-loading-status).
 - If an overlay loaded but a later refresh fails, it keeps showing what it last loaded and is marked **stale** with the time of that data.
@@ -229,7 +318,7 @@ The home page shows the first three `##` entries, so keep the title short.
 - Panning back and forth over the same area shows fewer grey squares, because the map keeps more of the surrounding map tiles loaded.
 - Dragging the map onto new ground shows fewer grey squares too, because the map loads a row of tiles just past each edge before you get there. This is turned off on slow connections and when Chrome's data saving is on, so it doesn't use extra data there. It doesn't apply to the NSW Vector basemap.
 
-### Incidents and teams
+#### Incidents and teams
 
 - The photo icon on incident rows shows again for every incident with photos. A Beacon change meant it only appeared on incidents that had a team tasked, and not always then.
 - The photo icon now turns blue when you hover over it, so it's clear you can click it to view the photos.
@@ -237,17 +326,22 @@ The home page shows the first three `##` entries, so keep the title short.
 - Spotlight no longer matches incidents by sector name.
 - Clicking a tasked team in an incident's popup now opens that team in the Team Register even if it has no tracked vehicle or radio. Before, nothing happened. See [Incident Popup Actions](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#incident-popup-actions).
 
-### Radio logs and exports
+#### Radio and ops logs
 
 - If Beacon returns an error when a radio or ops log changes a team's status or tasks a team, LAD now checks whether the change went through anyway. If it did, the log entry is saved as normal. Before, the dialog reported a failure and didn't save the log, and submitting again was refused by Beacon. See [Changing the Team's Status](https://lighthouse.ses.nsw.gov.au/guides/lad/logs-and-messages.html#changing-the-teams-status).
 - When a status change or tasking from a log does fail, the dialog shows Beacon's reason followed by *Try again*.
+
+### NITC Export and Advanced Export
+
 - NITC Export and Advanced Export CSV files no longer break when a field contains quotation marks or line breaks, so they open correctly in Excel and import into ArcGIS. Line breaks within a field become spaces.
 
 ## LAD radio log status changes and Spotlight commands
 
 *21 October 2026 · [v2026.10.20](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.10.20)*
 
-### Radio and ops logs
+### Lighthouse Aided Dispatch (LAD)
+
+#### Radio and ops logs
 
 - **Change a team's status from a radio log.** When a radio or ops log's **Incident** and **Team** fields point at a team tasked to that incident (straight away when you open **Radio Log** from a tasking, or once you fill them in), the bottom of the dialog shows the team's current status with an **update to** menu. The new status is only set when you click **Submit**, and the log entry is only saved if the status change worked. If it doesn't, the dialog explains why and nothing is logged. See [Changing the Team's Status](https://lighthouse.ses.nsw.gov.au/guides/lad/logs-and-messages.html#changing-the-teams-status).
 - **Task a team from a radio or ops log.** If the team in the log isn't tasked to the incident, choose **Task Team** or **Task Team & SMS** at the bottom of the dialog. The team is tasked when you click **Submit**, before the log entry is saved, and **Task Team & SMS** opens Send SMS once the dialog closes. See [Tasking the Team from a Log](https://lighthouse.ses.nsw.gov.au/guides/lad/logs-and-messages.html#tasking-the-team-from-a-log).
@@ -255,20 +349,22 @@ The home page shows the first three `##` entries, so keep the title short.
 - If a log entry fails to save, the **Submit** button no longer stays stuck on *Submitting…*.
 - In dark mode, selected tags in the New Ops Log and New Radio Log dialogs are readable.
 
-### Spotlight
+#### Spotlight
 
 - **SMS a team from Spotlight.** Type `msg` and a team's callsign, then press Enter to open the Send SMS dialog for that team. See [SMS Team command](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#sms-team-command--msg).
 - **Call off a team from Spotlight.** Type `calloff` with a team and an incident, in either order, then press Enter and give a reason. Only taskings that can be called off are offered. See [Call Off command](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#call-off-command--calloff).
 - **Spotlight help.** Click the **?** button in Spotlight, or type `?`, to see all the commands, what you can search for and the keyboard shortcuts. Click a command to start it. See [Spotlight](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html).
 - The Spotlight `radio` command now lists teams when you type the incident before the team.
 
-### Map
+#### Map
 
 - The *SES Unit Locations* overlay is now called *SES Units*, and its popup has a cleaner layout. Long contact details no longer spill out of the popup, and the unit's status now shows correctly: it always said *Not Monitoring* before. Units with a hyphen in their name, such as Waverley-Woollahra, now load their details. See [Overlays](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlays).
 
 ## LAD map and dark mode fixes
 
 *15 October 2026 · [v2026.10.14](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.10.14)*
+
+### Lighthouse Aided Dispatch (LAD)
 
 - **Clicking an incident in an alert works when the Incidents layer is hidden.** The map turns the layer back on, zooms to the incident and opens its popup. This also applies to Spotlight. See [Overlays](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlays).
 - Hiding the **Incidents** layer now also hides the unacknowledged and Active rings, and rescue markers when they aren't clustered. Before, these stayed on the map.
@@ -280,6 +376,8 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *14 October 2026*
 
+### LAD user guide
+
 - **The LAD user guide has been reorganised** so it follows the order you'd use LAD: getting started, the interface, the map and registers, then tasking, logs and messages. Configuration is now a reference page at the end. See the [LAD User Guide](https://lighthouse.ses.nsw.gov.au/guides/lad/).
 - Topics that were split across pages now have one page each: [Assets & Radio Tracking](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html), [Tasking Teams](https://lighthouse.ses.nsw.gov.au/guides/lad/tasking.html), [Logs & Messages](https://lighthouse.ses.nsw.gov.au/guides/lad/logs-and-messages.html) and [Spotlight](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html). ICEMS is now part of the [Incident Register](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register.html#icems) page. Old links still take you to the right section.
 - **Search the guide.** Type in the search box at the top of the guide's sidebar (or press <kbd>/</kbd>) and matching sections are listed as you type. Pick one to jump to it, with your search words highlighted.
@@ -287,6 +385,8 @@ The home page shows the first three `##` entries, so keep the title short.
 ## LAD capability codes, marker spreading and trails
 
 *12 October 2026 · [v2026.10.12](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.10.12)*
+
+### Lighthouse Aided Dispatch (LAD)
 
 - **Capability codes on asset markers.** Every asset marker shows a short code for its capability, such as HRV (Heavy Rescue), MSV (Medium Storm) or CFR, so capabilities with similar colours can be told apart. Vessels show their class: VC1 to VC4, or VES if the class isn't known. The map legend lists every code, and you can turn the codes off under **Asset markers**. See [Capability Codes](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#capability-codes).
 - More capabilities have their own colour and code, including High Clearance, Support, Cell on Wheels, General Land Rescue and Corporate Command. Vessels whose capability is their class now show as vessels, and assets with an unknown capability are grey instead of Command blue.
@@ -306,6 +406,8 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *7 October 2026 · [v2026.10.07.1](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.10.07.1)*
 
+### Lighthouse Aided Dispatch (LAD)
+
 - **Satellite-tracked assets.** Assets located by a satellite tracker show a satellite icon next to their last-seen time, crossed out if the tracker isn't active. The asset popup and the Trackable Assets Library show the tracker's class, status and battery. See [Satellite-Tracked Assets](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#satellite-tracked-assets).
 - **Show an asset on the map from the Trackable Assets Library.** Each entry has a **Show on map** button that focuses the map on the asset and opens its popup, turning on the asset layer it needs. See [Showing an Asset on the Map](https://lighthouse.ses.nsw.gov.au/guides/lad/assets.html#showing-an-asset-on-the-map).
 - The Trackable Assets Library can be filtered by **Type** and by location **Source** (satellite tracker or PSN radio), and searched by satellite ID.
@@ -315,21 +417,30 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *6 October 2026 · [v2026.10.06](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.10.06)*
 
+### Lighthouse Aided Dispatch (LAD)
+
 - **In map view filter.** The Team and Incident registers have a new **Toggle In Map View** button that lists only the teams or incidents inside the area you're looking at on the map. The register header shows how many are in view out of the total. See [Listing Only What's in the Map View](https://lighthouse.ses.nsw.gov.au/guides/lad/interface.html#listing-only-whats-in-the-map-view).
-- **The LAD user guide is online** at [lighthouse.ses.nsw.gov.au/guides/lad](https://lighthouse.ses.nsw.gov.au/guides/lad/). It's based on the v1.6 Learner Guide and can be printed or saved as a PDF. Open it from the new **User guide** link at the bottom of the [Configuration](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html) tabs.
 - The **Resolve** and job status buttons stay greyed out until you've entered the required text, so you can't submit an empty note by mistake.
 - Tidier ops log cards on the timeline. The Important and Action Required flags and the Resolve button now sit together on one row.
 - The rain radar legend and playback controls are readable in dark mode.
 
+### LAD user guide
+
+- **The LAD user guide is online** at [lighthouse.ses.nsw.gov.au/guides/lad](https://lighthouse.ses.nsw.gov.au/guides/lad/). It's based on the v1.6 Learner Guide and can be printed or saved as a PDF. Open it from the new **User guide** link at the bottom of the [Configuration](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html) tabs.
+
 ## LAD action-required tags on load
 
 *1 October 2026 · [v2026.10.01](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.10.01)*
+
+### Lighthouse Aided Dispatch (LAD)
 
 - Action-required badges now show as soon as the page loads, rather than only after you expand an incident.
 
 ## LAD hover popups show more at a glance
 
 *25–26 September 2026 · [v2026.09.25.1](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.09.25.1), [v2026.09.26](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.09.26)*
+
+### Lighthouse Aided Dispatch (LAD)
 
 - The incident hover popup on the map adds the situation on scene, every ICEMS agency involved (with its status) and any outstanding action-required tags. See [Hovering over an Incident](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#hovering-over-an-incident).
 - Incidents with outstanding *action required* notes show a thumbtack with a count under the incident ID, in the register and in the map popup. Repeated action tags are grouped with a count, e.g. *Further Action Required ×2*. See [Incident Register](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register.html).
@@ -340,7 +451,7 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *24 September 2026 · [v2026.09.24](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.09.24)*
 
-### LAD
+### Lighthouse Aided Dispatch (LAD)
 
 - **Configuration has been reorganised** into sections down the left, starting on a new **Data** tab. See [Configuration](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html).
 - **Light, Dark or Auto theme** in the Appearance tab.
@@ -352,7 +463,7 @@ The home page shows the first three `##` entries, so keep the title short.
 - New team type filter, and a configurable hotkey for Spotlight Search.
 - Fixes: the map slowing down over long sessions, map popups not panning into view, the Assigned Sector dropdown, and a cramped call-off reason popup.
 
-### Teams
+### Beacon Create Team and Team Edit pages
 
 - The **Recent Activations** panel is on the Team Edit page too, and its load button is easier to find.
 
@@ -360,14 +471,24 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *1 September 2026 · [v2026.09.01](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.09.01)*
 
+### Beacon Create Team page
+
 - The Create Team page has a **Recent myAvailability Activation Requests** panel. It lists recent activations for the team's unit so you can add responders straight from them.
+
+### myAvailability
+
 - myAvailability wording is now consistent across Lighthouse.
 
 ## myAvailability on the job page and live updates in LAD
 
 *22 August 2026 · [v2026.08.22](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.08.22)*
 
+### Beacon incident page
+
 - **myAvailability gems on the job page.** Colour-coded counts (Activation Accepted, Available, Conditional, Unavailable, Unset) appear under the Incident Details header. A **Create Team** action builds a team from the responders.
+
+### Lighthouse Aided Dispatch (LAD)
+
 - **LAD live updates.** LAD now updates as soon as Beacon reports a change, instead of waiting for the next refresh. See [Live Updates](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#live-updates).
 - LAD highlights FR-1 incidents, and rows slide in and out as teams and incidents change.
 
@@ -375,13 +496,20 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *11 August 2026 · [v2026.08.11.1](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.08.11.1)*
 
+### Lighthouse Aided Dispatch (LAD)
+
 - **Collaborative map layers.** Create a shared layer for an HQ or event, drop markers on it and comment on them. Owners and moderators control who can edit, delete or comment. See [Collaborative Map Layer](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#collaborative-map-layers).
 - Fixed map popups appearing behind markers, SMS recipients from contact groups, and the BMB unit's HQ location.
+
+### All Lighthouse pages
+
 - Security updates to third-party libraries.
 
 ## LAD maintenance
 
 *June – July 2026 · [v2026.06.26](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.06.26) to [v2026.07.13](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.07.13)*
+
+### Lighthouse Aided Dispatch (LAD)
 
 - Fixed the sort order of incident types and the width of the alerts overlay.
 - Moved the Copmanhurst unit to its new location.
@@ -391,6 +519,8 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *24 April – 11 May 2026 · [v2026.04.24](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.04.24), [v2026.05.11.02](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.05.11.02)*
 
+### Lighthouse Aided Dispatch (LAD)
+
 - **Layout presets.** Pick a screen layout for LAD, switch between them, and LAD remembers your choice. See [Layout](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#layout).
 - A map settings button, and improvements to the minimap and basemap.
 - Hover over a team member to see their capabilities.
@@ -398,6 +528,8 @@ The home page shows the first three `##` entries, so keep the title short.
 ## Instant Task suggestions and ICEMS agency status
 
 *March 2026 · [v2026.03.06](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.03.06) to [v2026.03.26](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.03.26)*
+
+### Lighthouse Aided Dispatch (LAD)
 
 - **Instant Task suggestions** suggest a team when you task an incident, based on distance and current tasking count. See [Instant Task Suggestions](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#instant-task-suggestions).
 - **ICEMS** messages are handled in LAD, with each agency's status shown. See [ICEMS](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register.html#icems).
@@ -410,18 +542,32 @@ The home page shows the first three `##` entries, so keep the title short.
 
 *February 2026 · [v2026.02.03](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.02.03) to [v2026.02.14](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.02.14)*
 
+### Lighthouse Aided Dispatch (LAD)
+
 - **Spotlight search** (with commands) and new map tools in LAD. See [Spotlight Menu](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#spotlight-menu).
 - New map layers: BOM warnings, rain radar, WaterNSW areas and EPA sites, and power network boundaries.
 - The Trackable Assets Library is sorted alphabetically, and asset matching prefers vehicles over portable radios.
+
+### All Lighthouse pages
+
 - Lighthouse location services moved to Amazon Location Service.
+
+### Beacon incident pages
+
 - The asbestos register check has been removed because the register is being shut down.
 
 ## LAD is here
 
 *January 2026 · [v2026.01.02.01](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.01.02.01) to [v2026.01.22.01](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.01.22.01)*
 
+### Lighthouse Aided Dispatch (LAD)
+
 - **Lighthouse Aided Dispatch (LAD)** is a tasking dashboard for tracking and coordinating teams and incidents during events of any size. Open it from the Lighthouse menu in Beacon. See the [LAD user guide](https://lighthouse.ses.nsw.gov.au/guides/lad/).
-- Incident photos in LAD, and left/right arrow keys in the job photo carousel.
+- Incident photos in LAD.
+
+### Beacon incident page and map
+
+- Left/right arrow keys in the job photo carousel.
 - New power and aircraft layers on the situational awareness map, and updated cluster boundaries.
 
 ## 2025

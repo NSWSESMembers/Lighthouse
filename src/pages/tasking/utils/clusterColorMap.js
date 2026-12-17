@@ -9,7 +9,7 @@ export const clusterColorMap = {
   "CEC": "#3cb44b",
   "WRC": "#4363d8",
   "RPC": "#4363d8",
-  "SLC": "#e6194b",
+  "SLC": "#f58231",
   "CTC": "#3cb44b",
   "CMC": "#f58231",
   "PLC": "#4363d8",
@@ -36,7 +36,7 @@ export const clusterColorMap = {
   "RVC": "#e6194b",
   "CHC": "#4363d8",
   "LHC": "#3cb44b",
-  "CYC": "#f58231",
+  "CYC": "#e6194b",
   "MIC": "#e6194b",
   "CNC": "#3cb44b",
   "RNC": "#4363d8",
@@ -63,6 +63,6 @@ export const clusterColorMap = {
   "BTC": "#3cb44b",
   "SVC": "#3cb44b",
   "BNC": "#4363d8",
-  "TSC": "#f58231",
+  "TSC": "#e6194b",
   "NEC": "#3cb44b"
 };

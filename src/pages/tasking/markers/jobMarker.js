@@ -72,11 +72,10 @@ export function addOrUpdateJobMarker(ko, map, vm, job) {
         // update in place
         const node = makePopupNode(html, 'job-pop-root');
         const m = markers.get(id);
-        const pt = m.getLatLng();
-        // When spiderfied, _latlng is the spider position — don't overwrite
-        // it or the spider layout breaks.  The real position is stored in
-        // _preSpiderfyLatlng and will be restored on unspiderfy.
-        if (!m._spiderLeg && (pt.lat !== lat || pt.lng !== lng)) m.setLatLng([lat, lng]);
+        // Compare with the job's last known position, not the marker's: a
+        // spiderfied marker sits at its spider position, and moving it back
+        // would pull it out of the spider on every update.
+        moveToJobPosition(m, lat, lng);
         if (!m._popupBound) { m.setPopupContent(node); wireKoForPopup(ko, m, job, vm, vm.mapVM.makeJobPopupVM(job)); }
 
         // icon (incl. the New pulse / Active marching rings), rescue layer, clusters
@@ -89,6 +88,7 @@ export function addOrUpdateJobMarker(ko, map, vm, job) {
 
 
 
+    marker._jobLatLng = [lat, lng];
     marker._styleKey = JSON.stringify(style);
     marker._isRescue = isRescue;
     marker._isNew = !!style.pulse;
@@ -223,12 +223,21 @@ function syncMarkerStyle(marker, job, vm) {
 }
 
 function safeMove(marker, job) {
-    // Skip if the marker is currently spiderfied — moving it would break the
-    // spider layout.  The real position is restored on unspiderfy.
-    if (marker._spiderLeg) return;
     const lat = +job.address.latitude?.();
     const lng = +job.address.longitude?.();
-    if (Number.isFinite(lat) && Number.isFinite(lng)) marker.setLatLng([lat, lng]);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) moveToJobPosition(marker, lat, lng);
+}
+
+/**
+ * Move the marker when the job's own position changed.  markercluster
+ * re-clusters a moved marker itself, taking it out of a spider if it was in
+ * one.
+ */
+function moveToJobPosition(marker, lat, lng) {
+    const [oldLat, oldLng] = marker._jobLatLng || [];
+    if (oldLat === lat && oldLng === lng) return;
+    marker._jobLatLng = [lat, lng];
+    marker.setLatLng([lat, lng]);
 }
 
 

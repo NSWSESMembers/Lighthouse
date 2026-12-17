@@ -33,6 +33,27 @@ if (location.origin.indexOf("beacon.ses.nsw.gov.au") != -1) {
 
 
 
+  // What's New in the Lighthouse menu (injectscripts/all.js) is marked until
+  // the user opens it after an update that changed the newest entry on the
+  // What's New page. Kept in sync storage, so Delete All Collections (which
+  // clears local storage) doesn't bring the mark back.
+  var WHATS_NEW_SEEN_KEY = 'lighthouseWhatsNewSeen';
+
+  function postWhatsNew() {
+    chrome.storage.sync.get([WHATS_NEW_SEEN_KEY], function (data) {
+      window.postMessage({
+        type: 'RETURN_WHATS_NEW',
+        title: __LH_WHATS_NEW__.title,
+        unseen: !!__LH_WHATS_NEW__.id && data[WHATS_NEW_SEEN_KEY] !== __LH_WHATS_NEW__.id,
+      }, '*');
+    });
+  }
+
+  // Opened in another Beacon tab: clear the mark here too.
+  chrome.storage.onChanged.addListener(function (changes, area) {
+    if (area === 'sync' && changes[WHATS_NEW_SEEN_KEY]) postWhatsNew();
+  });
+
   window.addEventListener("message", function (event) {
     // We only accept messages from ourselves or the extension
     if (event.source != window)
@@ -86,6 +107,10 @@ if (location.origin.indexOf("beacon.ses.nsw.gov.au") != -1) {
       chrome.storage.local.set({ ['beaconAPIToken-' + event.data.host]: JSON.stringify({ token: event.data.token, expdate: event.data.tokenexp }) }, function () {
         console.log('local data set - beaconAPIToken');
       })
+    } else if (event.data.type && (event.data.type == "FETCH_WHATS_NEW")) {
+      postWhatsNew();
+    } else if (event.data.type && (event.data.type == "SEEN_WHATS_NEW")) {
+      chrome.storage.sync.set({ [WHATS_NEW_SEEN_KEY]: __LH_WHATS_NEW__.id });
     } else if (event.data.type && (event.data.type == "FROM_PAGE_REGISTER_TASKING_REMOTE")) {
       chrome.runtime.sendMessage({ type: 'tasking-register-for-remote' }, function () {
         console.log('Registered tab for Tasking Remote Control');

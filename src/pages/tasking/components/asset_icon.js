@@ -92,6 +92,19 @@ function popupAnchorFor(hasCode) {
     return hasCode && capabilityCodesShown ? POPUP_ANCHOR_ABOVE_CODE : POPUP_ANCHOR;
 }
 
+// The hover tooltip's arrow (Leaflet's 'top' direction) points at the icon
+// anchor + tooltipAnchor (+ the layout's offset, see assetPinLayout.js
+// writePlacement): just above the top of an upright pin's head (its centre
+// is 28.3px above the tip, radius 20), or of its code tab (centred 26px
+// further up, radius 12) while the tab shows.
+const TOOLTIP_ANCHOR = [0, -50];
+const TOOLTIP_ANCHOR_ABOVE_CODE = [0, -68];
+
+/** The asset's tooltipAnchor, given whether its pin shows a code. */
+function tooltipAnchorFor(hasCode) {
+    return hasCode && capabilityCodesShown ? TOOLTIP_ANCHOR_ABOVE_CODE : TOOLTIP_ANCHOR;
+}
+
 /**
  * config.showAssetCapabilityCodes changed: icons built from now on, and the
  * given existing markers, open their popups above the code tab or not.
@@ -102,8 +115,11 @@ export function setCapabilityCodesShown(on, markers = []) {
         const opts = m.options?.icon?.options;
         if (!opts) return;
         opts.popupAnchor = popupAnchorFor(!!opts.capabilityCode);
+        opts.tooltipAnchor = tooltipAnchorFor(!!opts.capabilityCode);
         const popup = m.getPopup?.();
         if (popup?.isOpen()) popup.update();
+        const tooltip = m.getTooltip?.();
+        if (tooltip?.isOpen()) tooltip.update();
     });
 }
 
@@ -246,6 +262,7 @@ export function buildIcon(asset, matchStatus) {
         iconSize: [40, 56],
         iconAnchor: [20, 56],
         popupAnchor: popupAnchorFor(!!code),
+        tooltipAnchor: tooltipAnchorFor(!!code),
         capabilityCode: code
     });
 }
