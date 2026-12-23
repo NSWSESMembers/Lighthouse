@@ -2,6 +2,7 @@ import L from "leaflet";
 import ko from "knockout";
 import { escapeHtml } from "../../../shared/feedHtml.js";
 import { haversineMeters } from "../utils/onsiteGeofence.js";
+import { overlayPaneName } from "../utils/layerStack.js";
 
 // "Enroute Team Lines (Varley Lines)" overlay (Layers menu -> Markers): a dashed line from
 // each Enroute team's asset to the incident it's heading to. Only teams and
@@ -148,6 +149,22 @@ export function registerEnrouteLinesLayer(vm, map) {
   let drawnLines = [];
   let staleTimer = null;
 
+  // Leaflet clips SVG lines to the view (plus padding) and only redraws them
+  // on moveend, so on a long drag a line breaks off at the old clip edge
+  // while its chevrons (markers) carry on. Use our own renderer, in the
+  // pane layerStack routes this overlay's lines to, and redraw it while the
+  // map moves, once a frame at most.
+  const renderer = L.svg({ pane: `${overlayPaneName(ENROUTE_LINES_KEY)}--overlayPane`, padding: 0.5 });
+  let moveFrame = null;
+  map.on("move", () => {
+    if (moveFrame || !drawnLines.length || !renderer._map) return;
+    moveFrame = requestAnimationFrame(() => {
+      moveFrame = null;
+      // Not mid-zoom: the zoom animation positions the renderer itself
+      if (renderer._map && !map._animatingZoom) renderer._update();
+    });
+  });
+
   vm.mapVM.registerPollingLayer(ENROUTE_LINES_KEY, {
     label: "Enroute Team Lines (Varley Lines)",
     menuGroup: "Markers",
@@ -173,6 +190,7 @@ export function registerEnrouteLinesLayer(vm, map) {
           weight: 3,
           opacity: stale ? 0.45 : 1,
           dashArray: "8 6",
+          renderer,
         }).bindTooltip(() => tooltipHtml(link), { sticky: true, pane: "pane-popup-top", className: "enroute-line-tooltip" });
         layerGroup.addLayer(line);
         drawnLines.push(line);
