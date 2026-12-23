@@ -40,7 +40,7 @@ Suggestions can be turned off, and the weights and road travel times changed, un
 Clicking a team shows a confirmation with three options:
 
 - **Cancel**
-- **Task & SMS Details**: tasks the team and opens [Send SMS](logs-and-messages.md#send-sms) addressed to the team, pre-filled with the incident details (similar to the message Beacon generates when creating an incident).
+- **Task & SMS Details**: tasks the team and opens [Send SMS](logs-and-messages.md#send-sms) addressed to the team, pre-filled with "TASKED:" followed by the incident details (similar to the message Beacon generates when creating an incident).
   - Cancelling the SMS only cancels the SMS. The team is still tasked.
 - **Task**
 
