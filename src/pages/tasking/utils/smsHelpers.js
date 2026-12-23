@@ -32,12 +32,14 @@ export function buildSmsPrefillFromTasking(tasking) {
 }
 
 /**
- * Prefill when opening the modal from a Job directly (assumed new tasking).
+ * Prefill when opening the modal from a Job directly (assumed new tasking,
+ * i.e. "Task & SMS"), so the text starts with "TASKED:".
  * @param {object} job
  * @returns {{taskId: any, headerLabel: string, initialText: string}}
  */
 export function buildSmsPrefillFromJob(job) {
     const initialText = [
+        'TASKED:',
         job.priorityName(),
         job.typeShort() + job.categoriesNameNumberDash(),
         job.entityAssignedTo?.code(),
