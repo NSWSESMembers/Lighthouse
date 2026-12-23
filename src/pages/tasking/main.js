@@ -698,7 +698,7 @@ function VM() {
 
     self.attachJobStatusConfirmModal = function (job, newStatus) {
         const modalEl = document.getElementById("JobStatusConfirmModal");
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.jobStatusConfirmVM;
         vm.modalInstance = modal;
@@ -717,7 +717,7 @@ function VM() {
     self.attachCallOffModal = function (tasking) {
         if (!tasking) return;
         const modalEl = document.getElementById("CallOffModal");
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.callOffVM;
         vm.modalInstance = modal;
@@ -741,7 +741,7 @@ function VM() {
     self.attachOpsLogResolveModal = function (entry) {
         if (!entry) return;
         const modalEl = document.getElementById("OpsLogResolveModal");
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.opsLogResolveVM;
         vm.modalInstance = modal;
@@ -1496,7 +1496,7 @@ function VM() {
 
     self.attachJobTimelineModal = function (job) {
         const modalEl = document.getElementById('jobTimelineModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         if (modalEl && !modalEl.__timelineRefreshBound) {
             modalEl.addEventListener('shown.bs.modal', () => {
@@ -1531,7 +1531,7 @@ function VM() {
         }
 
         const modalEl = document.getElementById('SendSMSModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         self.SendSMSModalVM.modalInstance = modal;
 
@@ -1553,7 +1553,7 @@ function VM() {
 
     self.attachNewOpsLogModal = function (job) {
         const modalEl = document.getElementById('CreateOpsLogModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.CreateOpsLogModalVM;
 
@@ -1578,7 +1578,7 @@ function VM() {
         
     self.openBlankOpsLogModal = function() {
         const modalEl = document.getElementById('CreateOpsLogModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.CreateOpsLogModalVM;
 
@@ -1601,7 +1601,7 @@ function VM() {
     // opts: { job, teamCallsign } -- both optional, used to prefill.
     self.openRadioOpsLogModal = function(opts = {}) {
         const modalEl = document.getElementById('CreateOpsLogModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.CreateOpsLogModalVM;
 
@@ -1645,7 +1645,7 @@ function VM() {
         if (modalEl) {
             modalEl.addEventListener('hidden.bs.modal', () => {
                 self.trackableAssetsModalVM.isOpen(false);
-            });
+            }, { once: true });
         }
     }
 
@@ -2320,7 +2320,7 @@ function VM() {
 
         // Bootstrap modal
         const modalEl = document.getElementById('confirmTaskingModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
         modal.show();
 
         // Reset and rebind "Yes" button
