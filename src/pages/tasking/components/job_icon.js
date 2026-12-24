@@ -223,23 +223,38 @@ function withRings(svg, { shape, radius, c, pulse, ring }) {
     return html;
 }
 
+// The Active ring's dash pattern (dash + gap = one period) and how many steps
+// it takes to march the dashes along by one period. Keep RING_STEPS in step
+// with the status-ring-step keyframes in tasking.css (visible for 1/RING_STEPS).
+const RING_DASH = "4 3.5";
+const RING_DASH_PERIOD = 7.5;
+export const RING_STEPS = 8;
+
 /**
- * SVG for the Active "marching ring" — a dashed outline of the marker's shape,
- * `gap` px clear of its edge.  `shapeR` is the shape's outer radius.
- * Circles spin a <g> (compositor-only, cheap); any other shape would visibly
- * rotate, so those march the dashes along the outline via stroke-dashoffset.
+ * SVGs for the Active "marching ring" — a dashed outline of the marker's
+ * shape, `gap` px clear of its edge.  `shapeR` is the shape's outer radius.
+ *
+ * The dashes march by showing RING_STEPS static copies of the ring in turn,
+ * each with its dashes RING_DASH_PERIOD / RING_STEPS further along. Only their
+ * opacity animates, which Chrome runs on the GPU. Animating the dash offset
+ * (or rotating an element inside an SVG) runs style, layout and paint on the
+ * main thread every frame for as long as any ring is on screen.
+ *
+ * Step k is shown during [k/RING_STEPS, (k+1)/RING_STEPS) of each second: its
+ * animation starts (RING_STEPS - k) / RING_STEPS of a cycle early.
  */
 export function buildStatusRingSvg(shape, box, shapeR, gap, colour = ACTIVE_RING_COLOUR) {
     const c = box / 2;
-    const isCircle = !SHAPED_OUTLINES.has(shape);
-    const cls = isCircle ? "status-ring-spin" : "status-ring-march";
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${box}" height="${box}" viewBox="0 0 ${box} ${box}">
-              <g class="${cls}" style="transform-box:fill-box;transform-origin:center"
-                 fill="none" stroke="${colour}" stroke-width="2.75" stroke-linecap="round"
-                 stroke-linejoin="round" stroke-dasharray="4 3.5">
-                ${shapeOutlineSvg(shape, c, c, shapeR, gap)}
-              </g>
-            </svg>`;
+    const outline = shapeOutlineSvg(shape, c, c, shapeR, gap);
+    let html = "";
+    for (let k = 0; k < RING_STEPS; k++) {
+        const delay = -((RING_STEPS - k) % RING_STEPS) / RING_STEPS;
+        const offset = -(k * RING_DASH_PERIOD) / RING_STEPS;
+        html += `<svg class="status-ring-step" style="animation-delay:${+delay.toFixed(4)}s" xmlns="http://www.w3.org/2000/svg" width="${box}" height="${box}" viewBox="0 0 ${box} ${box}">` +
+            `<g fill="none" stroke="${colour}" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${RING_DASH}" stroke-dashoffset="${+offset.toFixed(4)}">${outline}</g>` +
+            `</svg>`;
+    }
+    return html;
 }
 
 // Build icon style for a given job
@@ -286,10 +301,6 @@ export function buildPulseRingSvg(shape, w, h) {
                 </g>
             </svg>`;
 }
-
-// Shapes with their own outline; anything else (circle, wave, unknown) falls
-// back to a circle.
-const SHAPED_OUTLINES = new Set(["square", "diamond", "triangle", "hex", "star", "pentagon", "teardrop", "cross"]);
 
 /**
  * Unstyled outline element for `shape`, centred on (cx, cy), radius `r`
