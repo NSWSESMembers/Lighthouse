@@ -5,9 +5,7 @@
  *
  * Adds .is-compact to the element while it is narrower than the given width
  * in px. The lists sit in a resizable sidebar, so a viewport media query
- * can't tell when they're narrow, and making the list a CSS container would
- * clip the position:fixed dropdown menus inside its rows (see .pane-toolbar
- * in tasking.css).
+ * can't tell when they're narrow.
  */
 import ko from 'knockout';
 

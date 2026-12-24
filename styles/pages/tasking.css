@@ -1466,6 +1466,15 @@ body.env-devbeacon .drawer-tab.active {
   overflow-y: auto;
   flex: 1 1 auto;
   min-height: 0;
+  /* A layout boundary: the pane's flex sizes the list, never its rows, so
+     the browser can lay the list out on its own. Without this, every
+     change anywhere on the page (a marker or cluster redrawn by a live
+     update) re-laid out every row of a long list -- ~20 ms a time with
+     300 incidents, enough to make dragging the map stutter. The dropdown
+     menus in the rows are position:fixed, which this would otherwise trap
+     in the list, but dropdownPortal.js lifts them to <body> as they open,
+     before they're drawn. */
+  contain: size layout;
 }
 
 .pane > .team-table-container > table,
@@ -6348,10 +6357,7 @@ input[type='search']::-ms-clear {
 /* ── Responsive toolbar (Teams / Incidents panes) ──
    Panes sit in a resizable sidebar, so viewport-based media queries can't
    react to the sidebar getting narrow — use container queries instead.
-   Scoped to the toolbar row (not .pane) so it doesn't hand the table's
-   overflow:auto region layout containment, which would break the other
-   position:fixed dropdown menus nested in the table rows that rely on an
-   unconstrained ancestor to escape that clipping. */
+   Scoped to the toolbar row, the only part that restyles. */
 .pane-toolbar {
   container-type: inline-size;
   container-name: toolbar-pane;
