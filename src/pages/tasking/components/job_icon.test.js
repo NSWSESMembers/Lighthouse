@@ -3,58 +3,55 @@ import { describe, it, expect, vi } from 'vitest';
 // job_icon.js builds Leaflet divIcons; only their options matter here.
 vi.mock('leaflet', () => ({ default: { divIcon: (opts) => opts } }));
 
-const { buildStatusRingSvg, makeShapeIcon, RING_STEPS } = await import('./job_icon.js');
+const { buildStatusRingSprite, statusRingHtml, makeShapeIcon, RING_STEPS } = await import('./job_icon.js');
 
 const DASH_PERIOD = 7.5; // stroke-dasharray "4 3.5"
 
-// [{ delay, offset }] for each step of a ring, in markup order.
-function steps(html) {
-  return [...html.matchAll(/animation-delay:(-?[\d.]+)s[\s\S]*?stroke-dashoffset="(-?[\d.]+)"/g)]
-    .map(([, delay, offset]) => ({ delay: Number(delay), offset: Number(offset) }));
+// [{ x, offset }] for each frame of a sprite, in order.
+function frames(svg) {
+  return [...svg.matchAll(/<g transform="translate\((-?[\d.]+) 0\)" stroke-dashoffset="(-?[\d.]+)"/g)]
+    .map(([, x, offset]) => ({ x: Number(x), offset: Number(offset) }));
 }
 
-// Which step is showing t seconds into the 1 s cycle: a step is visible for
-// the first 1/RING_STEPS of its own (delayed) cycle.
-function visibleAt(list, t) {
-  return list.filter(({ delay }) => (((t - delay) % 1) + 1) % 1 < 1 / RING_STEPS);
-}
-
-describe('buildStatusRingSvg', () => {
-  it('stacks RING_STEPS static copies, none animating the dash offset', () => {
-    const html = buildStatusRingSvg('pentagon', 40, 7, 4);
-    expect(html.match(/<svg /g)).toHaveLength(RING_STEPS);
-    expect(html.match(/class="status-ring-step"/g)).toHaveLength(RING_STEPS);
-    expect(html).not.toMatch(/status-ring-(spin|march)/);
+describe('buildStatusRingSprite', () => {
+  it('draws RING_STEPS box-wide frames side by side in one SVG, without animating', () => {
+    const svg = buildStatusRingSprite('pentagon', 40, 7, 4);
+    expect(svg.match(/<svg /g)).toHaveLength(1);
+    expect(svg).toContain(`width="${40 * RING_STEPS}" height="40"`);
+    expect(frames(svg).map((f) => f.x)).toEqual(Array.from({ length: RING_STEPS }, (_, k) => 40 * k));
+    expect(svg).not.toMatch(/animate|class=/);
   });
 
-  it('shows exactly one step at a time, marching the dashes forward one period per second', () => {
-    const list = steps(buildStatusRingSvg('square', 40, 7, 4));
+  it('moves the dashes forward one step per frame, a full period over the strip', () => {
+    const list = frames(buildStatusRingSprite('square', 40, 7, 4));
     expect(list).toHaveLength(RING_STEPS);
-    let previous = null;
-    for (let i = 0; i < RING_STEPS * 2; i++) {
-      const t = (i + 0.5) / RING_STEPS; // middle of each slot, over two cycles
-      const shown = visibleAt(list, t);
-      expect(shown).toHaveLength(1);
-      if (previous !== null) {
-        // Each step moves the dashes on by one step (wrapping at a full period).
-        const moved = (((previous - shown[0].offset) % DASH_PERIOD) + DASH_PERIOD) % DASH_PERIOD;
-        expect(moved).toBeCloseTo(DASH_PERIOD / RING_STEPS, 3);
-      }
-      previous = shown[0].offset;
+    for (let k = 1; k < RING_STEPS; k++) {
+      expect(list[k - 1].offset - list[k].offset).toBeCloseTo(DASH_PERIOD / RING_STEPS, 3);
     }
+    // ...and the frame after the last is the first again, so the loop is seamless.
+    expect(list[RING_STEPS - 1].offset - (list[0].offset - DASH_PERIOD)).toBeCloseTo(DASH_PERIOD / RING_STEPS, 3);
   });
 
-  it('starts on the first step, so reduced motion (first step only) shows the unshifted ring', () => {
-    const [first] = steps(buildStatusRingSvg('circle', 40, 7, 4));
-    expect(first).toEqual({ delay: 0, offset: 0 });
+  it('starts on the unshifted ring, so reduced motion (first frame only) shows it', () => {
+    expect(frames(buildStatusRingSprite('circle', 40, 7, 4))[0]).toEqual({ x: 0, offset: 0 });
+  });
+});
+
+describe('statusRingHtml', () => {
+  it('is a one-frame window onto the sprite strip: two elements per ring', () => {
+    const html = statusRingHtml('star', 40, 7, 4);
+    expect(html.match(/<span /g)).toHaveLength(2);
+    expect(html).toMatch(/^<span class="status-ring-clip"><span class="status-ring-strip"/);
+    expect(html).toContain('data:image/svg+xml,');
   });
 });
 
 describe('makeShapeIcon', () => {
-  it('uses the stepped ring for circles as well as other shapes', () => {
+  it('uses the sprite ring for circles as well as other shapes', () => {
     for (const shape of ['circle', 'triangle', 'star']) {
       const { html } = makeShapeIcon({ shape, fill: '#fff', stroke: '#000', ring: true });
-      expect(html.match(/class="status-ring-step"/g)).toHaveLength(RING_STEPS);
+      expect(html.match(/class="status-ring-strip/g)).toHaveLength(1);
+      expect(html).not.toMatch(/status-ring-(step|spin|march)/);
     }
   });
 });

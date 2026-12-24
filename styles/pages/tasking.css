@@ -3099,37 +3099,41 @@ body.dark-mode .hq-coverage-watermark.is-visible {
 }
 
 /* STATUS RING — the Active "marching ring".
-   buildStatusRingSvg (job_icon.js) stacks RING_STEPS static copies of the
-   dashed outline, each with its dashes a step further along, and each one is
-   shown for 1/RING_STEPS of a second in turn (its inline animation-delay sets
-   its slot), marching the dashes one period (4 + 3.5) per second. Only
-   opacity animates, so the GPU runs it. Animating stroke-dashoffset, or
-   rotating a <g> inside the SVG, repainted the page every frame for as long
-   as any ring was on screen. Keep the 12.5% (= 1/RING_STEPS) in step. */
-.status-ring-step {
+   buildStatusRingSprite (job_icon.js) draws RING_STEPS frames of the dashed
+   outline side by side in one image, each with its dashes a step further
+   along. The strip slides one frame at a time inside a box the size of one
+   frame, marching the dashes one period (4 + 3.5) per second. Only transform
+   animates, so the GPU runs it on a layer drawn once. Animating
+   stroke-dashoffset, or rotating a <g> inside the SVG, repainted the page
+   every frame for as long as any ring was on screen. The strip's image comes
+   from a class added at runtime (ringSpriteClass). Keep 800% and steps(8)
+   in step with RING_STEPS. */
+.status-ring-clip {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  animation: status-ring-step 1s linear infinite;
+  overflow: hidden;
 }
 
-@keyframes status-ring-step {
-  0%,
-  12.49% {
-    opacity: 1;
-  }
-  12.5%,
-  100% {
-    opacity: 0;
+.status-ring-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 800%;
+  height: 100%;
+  background: no-repeat 0 0 / 100% 100%;
+  animation: status-ring-strip 1s steps(8) infinite;
+}
+
+@keyframes status-ring-strip {
+  to {
+    transform: translateX(-100%);
   }
 }
 
+/* Reduced motion: hold the first frame */
 @media (prefers-reduced-motion: reduce) {
-  .status-ring-step {
+  .status-ring-strip {
     animation: none;
-  }
-  .status-ring-step:first-child {
-    opacity: 1;
   }
 }
 
