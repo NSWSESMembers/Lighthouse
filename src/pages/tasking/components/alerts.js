@@ -10,6 +10,11 @@ const ruleState = new Map(); // key: rule.id -> { collapsed: boolean, open: bool
 // array, so every incident loaded when the alert first showed was kept alive
 // (never freed after the sweep dropped it).
 const currentRules = new Map();
+// key: an alert's <ul> -> the items HTML last written to it, so a render with
+// the same items leaves the list alone.
+const listHtml = new WeakMap();
+const LEVEL_CLASSES = ['alerts--warning', 'alerts--danger', 'alerts--caution', 'alerts--info'];
+const itemsHtml = (items) => items.map(it => `<li data-id="${it.id}">${it.label}</li>`).join('');
 
 /**
  * SVG hazard icon used in the header
@@ -84,10 +89,16 @@ function renderRules(container, rules, opts = {}) {
     let div = container.querySelector(`[data-rule-id="${rule.id}"]`);
 
     if (div) {
-      // --- IN-PLACE UPDATE: only patch count + items, preserve all user state ---
-      const levelClasses = ['alerts--warning', 'alerts--danger', 'alerts--caution', 'alerts--info'];
-      div.classList.remove(...levelClasses);
-      div.classList.add(`alerts--${rule.level}`);
+      // --- IN-PLACE UPDATE: only patch what changed, preserve all user state ---
+      // This runs on every incident change (each live push), so it writes
+      // nothing that's already right: any write inside a map corner sets off
+      // popupAutoPan's MutationObserver, which re-measures every corner
+      // control and forces a layout.
+      const levelClass = `alerts--${rule.level}`;
+      if (!div.classList.contains(levelClass)) {
+        div.classList.remove(...LEVEL_CLASSES);
+        div.classList.add(levelClass);
+      }
 
       // Re-sync persisted collapsed/open state so transitions do not leave stale classes.
       if (!allowCollapse) {
@@ -96,31 +107,36 @@ function renderRules(container, rules, opts = {}) {
         ruleState.set(rule.id, state);
       }
 
+      // classList.toggle with a force argument only writes when it changes.
       const isCollapsed = !!state.collapsed && allowCollapse;
       const isOpen = !isCollapsed && !!state.open;
       div.classList.toggle('alerts--collapsed', isCollapsed);
       div.classList.toggle('alerts--open', isOpen);
 
       const body = div.querySelector('.alerts');
-      if (body) body.style.width = isCollapsed ? collapsedWidth : expandedWidth;
+      const width = isCollapsed ? collapsedWidth : expandedWidth;
+      if (body && body.style.width !== width) body.style.width = width;
 
       const btn = div.querySelector('.alerts__btn');
-      if (btn) btn.setAttribute('aria-expanded', String(isOpen));
+      if (btn && btn.getAttribute('aria-expanded') !== String(isOpen)) btn.setAttribute('aria-expanded', String(isOpen));
 
       const hideBtn = div.querySelector('.alerts__hide-btn');
-      if (hideBtn) hideBtn.style.display = allowCollapse ? '' : 'none';
+      const display = allowCollapse ? '' : 'none';
+      if (hideBtn && hideBtn.style.display !== display) hideBtn.style.display = display;
 
       const titleEl = div.querySelector('.alerts__title');
-      if (titleEl) titleEl.textContent = rule.title;
+      if (titleEl && titleEl.textContent !== String(rule.title)) titleEl.textContent = rule.title;
 
       const countEl = div.querySelector('.alerts__count');
-      if (countEl) countEl.textContent = rule.count;
+      if (countEl && countEl.textContent !== String(rule.count)) countEl.textContent = rule.count;
       // keep prominent class in sync
       div.classList.toggle('alerts--prominent', !!rule.prominent);
 
       const ul = div.querySelector('.alerts__list');
-      if (ul) {
-        ul.innerHTML = rule.items.map(it => `<li data-id="${it.id}">${it.label}</li>`).join('');
+      const html = itemsHtml(rule.items);
+      if (ul && listHtml.get(ul) !== html) {
+        ul.innerHTML = html;
+        listHtml.set(ul, html);
         // Re-attach item click handlers
         if (typeof rule.onClick === 'function') attachItemClicks(ul, rule.id);
       }
@@ -158,9 +174,7 @@ function renderRules(container, rules, opts = {}) {
           <button type="button" class="alerts__hide-btn" aria-label="Hide alerts">&times;</button>
         </div>
         <div class="alerts__panel">
-          <ul class="alerts__list small">
-            ${rule.items.map(it => `<li data-id="${it.id}">${it.label}</li>`).join('')}
-          </ul>
+          <ul class="alerts__list small">${itemsHtml(rule.items)}</ul>
         </div>
       </div>
     `;
@@ -173,6 +187,7 @@ function renderRules(container, rules, opts = {}) {
     // optional item click handler (e.g. fly to job)
     if (typeof rule.onClick === 'function') attachItemClicks(div, rule.id);
 
+    listHtml.set(div.querySelector('.alerts__list'), itemsHtml(rule.items));
     container.appendChild(div);
   }
 }

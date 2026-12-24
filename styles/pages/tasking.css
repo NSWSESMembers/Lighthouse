@@ -21,6 +21,14 @@ body {
   line-height: 1.35;
 }
 
+/* In place of Bootstrap's `legend + * { clear: left; }`, which main.js deletes
+   (utils/siblingRules.js): the content after a fieldset's floated legend starts
+   below it. Legends are the only left floats in a fieldset here, so clearing
+   every child is the same, and a child rule costs nothing when rows are removed. */
+fieldset > * {
+  clear: left;
+}
+
 .row-rescue {
   background-color: #f1bfbf !important;
 }
