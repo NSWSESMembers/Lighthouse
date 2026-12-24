@@ -192,6 +192,10 @@ import 'leaflet.polylinemeasure';
 //css order reasons... load this last
 import '../../../styles/pages/tasking.css';
 import '../../../styles/pages/darkmode.css';
+import { dropCostlySiblingRules } from './utils/siblingRules.js';
+
+// Before anything is drawn (see utils/siblingRules.js).
+dropCostlySiblingRules();
 
 
 let token = '';
@@ -2126,9 +2130,14 @@ function VM() {
         return true;
     };
 
-    //update spotlight index on team/job filter changes
-    self.filteredTeamsAgainstConfig.subscribe(() => { self.spotlightSearchVM.rebuildIndex?.() }, null, "arrayChange");
-    self.filteredJobsAgainstConfig.subscribe(() => { self.spotlightSearchVM.rebuildIndex?.() }, null, "arrayChange");
+    // Keep the spotlight index current on team/job filter changes, but only
+    // while Spotlight is open: _openSpotlight rebuilds it anyway, and rebuilding
+    // every incident's search text on each live update cost time for nothing.
+    const rebuildSpotlightIfOpen = () => {
+        if (self._spotlightModalEl?.classList.contains('show')) self.spotlightSearchVM.rebuildIndex?.();
+    };
+    self.filteredTeamsAgainstConfig.subscribe(rebuildSpotlightIfOpen, null, "arrayChange");
+    self.filteredJobsAgainstConfig.subscribe(rebuildSpotlightIfOpen, null, "arrayChange");
 
     // --- Marker batching (reduces layout/reflow thrash on burst updates) ---
     // See utils/markerBatcher.js for the batching logic.
