@@ -22,6 +22,18 @@ Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Smoother LAD
+
+*Development Preview · not yet released*
+
+### Lighthouse Aided Dispatch (LAD)
+
+#### Performance
+
+- **LAD stays quick after a busy tasking session.** The marching ring on Active incidents, the pulse on New incidents and the glow on the **Unacknowledged incidents** alert are now drawn by your computer's graphics hardware (GPU) instead of its main processor. They look the same, but LAD no longer slows down as more incidents become Active. With a few hundred incidents on the map, these animations used to keep the processor busy for up to a fifth of the time even while you weren't touching LAD. Now they use almost none. The ring around a round marker now marches like the rings on the other shapes, instead of spinning.
+- **Smoother map dragging while live updates arrive.** With long Team and Incident Registers, dragging the map stuttered each time a live update arrived, because LAD laid out every row of both registers again. Now it only lays out a register when something in it changes, so the map keeps moving, and changing incidents' statuses is quicker too.
+- **The New pulse and the alert hold still if you've turned on reduce motion.** If your computer is set to reduce motion (on a Mac, **System Settings** › **Accessibility** › **Display** › **Reduce motion**; in Windows, **Settings** › **Accessibility** › **Visual effects** › **Animation effects** off), the pulse on New incidents and the **Unacknowledged incidents** alert now stay still, as the ring on Active incidents already did.
+
 ## Fires Near Me, Varley Lines and movable popups
 
 *17 December 2026 · [v2026.12.17](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.17)*
