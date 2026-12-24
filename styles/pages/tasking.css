@@ -3089,6 +3089,15 @@ body.dark-mode .hq-coverage-watermark.is-visible {
   }
 }
 
+/* Reduced motion: hold the New ring still, part way out */
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring-shape {
+    animation: none;
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+}
+
 /* STATUS RING — the Active "marching ring".
    buildStatusRingSvg (job_icon.js) stacks RING_STEPS static copies of the
    dashed outline, each with its dashes a step further along, and each one is
@@ -3261,27 +3270,35 @@ overflow: hidden;
 .alerts--prominent {
   border-width: 2px;
   border-style: solid;
-  animation:
-    alerts-prominent-pulse 2s ease-in-out infinite,
-    alerts-prominent-bounce 1.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+  box-shadow: 0 0 6px 0 currentColor;
+  animation: alerts-prominent-bounce 1.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
 }
 /* Stop bouncing once the panel is open — keep the pulse-glow */
 .alerts--prominent.alerts--open {
-  animation: alerts-prominent-pulse 2s ease-in-out infinite;
+  animation: none;
+}
+/* The pulse-glow: a wider shadow on its own element (alerts.js) that fades
+   in and out. Only its opacity animates, which the GPU runs; animating the
+   alert's box-shadow repainted it every frame while any New incident was
+   unacknowledged. Hidden in dark mode (darkmode.css), which has never shown
+   the glow. */
+.alerts__glow {
+  display: none;
+}
+.alerts--prominent > .alerts__glow {
+  display: block;
+  position: absolute;
+  inset: -2px; /* the alert's 2px border */
+  border-radius: inherit;
+  box-shadow: 0 0 18px 4px currentColor;
+  opacity: 0;
+  pointer-events: none;
+  animation: alerts-prominent-glow 2s ease-in-out infinite;
 }
 .alerts--prominent .alerts__icon {
   width: 22px;
   height: 22px;
   flex: 0 0 22px;
-}
-.alerts--prominent .alerts__icon::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  border: 2px solid currentColor;
-  opacity: 0;
-  animation: alerts-ping-loop 2s ease-out infinite;
 }
 .alerts--prominent .alerts__count {
   padding: 1px 7px;
@@ -3308,9 +3325,8 @@ overflow: hidden;
 .alerts--caution.alerts--prominent .alerts__panel,
 .alerts--info.alerts--prominent    .alerts__panel { color: #fff; border-top-color: rgba(255,255,255,0.4); }
 
-@keyframes alerts-prominent-pulse {
-  0%,100% { box-shadow: 0 0  6px 0 currentColor; }
-  50%      { box-shadow: 0 0 18px 4px currentColor; }
+@keyframes alerts-prominent-glow {
+  50% { opacity: 1; }
 }
 @keyframes alerts-prominent-bounce {
   0%,100% { transform: translateY(0);    }
@@ -3320,12 +3336,6 @@ overflow: hidden;
   40%      { transform: translateY(0);    }
   50%      { transform: translateY(-2px); }
   60%,99%  { transform: translateY(0);    }
-}
-
-@keyframes alerts-ping-loop {
-  0%   { transform: scale(0.8); opacity: 0.8; }
-  70%  { transform: scale(1.8); opacity: 0.2; }
-  100% { transform: scale(2.4); opacity: 0;   }
 }
 
 /* Subtle ping from the hazard icon once */
@@ -3356,10 +3366,13 @@ overflow: hidden;
   }
 }
 
-/* Respect reduced motion */
+/* Respect reduced motion: the prominent alert keeps its colours, heavier
+   border and badge but stops bouncing and glowing. */
 @media (prefers-reduced-motion: reduce) {
   .alerts-root--intro,
-  .alerts-root--intro .alerts__btn .alerts__icon::after {
+  .alerts-root--intro .alerts__btn .alerts__icon::after,
+  .alerts--prominent,
+  .alerts--prominent > .alerts__glow {
     animation: none !important;
   }
 }

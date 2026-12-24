@@ -143,7 +143,11 @@ function renderRules(container, rules, opts = {}) {
       div.classList.add('alerts--open');
     }
 
+    // .alerts__glow is the prominent alert's pulsing glow (tasking.css). Only
+    // its opacity animates, which the GPU runs; animating the alert's own
+    // box-shadow repainted it every frame while any New incident existed.
     div.innerHTML = `
+      <span class="alerts__glow" aria-hidden="true"></span>
       <div class="alerts" style="width: ${width};">
         <div class="alerts__header">
           <button type="button" class="alerts__btn" aria-expanded="${!state.collapsed && !!state.open}">

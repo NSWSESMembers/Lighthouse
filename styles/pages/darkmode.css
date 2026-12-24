@@ -810,6 +810,10 @@ body.dark-mode .leaflet-control.alerts {
   border: 0 !important;
   box-shadow: none !important;
 }
+/* No glow in dark mode, as before the glow moved to its own element */
+body.dark-mode .alerts__glow {
+  display: none !important;
+}
 
 body.dark-mode .alerts {
   color: #e8e8e8;
