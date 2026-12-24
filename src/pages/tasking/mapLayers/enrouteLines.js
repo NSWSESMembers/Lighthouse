@@ -160,8 +160,11 @@ export function registerEnrouteLinesLayer(vm, map) {
     if (moveFrame || !drawnLines.length || !renderer._map) return;
     moveFrame = requestAnimationFrame(() => {
       moveFrame = null;
-      // Not mid-zoom: the zoom animation positions the renderer itself
-      if (renderer._map && !map._animatingZoom) renderer._update();
+      // Plain pans only. While the zoom differs from the renderer's (a zoom
+      // animation, or a flyTo, which zooms every frame) Leaflet scales the
+      // renderer itself and the lines are still projected for its zoom, so
+      // redrawing here would shift them off their chevrons until zoomend.
+      if (renderer._map && !map._animatingZoom && map.getZoom() === renderer._zoom) renderer._update();
     });
   });
 
