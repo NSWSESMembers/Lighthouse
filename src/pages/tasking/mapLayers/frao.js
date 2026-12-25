@@ -110,13 +110,15 @@ export function renderFRAOSLayer(vm, map, getToken, apiHost, params) {
                 return `hsl(${adjustedHue}, 60%, 80%)`;
             };
 
-            data.forEach((f, idx) => {
-                if (!f || !Array.isArray(f.lgas) || f.lgas.length === 0) return;
+            // Returned so the layer status waits for the boundaries before
+            // counting what was drawn.
+            return Promise.all(data.map((f, idx) => {
+                if (!f || !Array.isArray(f.lgas) || f.lgas.length === 0) return null;
 
                 const color = getPastelColor(idx);
 
                 // For each FRAO, call SIX and draw as soon as it returns
-                FRAOToUnionAsync(f.lgas)
+                return FRAOToUnionAsync(f.lgas)
                     .then((polygonGeoJson) => {
                         // If a newer draw run started, ignore this result
                         if (renderFRAOSLayer._lastDrawRunId !== drawRunId) return;
@@ -154,7 +156,7 @@ export function renderFRAOSLayer(vm, map, getToken, apiHost, params) {
                     .catch((err) => {
                         console.error("Error fetching/drawing FRAO polygon from SIX", err);
                     });
-            });
+            }));
         }
 
     });

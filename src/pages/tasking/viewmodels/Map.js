@@ -649,7 +649,7 @@ export function MapVM(Lmap, root) {
    *   defaultOpacity?: number,  // default opacity in the layer order, percent (100 if unset)
    *   countFn?: (bounds?: L.LatLngBounds) => number,  // items for the Layers menu, in bounds if given (default: drawn markers, else shapes)
    *   fetchFn: () => Promise<any>,
-   *   drawFn: (layerGroup: L.LayerGroup, data: any) => void
+   *   drawFn: (layerGroup: L.LayerGroup, data: any) => void | Promise<void>  // a promise keeps the layer loading until it settles
    * }} opts
    */
   self.registerPollingLayer = function (key, opts) {
@@ -706,7 +706,10 @@ export function MapVM(Lmap, root) {
       try {
         const data = await entry.fetchFn();
         layerGroup.clearLayers();
-        entry.drawFn(layerGroup, data);
+        // drawFn may return a promise when it draws in stages (e.g. FRAOs
+        // look up their boundaries after the fetch); the item count is only
+        // read once that settles, or the Layers menu would show 0.
+        await entry.drawFn(layerGroup, data);
         if (seq !== entry.track.seq) return;
         track.fetch = 'done';
         track.fetchError = null;

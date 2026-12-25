@@ -37,6 +37,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 #### Fixes
 
 - **No more alerts flashing up for incidents outside your filters.** A new incident arriving by live update briefly showed in the registers and the **Unacknowledged incidents** alert before LAD had its type and sector, then disappeared again once it found the incident was outside your filters. LAD now waits for the incident's full details before showing it anywhere, so only incidents that pass your filters appear.
+- **Active FRAOs shows how many FRAOs are on the map.** The Layers menu showed a grey **0** and *Nothing to show right now* for **Active FRAOs** even while it was drawing FRAO areas, because it counted them before their boundaries had loaded. It now shows the layer loading until the boundaries arrive, then the number of FRAOs drawn. See [Overlay Loading Status](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-loading-status).
 
 ## Fires Near Me, Varley Lines and movable popups
 
