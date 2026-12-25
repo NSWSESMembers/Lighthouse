@@ -931,7 +931,7 @@ function VM() {
     };
 
     self.filteredJobsAgainstConfig = ko.pureComputed(() => {
-        return ko.utils.arrayFilter(this.jobs(), jb => self.jobMatchesConfigFilters(jb));
+        return ko.utils.arrayFilter(this.jobs(), jb => !jb.awaitingFullData() && self.jobMatchesConfigFilters(jb));
     }).extend({ trackArrayChanges: true, rateLimit: { timeout: 50, method: 'notifyWhenChangesStop' } });
 
     // See utils/searchMatching.js for the term-matching logic. The final
@@ -4689,7 +4689,10 @@ document.addEventListener('DOMContentLoaded', function () {
         // See utils/pushNotificationMapping.js for mapJobNotificationToJobJson
         // and withJobReceivedFallback.
 
-        const admitJobIfInFilter = (notification) => {
+        // holdUntilFetched: the caller is about to refreshData() it, so keep a
+        // newly admitted job out of the filtered set (list, map, alerts) until
+        // that GET fills in the type/sector the filters couldn't check yet.
+        const admitJobIfInFilter = (notification, { holdUntilFetched = false } = {}) => {
             const jobJson = mapJobNotificationToJobJson(notification);
             const alreadyTracked = myViewModel.jobsById.has(jobJson.Id);
             withJobReceivedFallback(jobJson, notification, alreadyTracked);
@@ -4699,6 +4702,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 myViewModel.jobs.remove(job);
                 return null; // evicted -- out of filter, not tracked
             }
+            if (!alreadyTracked && holdUntilFetched) job.awaitingFullData(true);
             return job;
         };
 
@@ -4726,6 +4730,9 @@ document.addEventListener('DOMContentLoaded', function () {
             // would pass unforced anyway, but forcing makes the intent
             // explicit: this fetch must happen to backfill what this
             // notification-derived job is missing (Address/Sector/Tags/...).
+            // Held out of the list/map/alerts until it lands -- see
+            // Job.awaitingFullData.
+            job.awaitingFullData(true);
             job.refreshData({ force: true });
         };
 
@@ -4743,7 +4750,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // trigger, so it shouldn't get swallowed by the cooldown that
         // exists to dedupe redundant timer/click refreshes.
         getSubject('jobUpdated').subscribe((notification) => {
-            const job = admitJobIfInFilter(notification);
+            const job = admitJobIfInFilter(notification, { holdUntilFetched: true });
             job?.refreshData({ force: true });
         });
 

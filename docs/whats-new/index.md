@@ -34,6 +34,10 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 - **Smoother map dragging while live updates arrive.** With long Team and Incident Registers, dragging the map stuttered each time a live update arrived, because LAD laid out every row of both registers again. Now it only lays out a register when something in it changes, so the map keeps moving, and changing incidents' statuses is quicker too.
 - **The New pulse and the alert hold still if you've turned on reduce motion.** If your computer is set to reduce motion (on a Mac, **System Settings** › **Accessibility** › **Display** › **Reduce motion**; in Windows, **Settings** › **Accessibility** › **Visual effects** › **Animation effects** off), the pulse on New incidents and the **Unacknowledged incidents** alert now stay still, as the ring on Active incidents already did.
 
+#### Fixes
+
+- **No more alerts flashing up for incidents outside your filters.** A new incident arriving by live update briefly showed in the registers and the **Unacknowledged incidents** alert before LAD had its type and sector, then disappeared again once it found the incident was outside your filters. LAD now waits for the incident's full details before showing it anywhere, so only incidents that pass your filters appear.
+
 ## Fires Near Me, Varley Lines and movable popups
 
 *17 December 2026 · [v2026.12.17](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.17)*
