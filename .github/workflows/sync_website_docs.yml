@@ -2,7 +2,8 @@ name: Sync Docs to Website
 on:
   # Docs go live with the store build: publish_prod.yml and publish_dev.yml call
   # this once their upload succeeds.
-  # master -> the stable guides (/guides/lad/, /guides/stats/, /guides/summary/, /guides/export/, /guides/nitc/, /guides/teams/, /whats-new/, /privacy/).
+  # master -> the stable guides (/guides/lad/, /guides/stats/, /guides/summary/, /guides/export/, /guides/nitc/, /guides/teams/, /guides/iap/,
+  # /guides/sitrep/, /whats-new/, /privacy/).
   # master-dev -> the Development Preview copy (/preview/guides/lad/, ...).
   workflow_call:
   workflow_dispatch:
@@ -51,21 +52,17 @@ jobs:
         env:
           PREFIX: ${{ steps.target.outputs.prefix }}
         run: |
-          mkdir -p "website/${PREFIX}guides/lad" "website/${PREFIX}guides/stats" "website/${PREFIX}guides/summary" "website/${PREFIX}guides/export" "website/${PREFIX}guides/nitc" "website/${PREFIX}guides/teams" "website/${PREFIX}whats-new" "website/${PREFIX}privacy"
+          mkdir -p "website/${PREFIX}guides/lad" "website/${PREFIX}guides/stats" "website/${PREFIX}guides/summary" "website/${PREFIX}guides/export" "website/${PREFIX}guides/nitc" "website/${PREFIX}guides/teams" "website/${PREFIX}guides/iap" "website/${PREFIX}guides/sitrep" "website/${PREFIX}whats-new" "website/${PREFIX}privacy"
           rsync -a --delete lighthouse/docs/lad/ "website/${PREFIX}guides/lad/"
           rsync -a --delete lighthouse/docs/stats/ "website/${PREFIX}guides/stats/"
           rsync -a --delete lighthouse/docs/summary/ "website/${PREFIX}guides/summary/"
           rsync -a --delete lighthouse/docs/export/ "website/${PREFIX}guides/export/"
           rsync -a --delete lighthouse/docs/nitc/ "website/${PREFIX}guides/nitc/"
           rsync -a --delete lighthouse/docs/teams/ "website/${PREFIX}guides/teams/"
+          rsync -a --delete lighthouse/docs/iap/ "website/${PREFIX}guides/iap/"
+          rsync -a --delete lighthouse/docs/sitrep/ "website/${PREFIX}guides/sitrep/"
           rsync -a --delete lighthouse/docs/whats-new/ "website/${PREFIX}whats-new/"
           rsync -a --delete lighthouse/docs/privacy/ "website/${PREFIX}privacy/"
-          # The generator guides are Development Preview only for now.
-          if [ "$PREFIX" = "preview/" ]; then
-            mkdir -p website/preview/guides/iap website/preview/guides/sitrep
-            rsync -a --delete lighthouse/docs/iap/ website/preview/guides/iap/
-            rsync -a --delete lighthouse/docs/sitrep/ website/preview/guides/sitrep/
-          fi
 
       # The docs link to each other with absolute https://lighthouse.ses.nsw.gov.au/...
       # URLs (What's New -> guide sections). Point the preview copy's links at
@@ -98,8 +95,7 @@ jobs:
           PREFIX: ${{ steps.target.outputs.prefix }}
           STAMP: ${{ steps.target.outputs.stamp }}
         run: |
-          git add -A "${PREFIX}guides/lad" "${PREFIX}guides/stats" "${PREFIX}guides/summary" "${PREFIX}guides/export" "${PREFIX}guides/nitc" "${PREFIX}guides/teams" "${PREFIX}whats-new" "${PREFIX}privacy" "_data/${STAMP}.yml"
-          if [ "$PREFIX" = "preview/" ]; then git add -A preview/guides/iap preview/guides/sitrep; fi
+          git add -A "${PREFIX}guides/lad" "${PREFIX}guides/stats" "${PREFIX}guides/summary" "${PREFIX}guides/export" "${PREFIX}guides/nitc" "${PREFIX}guides/teams" "${PREFIX}guides/iap" "${PREFIX}guides/sitrep" "${PREFIX}whats-new" "${PREFIX}privacy" "_data/${STAMP}.yml"
           if git diff --cached --quiet; then
             echo "Website docs already up to date"
             exit 0

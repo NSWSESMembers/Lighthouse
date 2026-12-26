@@ -155,6 +155,7 @@ export function IapGeneratorPageVM(deps = {}) {
   const now = moment(deps.now || new Date());
 
   self.pageTitle = 'Lighthouse - IAP Generator';
+  self.guideUrl = deps.guideUrl || 'https://lighthouse.ses.nsw.gov.au/guides/iap/';
   self.eventTypes = EVENT_TYPES;
   self.localTemplates = LOCAL_TEMPLATES;
 

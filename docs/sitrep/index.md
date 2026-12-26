@@ -1,7 +1,6 @@
 ---
 title: SITREP Generator
-layout: community-guide
-title_suffix: SITREP Generator Guide (Dev Preview)
+nav_order: 1
 ---
 
 # SITREP Generator

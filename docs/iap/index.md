@@ -1,7 +1,6 @@
 ---
 title: IAP Generator
-layout: community-guide
-title_suffix: IAP Generator Guide (Dev Preview)
+nav_order: 1
 ---
 
 # IAP Generator

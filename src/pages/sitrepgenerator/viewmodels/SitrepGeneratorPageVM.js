@@ -85,6 +85,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
   const draw = deps.drawChart || drawChart;
 
   self.pageTitle = 'Lighthouse - SITREP Generator';
+  self.guideUrl = deps.guideUrl || 'https://lighthouse.ses.nsw.gov.au/guides/sitrep/';
   self.eventNames = EVENT_NAMES;
 
   self.details = {

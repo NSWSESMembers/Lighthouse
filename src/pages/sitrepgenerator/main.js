@@ -8,7 +8,7 @@
 
 import { parsePageParams } from '../shared/params.js';
 import { blockUnlessOpenedFromBeacon } from '../../shared/beaconEnvironments.js';
-import { colourScheme, markPage, withKnockout } from '../shared/pageSetup.js';
+import { colourScheme, markPage, guideUrl, withKnockout } from '../shared/pageSetup.js';
 import { SitrepGeneratorPageVM } from './viewmodels/SitrepGeneratorPageVM.js';
 import { registerRichTextBinding } from '../iapgenerator/components/richText.js';
 import { registerRedSinceBinding } from './components/redSince.js';
@@ -77,6 +77,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const vm = new SitrepGeneratorPageVM({
       hqName: new URLSearchParams(window.location.search).get('hqName'),
       params,
+      guideUrl: guideUrl('sitrep'),
       client: BeaconClient,
       download,
       loadShell: async () => (await fetchOk('../templates/sitrep/sitrep.docx')).arrayBuffer(),
