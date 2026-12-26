@@ -2740,7 +2740,7 @@ function InstantTaskButton() {
 ////Instant radio log stuff
 //Oct 2022 this function has changed to
 //CreateEntry
-//ƒ createLogEntry(entityid,jobId, eventId, talkgroupId, talkgroupRequestId, subject, text, position, personFromId, personToId, important, restricted, actionRequired, actionReminder, tagIds,
+//ƒ createLogEntry(entityid,jobId, eventId, talkgroupId, talkgroupRequestId, subject, text, position, personFromId, personToId, important, restricted, actionRequired, actionReminder, tagIds, timeLogged, callback)
 function submitInstantRadioLog(subject, text, timeLogged, cb) {
   masterViewModel.notesViewModel.OperationsLogManager.CreateEntry(
     masterViewModel.entityAssignedTo.peek().Id,

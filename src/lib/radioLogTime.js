@@ -1,7 +1,7 @@
 import moment from 'moment';
 
 /** How Beacon's datetimepicker shows a time, e.g. "27/12/2026 10:21". */
-export const RECEIVED_FORMAT = 'DD/MM/YYYY HH:mm';
+const RECEIVED_FORMAT = 'DD/MM/YYYY HH:mm';
 
 /**
  * The logged time for an Instant Radio Log, from the text in its Received field.

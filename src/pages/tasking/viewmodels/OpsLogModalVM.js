@@ -212,22 +212,22 @@ export function CreateOpsLogModalVM(parentVM) {
           return false;
       }
 
-      if (self.backdate()) {
-          const t = self.timeLogged();
-          let message = "";
-          if (self.backdateTimeInvalid() || !t || !moment(t).isValid()) {
-              message = 'Error: Enter the date and time to backdate to, or untick "Backdate Entry".';
-          } else if (moment(t).isAfter(moment())) {
-              message = "Error: The backdated time can't be in the future.";
-          }
-          if (message) {
-              self.errorMessage(message);
-              self.showError(true);
-              return false;
-          }
+      const backdateProblem = backdateError();
+      if (backdateProblem) {
+          showSubmitError(backdateProblem);
+          return false;
       }
 
       return true;
+  }
+
+  function backdateError() {
+    if (!self.backdate()) return "";
+    const t = self.timeLogged();
+    if (self.backdateTimeInvalid() || !t || !moment(t).isValid()) {
+      return 'Enter the date and time to backdate to, or untick "Backdate Entry".';
+    }
+    return moment(t).isAfter(moment()) ? "The backdated time can't be in the future." : "";
   }
 
   function showSubmitError(message) {
@@ -471,8 +471,7 @@ export function CreateOpsLogModalVM(parentVM) {
   self.statusTimeOverride.subscribe(clearEstimates);
   self.statusTime.subscribe(clearEstimates);
 
-  // After the backdate subscription above, which sets timeLogged.
-  self.backdate.subscribe(syncStatusTime);
+  // Ticking or unticking "Backdate Entry" changes timeLogged too.
   self.timeLogged.subscribe(syncStatusTime);
 
   self.submitting = ko.observable(false);
@@ -619,8 +618,7 @@ export function CreateOpsLogModalVM(parentVM) {
     self.actionRequired(false);
     self.actionReminder(null);
 
-    self.backdate(false);
-    self.timeLogged(null);
+    self.backdate(false); // also clears timeLogged
 
     self.uiTags([]);
     self.headerLabel("");
