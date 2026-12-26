@@ -15,13 +15,11 @@ The Team Register is in the top left of LAD. It lists all filtered teams. Each r
 
 Sort by Callsign, Status, HQ or Tasking by clicking the column heading; click again to swap between ascending and descending. The order updates as teams change, so a team moves when its status or number of taskings changes.
 
-![Team Register](images/team-register.png)
+![Team Register with a white, green, yellow and red row](images/team-register.png)
 
-## Searching
+If a team can't be matched to a radio asset, a car icon with a red no-entry badge <img class="icon" src="images/icon-unmatched-team.png" alt="Unmatched" height="24"> takes the place of its **Focus on map** button. See [Setting up a Team for Radio Tracking](assets.md#setting-up-a-team-for-radio-tracking).
 
-Type in the **Search teams…** box above the register to list only matching teams. It matches anywhere in the callsign (e.g. `n13` finds BAN13) or in the name, number plate or radio ID of an asset matched to the team, and the start of a team member's first or last name, or their member number. Each word you type has to match, so `ban alex` finds BAN teams with an Alex in them. Suggestions (callsigns, members, assets and plates) appear as you type: use the arrow keys and <kbd>Enter</kbd>, or click one, to fill it in, and <kbd>Esc</kbd> to close the list. Click **×** to clear the search.
-
-The search only narrows what's shown within your LAD team filters. [Spotlight](spotlight.md) also searches teams (including by HQ) and takes you straight to the one you pick.
+## Row Colours
 
 Each row's background colour shows the team's current tasking load, so you can quickly spot teams that are (or will soon be) available, teams that may be overloaded, or teams yet to complete their taskings in Beacon:
 
@@ -32,11 +30,15 @@ Each row's background colour shows the team's current tasking load, so you can q
 | Yellow | 3 |
 | Red | 4 or more |
 
-These are the defaults. To change how many taskings each colour starts from, see **Team row colours** in [Appearance](configuration.md#appearance).
+These are the defaults. To change how many taskings each colour starts from, use **Team row colours** in the [Appearance](configuration.md#appearance) settings.
 
 > **Note:** The task count includes taskings to incidents outside your LAD incident filters (e.g. local storm incidents when your filter is set to flood rescues only).
 
-If a team can't be matched to a radio asset, a car icon with a red no-entry badge <img class="icon" src="images/icon-unmatched-team.png" alt="Unmatched" height="24"> takes the place of its **Focus on map** button. See [Setting up a Team for Radio Tracking](assets.md#setting-up-a-team-for-radio-tracking).
+## Searching
+
+Type in the **Search teams…** box above the register to list only matching teams. It matches anywhere in the callsign (e.g. `n13` finds BAN13) or in the name, number plate or radio ID of an asset matched to the team, and the start of a team member's first or last name, or their member number. Each word you type has to match, so `ban alex` finds BAN teams with an Alex in them. Suggestions (callsigns, members, assets and plates) appear as you type: use the arrow keys and <kbd>Enter</kbd>, or click one, to fill it in, and <kbd>Esc</kbd> to close the list. Click **×** to clear the search.
+
+The search only narrows what's shown within your LAD team filters. [Spotlight](spotlight.md) also searches teams (including by HQ) and takes you straight to the one you pick.
 
 ## Team Row Actions
 
