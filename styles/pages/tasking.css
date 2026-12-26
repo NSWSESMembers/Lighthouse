@@ -99,6 +99,10 @@ fieldset > * {
   color: var(--bs-secondary-color) !important;
 }
 
+.row-team-white {
+  background-color: #ffffff !important;
+}
+
 .row-team-green {
   background-color: #d4edda !important;
 }
@@ -109,6 +113,16 @@ fieldset > * {
 
 .row-team-red {
   background-color: #f8d7da !important;
+}
+
+.row-team-white > div > button > .is-pinned {
+  color: black !important;
+  --bs-text-opacity: 1 !important;
+}
+
+.row-team-white > div > button > .not-pinned {
+  font-size: 11px !important;
+  color: var(--bs-secondary-color) !important;
 }
 
 .row-team-green > div > button > .is-pinned {
@@ -3925,6 +3939,10 @@ overflow: hidden;
   overflow-y: auto;
   gap: 2px;
   padding-right: 1rem;
+  /* Room for the buttons' 0.25rem focus ring, which the scroll box would
+     otherwise clip; the negative margin keeps the buttons where they were. */
+  margin-left: -0.25rem;
+  padding-left: 0.25rem;
 }
 
 .config-panes {
@@ -4096,6 +4114,11 @@ body.dark-mode .config-subaccordion .accordion-button::after {
 .cfg-field .ctl .form-switch .form-check-input {
   margin: 0;
   cursor: pointer;
+}
+
+/* Wide enough for "Yellow from" and two digits with the number spinner */
+.cfg-row-colour {
+  width: 10rem;
 }
 
 .cfg-field .d {

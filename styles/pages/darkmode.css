@@ -535,6 +535,15 @@ body.dark-mode .team-status-button.bg-warning {
 }
 
 /* Team row colorings */
+body.dark-mode .row-team-white {
+  background-color: #2d2d2d !important;
+  color: #e0e0e0 !important;
+}
+
+body.dark-mode .row-team-white * {
+  color: #e0e0e0 !important;
+}
+
 body.dark-mode .row-team-green {
   background-color: #2a4a2a !important;
   color: #e0e0e0 !important;

@@ -321,8 +321,19 @@ const SHOTS = {
     target: (page) => page.locator('.legend-container'),
   },
 
+  // One team row of each colour: DEM03 and DEM04 get enough taskings to turn
+  // yellow and red (the fake teams have two at most).
   'team-register': {
-    run: closeConfigAndLoad,
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const counts = { DEM03: 3, DEM04: 4 };
+        window.ko.dataFor(document.body).teams().forEach((t) => {
+          if (counts[t.callsign()]) t.taskedJobCount(counts[t.callsign()]);
+        });
+      });
+      await settle(page, 2500); // let the changed counts stop flashing
+    },
     target: (page) => page.locator('#paneTop'),
   },
 

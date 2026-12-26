@@ -28,6 +28,10 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ### Lighthouse Aided Dispatch (LAD)
 
+#### Team Register
+
+- **New row colours, and you can set when they change.** Teams with no active taskings are now white, 1–2 is green, 3 is yellow and 4 or more is red. Change the numbers with **Team row colours** in the [Appearance settings](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#appearance).
+
 #### Performance
 
 - **LAD stays quick after a busy tasking session.** The marching ring on Active incidents, the pulse on New incidents and the glow on the **Unacknowledged incidents** alert are now drawn by your computer's graphics hardware (GPU) instead of its main processor. They look the same, but LAD no longer slows down as more incidents become Active. With a few hundred incidents on the map, these animations used to keep the processor busy for up to a fifth of the time even while you weren't touching LAD. Now they use almost none. The ring around a round marker now marches like the rings on the other shapes, instead of spinning.

@@ -12,6 +12,7 @@ import { Enum } from '../utils/enum.js';
 import { loadSharedMapping, saveSharedMapping, pushSharedDefault, fetchSharedDefaults } from '../utils/defaultAssetSync.js';
 import { getSingleFetchCooldownMs } from '../signalr/pushMode.js';
 import { teamCapabilityCounts } from '../utils/teamCapabilities.js';
+import { DEFAULT_TEAM_ROW_THRESHOLDS, teamRowClass } from '../utils/teamRowColour.js';
 
 // Shared across all Team instances — single localStorage key
 const _capKey = 'lh_showCapabilities';
@@ -120,6 +121,7 @@ export function Team(data = {}, deps = {}) {
         makeTeamLink = () => '#',
         flyToAsset = () => { },
         teamTaskStatusFilter = () => [],
+        teamRowThresholds = () => DEFAULT_TEAM_ROW_THRESHOLDS,
         currentlyOpenMapPopup = () => null,
         openRadioLogModal = () => { },
         openSMSTeamModal = () => { },
@@ -554,18 +556,7 @@ export function Team(data = {}, deps = {}) {
         }
     };
 
-    self.taskingRowColour = ko.pureComputed(() => {
-        if (self.taskedJobCount() === 0) {
-            return 'row-team-green'; // light green
-        }
-        if (self.taskedJobCount() >= 1 && self.taskedJobCount() <= 2) {
-            return 'row-team-yellow';
-        }
-        if (self.taskedJobCount() > 2) {
-            return 'row-team-red'; // light red
-        }
-        return 'transparent';
-    })
+    self.taskingRowColour = ko.pureComputed(() => teamRowClass(self.taskedJobCount(), teamRowThresholds()));
 
     //url to open in beacon
     self.teamLink = ko.pureComputed(() => makeTeamLink(self.id()));
