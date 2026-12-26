@@ -22,6 +22,20 @@ Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## IAP and SITREP Generators
+
+*Development Preview · not yet released*
+
+Two new tools under **Community Projects** in the Lighthouse menu. Both are still in early development, so confirm the information before disseminating it.
+
+### IAP Generator
+
+- Build an Incident Action Plan in SMEACS order from a Storm, Storm + Flood or blank template, then export it as Word, PDF and a data file you can open again later. On the Storm templates, **Generate** writes the current situation from your selected HQ’s incident numbers. Fetching Bureau of Meteorology warnings, here and in the SITREP Generator, asks your permission to read bom.gov.au ([Privacy Policy](https://lighthouse.ses.nsw.gov.au/privacy/)). See the [IAP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/iap/).
+
+### SITREP Generator
+
+- Write a Situation Report with incident statistics and warnings, export it as Word, PDF and a data file, and start the next issue from that file, with what’s new or changed in red. See the [SITREP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/sitrep/).
+
 ## Incident photos on the map
 
 *Development Preview · not yet released*
@@ -41,14 +55,6 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 ## Smoother LAD
 
 *Development Preview · not yet released*
-
-### IAP Generator
-
-- New, under **Community Projects** in the Lighthouse menu: build an Incident Action Plan in SMEACS order from a Storm, Storm + Flood or blank template, then export it as Word, PDF and a data file you can open again later. On the Storm templates, **Generate** writes the current situation from your selected HQ’s incident numbers. Fetching Bureau of Meteorology warnings, here and in the SITREP Generator, asks your permission to read bom.gov.au ([Privacy Policy](https://lighthouse.ses.nsw.gov.au/privacy/)). See the [IAP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/iap/).
-
-### SITREP Generator
-
-- New, under **Community Projects** in the Lighthouse menu: write a Situation Report with incident statistics and warnings, export it as Word, PDF and a data file, and start the next issue from that file, with what’s new or changed in red. See the [SITREP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/sitrep/).
 
 ### Lighthouse Aided Dispatch (LAD)
 
