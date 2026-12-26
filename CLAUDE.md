@@ -6,7 +6,9 @@ page in `src/pages/tasking/`; the Incident Statistics page (`stats.html`) is
 `src/pages/summary/`, the Incident Export page (`advexport.html`) is
 `src/pages/advexport/`, the NITC Export page (`nitcexport.html`) is
 `src/pages/nitcexport/` and the Team Summary page (`teamsummary.html`) is
-`src/pages/teamsummary/`, all built the same way (Bootstrap 5,
+`src/pages/teamsummary/`, the IAP Generator (`iapgenerator.html`) is
+`src/pages/iapgenerator/` and the SITREP Generator (`sitrepgenerator.html`) is
+`src/pages/sitrepgenerator/`, all built the same way (Bootstrap 5,
 knockout-secure-binding, BeaconClient), with code shared between them in
 `src/pages/shared/` (params, page setup, load ring, CSV, dates) and
 `styles/pages/include/lighthouse-page.css`; shared Beacon API code is in
@@ -172,12 +174,19 @@ emulates a dark OS colour scheme.
   the user's Beacon cookies and Beacon returns 401 despite a valid bearer
   token. Keep it, and use it on any new direct `fetch` to Beacon.
 
+- **IAP and SITREP Generator save/load.** Save draft and Export write
+  everything on the page to a `.iap.json` or `.sitrep.json` file
+  (`lib/dataFile.js` in each page's folder), and there is no browser storage.
+  Anything new the user can set must be in that file and come back on Load from
+  file, and older files must still load; each `dataFile.test.js` checks this.
+
 ## User-facing docs
 
 The LAD user guide (`docs/lad/`), the Incident Statistics guide
 (`docs/stats/`), the Incident Summary guide (`docs/summary/`), the Incident
 Export guide (`docs/export/`), the NITC Export guide (`docs/nitc/`), the Team
-Summary guide (`docs/teams/`) and What's New
+Summary guide (`docs/teams/`), the IAP Generator guide (`docs/iap/`), the SITREP
+Generator guide (`docs/sitrep/`) and What's New
 (`docs/whats-new/index.md`) are synced to the website when a store build is published: `publish_prod.yml`
 (`master`) updates the stable copy, `publish_dev.yml` (`master-dev`) the Development
 Preview. For user-visible changes,

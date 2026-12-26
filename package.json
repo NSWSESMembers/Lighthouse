@@ -59,6 +59,8 @@
   "dependencies": {
     "@babel/runtime": "^8.1.7",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/arimo": "^5.3.1",
+    "@fontsource/carlito": "^5.3.1",
     "@fortawesome/fontawesome-free": "^5.15.4",
     "@microsoft/signalr": "^11.0.0",
     "@tmcw/togeojson": "^7.1.4",
@@ -78,6 +80,7 @@
     "humanize-duration": "^3.36.1",
     "jquery": "^3.8.0",
     "jsx-dom-factory": "^1.2.0",
+    "jszip": "^3.10.1",
     "knockout": "^3.5.3",
     "knockout-secure-binding": "^0.5.5",
     "leaflet": "^1.9.4",
@@ -94,6 +97,7 @@
     "lerc": "^2.0.0",
     "moment": "^2.31.0",
     "nunjucks": "^3.2.4",
+    "pdfmake": "^0.2.23",
     "remove": "^0.1.5",
     "stopwords": "0.0.9"
   },
