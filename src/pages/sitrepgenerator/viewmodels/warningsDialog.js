@@ -4,35 +4,6 @@
 */
 
 import ko from 'knockout';
-import { source } from '../../iapgenerator/viewmodels/WarningsGeneratorVM.js';
-import { fetchHazardWatchWarnings } from '../../../shared/warnings/hazardWatch.js';
-import { BOM_WARNINGS_URL, fetchBomWarnings } from '../../../shared/warnings/bom.js';
-import { BOM_HEADING, HAZARDS_HEADING } from '../lib/warnings.js';
-
-/** @returns {object}  the HazardsNearMe feed, as a source the window can list */
-export const hazardSource = (deps) =>
-  source({
-    name: HAZARDS_HEADING,
-    description: 'Active NSW SES warnings.',
-    fetch: () => fetchHazardWatchWarnings({ apiHost: deps.params?.host, sendMessage: deps.sendMessage }),
-    linkText: (w) => (w.level ? `${w.level}: ${w.title}` : w.title),
-  });
-
-export const bomSource = (deps) =>
-  source({
-    name: BOM_HEADING,
-    description: 'Warnings for NSW and the ACT.',
-    fetch: async () => {
-      // First, while this is still the click: Chrome only asks from one.
-      if (!(await deps.requestPermission(BOM_WARNINGS_URL))) {
-        throw new Error(
-          'Chrome hasn’t let Lighthouse read bom.gov.au. Reload Lighthouse in chrome://extensions, then fetch again and choose Allow.',
-        );
-      }
-      return fetchBomWarnings({ fetchImpl: deps.fetchImpl });
-    },
-    linkText: (w) => w.title,
-  });
 
 // The warnings in the Bureau's box are its links to the Bureau: their addresses are what was ticked.
 const fromBureau = (url) => /^https:\/\/www\.bom\.gov\.au\//.test(url || '');
@@ -80,7 +51,7 @@ export function syncLinks(html, links) {
 
 /**
  * @param {object} opts
- * @param {object} opts.feed  from hazardSource() or bomSource()
+ * @param {object} opts.feed  from shared/warnings/sources.js
  * @param {string[]} [opts.chosen]  addresses to start ticked: what was chosen before
  * @param {(warnings: object[]) => void} opts.insert
  * @param {() => void} opts.close

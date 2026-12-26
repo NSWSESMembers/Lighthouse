@@ -27,7 +27,7 @@ describe('HazardsNearMe table', () => {
     const { total, levels } = hazardSummary(warnings);
     expect([total, ...levels.map((l) => l.count)]).toEqual([4, 2, 1, 1]);
     const counted = levels.flatMap((l) => l.actions.filter((a) => a.count).map((a) => `${a.name} ${a.count}`));
-    expect(counted).toEqual(['Stay informed 2', 'Demo new action 1', 'Move to high Ground 1']);
+    expect(counted).toEqual(['Stay informed 2', 'Demo new action 1', 'Move to Higher Ground 1']);
     expect(hazardHtml(warnings)).toContain('Active Warnings');
   });
 

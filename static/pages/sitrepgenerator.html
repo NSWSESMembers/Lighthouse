@@ -75,136 +75,136 @@
             <section class="sr-block">
                 <!-- ko foreach: fields -->
                 <div class="sr-part" data-bind="css: { off: off }">
-                <div class="d-flex align-items-center gap-2">
-                    <!-- ko ifnot: custom -->
-                    <h3 class="h6 mb-0" data-bind="text: title, css: { 'sr-required': required }"></h3>
-                    <!-- /ko -->
-                    <!-- ko if: custom -->
-                    <input type="text" class="form-control form-control-sm sr-heading" placeholder="Block heading"
-                        aria-label="Block heading" data-bind="textInput: heading, hasFocus: focus, css: { 'sr-heading-new': headingNew }">
-                    <!-- /ko -->
-                    <!-- ko if: isResources -->
-                    <button type="button" class="btn btn-sm btn-outline-primary" id="sr-fetch-resources"
-                        data-bind="click: $root.fetchResources, disable: $root.resourcesLoading">Fetch</button>
-                    <span class="small text-body-secondary" role="status"
-                        data-bind="visible: $root.resourcesLoading">Getting teams…</span>
-                    <span class="small text-danger" role="alert"
-                        data-bind="visible: $root.resourcesError, text: $root.resourcesError"></span>
-                    <span class="small text-body-secondary" role="status"
-                        data-bind="visible: $root.resourcesNote, text: $root.resourcesNote"></span>
-                    <!-- /ko -->
-                    <!-- ko if: custom -->
-                    <button type="button" class="btn btn-sm btn-outline-danger sr-remove-block"
-                        data-bind="click: remove">Remove</button>
-                    <!-- /ko -->
-                    <!-- ko if: optional -->
-                    <label class="sr-include ms-auto">
-                        <input type="checkbox" class="form-check-input" data-bind="checked: include">Include
-                    </label>
-                    <!-- /ko -->
-                </div>
-                <!-- ko if: consider.length -->
-                <details class="sr-consider" open>
-                    <summary>Consider</summary>
-                    <ul data-bind="foreach: consider">
-                        <li data-bind="text: $data"></li>
-                    </ul>
-                </details>
-                <!-- /ko -->
-                <!-- ko if: isText -->
-                <div data-bind="richText: { value: html, location: location, hint: hint, label: label, colour: true }, redSince: since"></div>
-                <!-- /ko -->
-                <!-- ko if: isWarnings -->
-                <div class="sr-sub">
-                    <div data-bind="richText: { value: html, location: location, hint: hint, label: title, colour: true }, redSince: since"></div>
-                </div>
-                <div class="sr-sub">
                     <div class="d-flex align-items-center gap-2">
-                        <h4 class="sr-label mb-0">Bureau of Meteorology</h4>
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="sr-fetch-bom"
-                            data-bind="click: $root.fetchBom">Fetch</button>
+                        <!-- ko ifnot: custom -->
+                        <h3 class="h6 mb-0" data-bind="text: title, css: { 'sr-required': required }"></h3>
+                        <!-- /ko -->
+                        <!-- ko if: custom -->
+                        <input type="text" class="form-control form-control-sm sr-heading" placeholder="Block heading"
+                            aria-label="Block heading" data-bind="textInput: heading, hasFocus: focus, css: { 'sr-heading-new': headingNew }">
+                        <!-- /ko -->
+                        <!-- ko if: isResources -->
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="sr-fetch-resources"
+                            data-bind="click: $root.fetchResources, disable: $root.resourcesLoading">Fetch</button>
+                        <span class="small text-body-secondary" role="status"
+                            data-bind="visible: $root.resourcesLoading">Getting teams…</span>
+                        <span class="small text-danger" role="alert"
+                            data-bind="visible: $root.resourcesError, text: $root.resourcesError"></span>
+                        <span class="small text-body-secondary" role="status"
+                            data-bind="visible: $root.resourcesNote, text: $root.resourcesNote"></span>
+                        <!-- /ko -->
+                        <!-- ko if: custom -->
+                        <button type="button" class="btn btn-sm btn-outline-danger sr-remove-block"
+                            data-bind="click: remove">Remove</button>
+                        <!-- /ko -->
+                        <!-- ko if: optional -->
+                        <label class="sr-include ms-auto">
+                            <input type="checkbox" class="form-check-input" data-bind="checked: include">Include
+                        </label>
+                        <!-- /ko -->
                     </div>
-                    <div data-bind="richText: { value: $root.bom, location: location, hint: 'Fetched warnings are listed here', label: 'Bureau of Meteorology', colour: true }, redSince: $root.bomSince"></div>
-                </div>
-                <div class="sr-sub">
-                    <div class="d-flex align-items-center gap-2">
-                        <h4 class="sr-label mb-0">NSW SES Warnings</h4>
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="sr-fetch-hazards"
-                            data-bind="click: $root.fetchHazards">Fetch</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-remove-hazards"
-                            data-bind="visible: $root.hasHazards, click: $root.removeHazards">Remove</button>
+                    <!-- ko if: consider.length -->
+                    <details class="sr-consider" open>
+                        <summary>Consider</summary>
+                        <ul data-bind="foreach: consider">
+                            <li data-bind="text: $data"></li>
+                        </ul>
+                    </details>
+                    <!-- /ko -->
+                    <!-- ko if: isText -->
+                    <div data-bind="richText: { value: html, location: location, hint: hint, label: label, colour: true }, redSince: since"></div>
+                    <!-- /ko -->
+                    <!-- ko if: isWarnings -->
+                    <div class="sr-sub">
+                        <div data-bind="richText: { value: html, location: location, hint: hint, label: title, colour: true }, redSince: since"></div>
                     </div>
-                    <div class="small text-body-secondary" data-bind="visible: !$root.hasHazards()">The warnings table
-                        appears here.</div>
-                    <div class="sr-document sr-warn-box" data-bind="visible: $root.hasHazards, html: $root.hazardTable">
-                    </div>
-                </div>
-                <div class="sr-sub" id="sr-river-levels">
-                    <h4 class="sr-label mb-0">River Levels</h4>
-                    <!-- ko foreach: $root.rivers -->
-                    <div class="sr-river">
-                        <div class="d-flex gap-2">
-                            <input type="text" class="form-control form-control-sm sr-river-name"
-                                placeholder="River system" aria-label="River system"
-                                data-bind="textInput: name, css: { 'is-invalid': noName }">
-                            <button type="button" class="btn btn-sm btn-outline-danger sr-remove-river text-nowrap flex-shrink-0"
-                                data-bind="click: remove">Remove river</button>
+                    <div class="sr-sub">
+                        <div class="d-flex align-items-center gap-2">
+                            <h4 class="sr-label mb-0">Bureau of Meteorology</h4>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="sr-fetch-bom"
+                                data-bind="click: $root.fetchBom">Fetch</button>
                         </div>
-                        <div class="sr-gauge sr-gauge-head" aria-hidden="true">
-                            <span>Gauge</span><span>Time</span><span>Level</span><span>State</span><span></span>
+                        <div data-bind="richText: { value: $root.bom, location: location, hint: 'Fetched warnings are listed here', label: 'Bureau of Meteorology', colour: true }, redSince: $root.bomSince"></div>
+                    </div>
+                    <div class="sr-sub">
+                        <div class="d-flex align-items-center gap-2">
+                            <h4 class="sr-label mb-0">NSW SES Warnings</h4>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="sr-fetch-hazards"
+                                data-bind="click: $root.fetchHazards">Fetch</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-remove-hazards"
+                                data-bind="visible: $root.hasHazards, click: $root.removeHazards">Remove</button>
                         </div>
-                        <!-- ko foreach: gauges -->
-                        <div class="sr-gauge">
-                            <input type="text" class="form-control form-control-sm" placeholder="Gauge location"
-                                aria-label="Gauge" data-bind="textInput: gauge, css: { 'is-invalid': blank.gauge }">
-                            <div class="sr-time">
-                                <span class="form-control form-control-sm" aria-hidden="true"
-                                    data-bind="text: timeShown() || 'Pick date and time', css: { 'is-invalid': blank.time, 'sr-time-empty': blank.time }"></span>
-                                <input type="datetime-local" aria-label="Time"
-                                    data-bind="value: time, click: $root.pickTime">
+                        <div class="small text-body-secondary" data-bind="visible: !$root.hasHazards()">The warnings table
+                            appears here.</div>
+                        <div class="sr-document sr-warn-box" data-bind="visible: $root.hasHazards, html: $root.hazardTable">
+                        </div>
+                    </div>
+                    <div class="sr-sub" id="sr-river-levels">
+                        <h4 class="sr-label mb-0">River Levels</h4>
+                        <!-- ko foreach: $root.rivers -->
+                        <div class="sr-river">
+                            <div class="d-flex gap-2">
+                                <input type="text" class="form-control form-control-sm sr-river-name"
+                                    placeholder="River system" aria-label="River system"
+                                    data-bind="textInput: name, css: { 'is-invalid': noName }">
+                                <button type="button" class="btn btn-sm btn-outline-danger sr-remove-river text-nowrap flex-shrink-0"
+                                    data-bind="click: remove">Remove river</button>
                             </div>
-                            <input type="text" class="form-control form-control-sm" placeholder="e.g. 2.6"
-                                aria-label="Level" data-bind="textInput: level, css: { 'is-invalid': blank.level }">
-                            <input type="text" class="form-control form-control-sm" placeholder="e.g. steady"
-                                list="sr-river-states" aria-label="State"
-                                data-bind="textInput: state, css: { 'is-invalid': blank.state }">
-                            <button type="button" class="btn-close sr-remove-gauge" aria-label="Remove gauge"
-                                data-bind="click: remove, css: { invisible: $parent.onlyGauge }"></button>
+                            <div class="sr-gauge sr-gauge-head" aria-hidden="true">
+                                <span>Gauge</span><span>Time</span><span>Level</span><span>State</span><span></span>
+                            </div>
+                            <!-- ko foreach: gauges -->
+                            <div class="sr-gauge">
+                                <input type="text" class="form-control form-control-sm" placeholder="Gauge location"
+                                    aria-label="Gauge" data-bind="textInput: gauge, css: { 'is-invalid': blank.gauge }">
+                                <div class="sr-time">
+                                    <span class="form-control form-control-sm" aria-hidden="true"
+                                        data-bind="text: timeShown() || 'Pick date and time', css: { 'is-invalid': blank.time, 'sr-time-empty': blank.time }"></span>
+                                    <input type="datetime-local" aria-label="Time"
+                                        data-bind="value: time, click: $root.pickTime">
+                                </div>
+                                <input type="text" class="form-control form-control-sm" placeholder="e.g. 2.6"
+                                    aria-label="Level" data-bind="textInput: level, css: { 'is-invalid': blank.level }">
+                                <input type="text" class="form-control form-control-sm" placeholder="e.g. steady"
+                                    list="sr-river-states" aria-label="State"
+                                    data-bind="textInput: state, css: { 'is-invalid': blank.state }">
+                                <button type="button" class="btn-close sr-remove-gauge" aria-label="Remove gauge"
+                                    data-bind="click: remove, css: { invisible: $parent.onlyGauge }"></button>
+                            </div>
+                            <!-- /ko -->
+                            <button type="button" class="btn btn-sm btn-outline-secondary align-self-start sr-add-gauge"
+                                data-bind="click: addGauge">+ Add gauge</button>
                         </div>
                         <!-- /ko -->
-                        <button type="button" class="btn btn-sm btn-outline-secondary align-self-start sr-add-gauge"
-                            data-bind="click: addGauge">+ Add gauge</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary align-self-start" id="sr-add-river"
+                            data-bind="click: $root.addRiver">+ Add river system</button>
+                        <datalist id="sr-river-states" data-bind="foreach: $root.riverStates">
+                            <option data-bind="attr: { value: $data }"></option>
+                        </datalist>
                     </div>
                     <!-- /ko -->
-                    <button type="button" class="btn btn-sm btn-outline-primary align-self-start" id="sr-add-river"
-                        data-bind="click: $root.addRiver">+ Add river system</button>
-                    <datalist id="sr-river-states" data-bind="foreach: $root.riverStates">
-                        <option data-bind="attr: { value: $data }"></option>
-                    </datalist>
-                </div>
-                <!-- /ko -->
-                <!-- ko if: isStats -->
-                <div class="small text-body-secondary">Incidents for the included headquarters, as on Incident
-                    Statistics.</div>
-                <div class="d-flex gap-3 flex-wrap" data-bind="foreach: $root.charts">
-                    <label class="form-check small mb-0">
-                        <input type="checkbox" class="form-check-input" data-bind="checked: ticked, attr: { id: key }">
-                        <span class="form-check-label" data-bind="text: title"></span>
-                    </label>
-                </div>
-                <div class="small fw-semibold" data-bind="text: $root.periodText"></div>
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-stats-refresh"
-                        data-bind="click: $root.refreshStatistics, disable: $root.statsLoading">
-                        <i class="fa-solid fa-rotate me-1" aria-hidden="true"></i>Refresh</button>
-                    <span class="small text-body-secondary" role="status"
-                        data-bind="visible: $root.statsLoading">Loading incidents…</span>
-                </div>
-                <div class="sr-charts" data-bind="foreach: $root.statImages">
-                    <img data-bind="attr: { src: src, alt: title }">
-                </div>
-                <!-- /ko -->
-                <div class="sr-need" data-bind="visible: problem, text: problem"></div>
+                    <!-- ko if: isStats -->
+                    <div class="small text-body-secondary">Incidents for the included headquarters, as on Incident
+                        Statistics.</div>
+                    <div class="d-flex gap-3 flex-wrap" data-bind="foreach: $root.charts">
+                        <label class="form-check small mb-0">
+                            <input type="checkbox" class="form-check-input" data-bind="checked: ticked, attr: { id: key }">
+                            <span class="form-check-label" data-bind="text: title"></span>
+                        </label>
+                    </div>
+                    <div class="small fw-semibold" data-bind="text: $root.periodText"></div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-stats-refresh"
+                            data-bind="click: $root.refreshStatistics, disable: $root.statsLoading">
+                            <i class="fa-solid fa-rotate me-1" aria-hidden="true"></i>Refresh</button>
+                        <span class="small text-body-secondary" role="status"
+                            data-bind="visible: $root.statsLoading">Loading incidents…</span>
+                    </div>
+                    <div class="sr-charts" data-bind="foreach: $root.statImages">
+                        <img data-bind="attr: { src: src, alt: title }">
+                    </div>
+                    <!-- /ko -->
+                    <div class="sr-need" data-bind="visible: problem, text: problem"></div>
                 </div>
                 <!-- /ko -->
             </section>
@@ -214,123 +214,123 @@
             <!-- /ko -->
 
             <div class="sr-details" data-bind="visible: onDetails">
-            <div class="sr-fields">
-                <label class="sr-field"><span>Event Name</span>
-                    <input type="text" class="form-control form-control-sm" id="sr-name" list="sr-names" placeholder="e.g. Severe Weather Event"
-                        data-bind="textInput: details.eventName">
-                    <div class="sr-need" data-bind="visible: problem.eventName, text: problem.eventName"></div></label>
-                <label class="sr-field"><span>Event Location</span>
-                    <input type="text" class="form-control form-control-sm" id="sr-location"
-                        data-bind="textInput: details.location">
-                    <div class="sr-need" data-bind="visible: problem.location, text: problem.location"></div></label>
-                <label class="sr-field"><span>Event Number</span>
-                    <input type="text" class="form-control form-control-sm" id="sr-number" placeholder="Beacon event number"
-                        data-bind="textInput: details.eventNumber">
-                    <div class="sr-need" data-bind="visible: problem.eventNumber, text: problem.eventNumber"></div></label>
-                <label class="sr-field"><span>SITREP Number</span>
-                    <input type="number" class="form-control form-control-sm" id="sr-sitrep" min="1"
-                        data-bind="textInput: details.sitrepNumber">
-                    <div class="sr-need" data-bind="visible: problem.sitrepNumber, text: problem.sitrepNumber"></div>
-                    <div class="sr-auto" role="status" data-bind="visible: autoNumbered, text: autoNumbered"></div></label>
-                <label class="sr-field"><span>SITREP Date</span>
-                    <input type="date" class="form-control form-control-sm" id="sr-date"
-                        data-bind="value: details.date">
-                    <div class="sr-need" data-bind="visible: problem.date, text: problem.date"></div></label>
-                <label class="sr-field"><span>SITREP Time</span>
-                    <input type="time" class="form-control form-control-sm" id="sr-time"
-                        data-bind="value: details.time">
-                    <div class="sr-need" data-bind="visible: problem.time, text: problem.time"></div></label>
-            </div>
-
-            <div class="d-flex align-items-baseline gap-2 flex-wrap">
-                <h3 class="h6 mb-0">Reporting period</h3>
-                <span class="small text-body-secondary">This determines the time period of exported data into the
-                    report.</span>
-            </div>
-            <div class="sr-fields">
-                <label class="sr-field"><span>From</span>
-                    <input type="datetime-local" class="form-control form-control-sm" id="sr-stats-from"
-                        data-bind="value: details.statsFrom">
-                    <div class="sr-need" data-bind="visible: problem.statsFrom, text: problem.statsFrom"></div>
-                    <div class="sr-auto" role="status" data-bind="visible: fromCarried, text: fromCarried"></div></label>
-                <label class="sr-field"><span>To</span>
-                    <input type="datetime-local" class="form-control form-control-sm" id="sr-stats-to"
-                        data-bind="value: details.statsTo">
-                    <div class="sr-need" data-bind="visible: problem.statsTo, text: problem.statsTo"></div>
-                    <div class="sr-need" data-bind="visible: periodOrder, text: periodOrder"></div></label>
-            </div>
-
-            <h3 class="h6 mb-0">Authorisation</h3>
-            <div class="sr-fields">
-                <label class="sr-field sr-optional"><span>Prepared by (role)</span>
-                    <input type="text" class="form-control form-control-sm" id="sr-role" placeholder="e.g. Planning Officer"
-                        data-bind="textInput: details.preparedRole"></label>
-                <label class="sr-field sr-optional"><span>Prepared by (name)</span>
-                    <input type="text" class="form-control form-control-sm" id="sr-prepared"
-                        data-bind="textInput: details.preparedName"></label>
-                <label class="sr-field sr-optional"><span>Incident Controller</span>
-                    <input type="text" class="form-control form-control-sm" id="sr-ic" placeholder="Name"
-                        data-bind="textInput: details.icName"></label>
-            </div>
-
-            <h3 class="h6 mb-0">Next situation report</h3>
-            <div class="sr-fields">
-                <label class="sr-field sr-optional"><span>Next SITREP date</span>
-                    <input type="date" class="form-control form-control-sm" id="sr-next-date"
-                        data-bind="value: details.nextDate, disable: details.noFurther"></label>
-                <label class="sr-field sr-optional"><span>Next SITREP time</span>
-                    <input type="time" class="form-control form-control-sm" id="sr-next-time"
-                        data-bind="value: details.nextTime, disable: details.noFurther"></label>
-            </div>
-            <label class="form-check small mb-0">
-                <input type="checkbox" class="form-check-input" id="sr-no-further" data-bind="checked: details.noFurther">
-                <span class="form-check-label">No further situation reports will be issued for this event</span>
-            </label>
-
-            <h3 class="h6 mb-0 sr-required">Included headquarters</h3>
-            <div class="sr-hq-search">
-                <input type="search" class="form-control form-control-sm" id="sr-hq" autocomplete="off"
-                    placeholder="Search for a zone or unit HQ" aria-label="Search headquarters"
-                    data-bind="textInput: hqs.query, event: { keydown: hqs.onKeydown, blur: hqs.onBlur }">
-                <div class="list-group sr-hq-results" data-bind="visible: hqs.results().length">
-                    <!-- ko foreach: hqs.results -->
-                    <button type="button"
-                        class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-1"
-                        data-bind="click: choose, event: { mousedown: $root.hqs.hold }, css: { active: isActive }">
-                        <span data-bind="text: name"></span>
-                        <i class="fa-solid fa-check" title="Added" data-bind="visible: added"></i>
-                    </button>
-                    <!-- /ko -->
+                <div class="sr-fields">
+                    <label class="sr-field"><span>Event Name</span>
+                        <input type="text" class="form-control form-control-sm" id="sr-name" list="sr-names" placeholder="e.g. Severe Weather Event"
+                            data-bind="textInput: details.eventName">
+                        <div class="sr-need" data-bind="visible: problem.eventName, text: problem.eventName"></div></label>
+                    <label class="sr-field"><span>Event Location</span>
+                        <input type="text" class="form-control form-control-sm" id="sr-location"
+                            data-bind="textInput: details.location">
+                        <div class="sr-need" data-bind="visible: problem.location, text: problem.location"></div></label>
+                    <label class="sr-field"><span>Event Number</span>
+                        <input type="text" class="form-control form-control-sm" id="sr-number" placeholder="Beacon event number"
+                            data-bind="textInput: details.eventNumber">
+                        <div class="sr-need" data-bind="visible: problem.eventNumber, text: problem.eventNumber"></div></label>
+                    <label class="sr-field"><span>SITREP Number</span>
+                        <input type="number" class="form-control form-control-sm" id="sr-sitrep" min="1"
+                            data-bind="textInput: details.sitrepNumber">
+                        <div class="sr-need" data-bind="visible: problem.sitrepNumber, text: problem.sitrepNumber"></div>
+                        <div class="sr-auto" role="status" data-bind="visible: autoNumbered, text: autoNumbered"></div></label>
+                    <label class="sr-field"><span>SITREP Date</span>
+                        <input type="date" class="form-control form-control-sm" id="sr-date"
+                            data-bind="value: details.date">
+                        <div class="sr-need" data-bind="visible: problem.date, text: problem.date"></div></label>
+                    <label class="sr-field"><span>SITREP Time</span>
+                        <input type="time" class="form-control form-control-sm" id="sr-time"
+                            data-bind="value: details.time">
+                        <div class="sr-need" data-bind="visible: problem.time, text: problem.time"></div></label>
                 </div>
-                <div class="small text-body-secondary" role="status" data-bind="text: hqs.message"></div>
-            </div>
 
-            <div class="card">
-                <div class="card-header py-1 d-flex justify-content-between align-items-center">
-                    <span class="small fw-semibold">Included in this SITREP</span>
-                    <span class="d-flex align-items-center gap-2">
-                        <span class="badge text-bg-primary" data-bind="text: hqs.count"></span>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-hq-clear"
-                            data-bind="click: hqs.clear, enable: hqs.count">Clear</button>
-                    </span>
+                <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                    <h3 class="h6 mb-0">Reporting period</h3>
+                    <span class="small text-body-secondary">This determines the time period of exported data into the
+                        report.</span>
                 </div>
-                <div class="card-body py-2">
-                    <div class="small text-body-secondary" data-bind="visible: !hqs.count()">No headquarters added yet.
-                    </div>
-                    <div class="sr-chips" data-bind="foreach: hqs.selected">
-                        <span class="badge text-bg-primary sr-chip">
+                <div class="sr-fields">
+                    <label class="sr-field"><span>From</span>
+                        <input type="datetime-local" class="form-control form-control-sm" id="sr-stats-from"
+                            data-bind="value: details.statsFrom">
+                        <div class="sr-need" data-bind="visible: problem.statsFrom, text: problem.statsFrom"></div>
+                        <div class="sr-auto" role="status" data-bind="visible: fromCarried, text: fromCarried"></div></label>
+                    <label class="sr-field"><span>To</span>
+                        <input type="datetime-local" class="form-control form-control-sm" id="sr-stats-to"
+                            data-bind="value: details.statsTo">
+                        <div class="sr-need" data-bind="visible: problem.statsTo, text: problem.statsTo"></div>
+                        <div class="sr-need" data-bind="visible: periodOrder, text: periodOrder"></div></label>
+                </div>
+
+                <h3 class="h6 mb-0">Authorisation</h3>
+                <div class="sr-fields">
+                    <label class="sr-field sr-optional"><span>Prepared by (role)</span>
+                        <input type="text" class="form-control form-control-sm" id="sr-role" placeholder="e.g. Planning Officer"
+                            data-bind="textInput: details.preparedRole"></label>
+                    <label class="sr-field sr-optional"><span>Prepared by (name)</span>
+                        <input type="text" class="form-control form-control-sm" id="sr-prepared"
+                            data-bind="textInput: details.preparedName"></label>
+                    <label class="sr-field sr-optional"><span>Incident Controller</span>
+                        <input type="text" class="form-control form-control-sm" id="sr-ic" placeholder="Name"
+                            data-bind="textInput: details.icName"></label>
+                </div>
+
+                <h3 class="h6 mb-0">Next situation report</h3>
+                <div class="sr-fields">
+                    <label class="sr-field sr-optional"><span>Next SITREP date</span>
+                        <input type="date" class="form-control form-control-sm" id="sr-next-date"
+                            data-bind="value: details.nextDate, disable: details.noFurther"></label>
+                    <label class="sr-field sr-optional"><span>Next SITREP time</span>
+                        <input type="time" class="form-control form-control-sm" id="sr-next-time"
+                            data-bind="value: details.nextTime, disable: details.noFurther"></label>
+                </div>
+                <label class="form-check small mb-0">
+                    <input type="checkbox" class="form-check-input" id="sr-no-further" data-bind="checked: details.noFurther">
+                    <span class="form-check-label">No further situation reports will be issued for this event</span>
+                </label>
+
+                <h3 class="h6 mb-0 sr-required">Included headquarters</h3>
+                <div class="sr-hq-search">
+                    <input type="search" class="form-control form-control-sm" id="sr-hq" autocomplete="off"
+                        placeholder="Search for a zone or unit HQ" aria-label="Search headquarters"
+                        data-bind="textInput: hqs.query, event: { keydown: hqs.onKeydown, blur: hqs.onBlur }">
+                    <div class="list-group sr-hq-results" data-bind="visible: hqs.results().length">
+                        <!-- ko foreach: hqs.results -->
+                        <button type="button"
+                            class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-1"
+                            data-bind="click: choose, event: { mousedown: $root.hqs.hold }, css: { active: isActive }">
                             <span data-bind="text: name"></span>
-                            <button type="button" class="sr-expand" title="Load Children" aria-label="Add the HQs under this zone"
-                                data-bind="visible: isZone, click: expand, disable: expanding">
-                                <i class="fa-solid fa-sitemap" aria-hidden="true"></i></button>
-                            <button type="button" class="btn-close btn-close-white" aria-label="Remove"
-                                data-bind="click: remove"></button>
+                            <i class="fa-solid fa-check" title="Added" data-bind="visible: added"></i>
+                        </button>
+                        <!-- /ko -->
+                    </div>
+                    <div class="small text-body-secondary" role="status" data-bind="text: hqs.message"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header py-1 d-flex justify-content-between align-items-center">
+                        <span class="small fw-semibold">Included in this SITREP</span>
+                        <span class="d-flex align-items-center gap-2">
+                            <span class="badge text-bg-primary" data-bind="text: hqs.count"></span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-hq-clear"
+                                data-bind="click: hqs.clear, enable: hqs.count">Clear</button>
                         </span>
                     </div>
-                    <div class="small text-danger mt-1" role="alert" data-bind="visible: hqs.error, text: hqs.error"></div>
-                    <div class="sr-need mt-1" data-bind="visible: hqProblem, text: hqProblem"></div>
+                    <div class="card-body py-2">
+                        <div class="small text-body-secondary" data-bind="visible: !hqs.count()">No headquarters added yet.
+                        </div>
+                        <div class="sr-chips" data-bind="foreach: hqs.selected">
+                            <span class="badge text-bg-primary sr-chip">
+                                <span data-bind="text: name"></span>
+                                <button type="button" class="sr-expand" title="Load Children" aria-label="Add the HQs under this zone"
+                                    data-bind="visible: isZone, click: expand, disable: expanding">
+                                    <i class="fa-solid fa-sitemap" aria-hidden="true"></i></button>
+                                <button type="button" class="btn-close btn-close-white" aria-label="Remove"
+                                    data-bind="click: remove"></button>
+                            </span>
+                        </div>
+                        <div class="small text-danger mt-1" role="alert" data-bind="visible: hqs.error, text: hqs.error"></div>
+                        <div class="sr-need mt-1" data-bind="visible: hqProblem, text: hqProblem"></div>
+                    </div>
                 </div>
-            </div>
             </div>
 
             <div class="sr-foot">
@@ -409,7 +409,7 @@
             </ul>
             <p class="mb-0">A data file was downloaded too: <b class="text-break" data-bind="text: data"></b></p>
             <p class="mb-0">Keep it. Use <b>Load from File</b> to make changes to this SITREP, or <b>Next Issue
-                from previous file</b> to start the next one: update the SITREP number, date and time, and export
+                from previous file</b> to start the next one: check the date, time and every section, then export
                 again.</p>
             <button type="button" class="btn btn-sm btn-primary align-self-end" id="sr-exported-ok"
                 data-bind="click: $root.closeExported">OK</button>

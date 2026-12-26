@@ -15,7 +15,7 @@ In Beacon, open the **Lighthouse** menu and choose **SITREP Generator** under **
 
 ## Making a SITREP
 
-1. **Event details:** fill in the event's name, location and numbers, the SITREP date and time, the reporting period, who's authorising it, when the next one is due and the included headquarters. The reporting period sets which incidents are counted.
+1. **Event details:** fill in the event's name, location and numbers, the SITREP date and time, the reporting period, who is authorising it, when the next one is due and the included headquarters. The reporting period sets which incidents are counted.
 2. **Report:** work through Situation, Impact, Resources, Execution, Emerging Issues, Prognosis and Safety. Each block's **Consider** notes suggest what to write. They aren't included in the report.
 3. **Fill from Beacon and warnings:**
    - **Statistics** charts the incidents of the included headquarters. **Refresh** gets them again.

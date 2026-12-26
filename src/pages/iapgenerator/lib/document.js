@@ -1,7 +1,7 @@
 /*
   Builds the finished IAP as HTML for the on-screen preview and printing (the
-  Word download is built from the template itself, see docx.js). Plain strings are escaped here; rich text was sanitised
-  on the way in.
+  Word download is built from the template itself, see docx.js). Plain strings
+  are escaped here; rich text was sanitised on the way in.
 */
 
 import { EXECUTION_INDEX, PRIORITIES, SECTIONS } from './templates.js';
@@ -73,9 +73,9 @@ function blockHtml(block, details, gap) {
       : rows.locations.length || rows.personnel.length || block.genericLinks
         ? ''
         : gap('Not written yet');
-    const listed = (heading, lines) =>
-      lines.length ? `<p>${heading}</p><ul>${lines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : '';
-    body += listed(PERSONNEL_HEADING, rows.personnel) + listed(LOCATIONS_HEADING, rows.locations);
+    const listed = (heading, lines, bold) =>
+      lines.length ? `<p>${bold ? `<b>${heading}</b>` : heading}</p><ul>${lines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : '';
+    body += listed(PERSONNEL_HEADING, rows.personnel, true) + listed(LOCATIONS_HEADING, rows.locations);
     if (block.genericLinks) body += linksHtml();
   }
   const title = hidesTitle(block) ? '' : `<h3>${esc(block.title) || gap('Untitled block')}</h3>`;

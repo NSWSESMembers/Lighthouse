@@ -368,6 +368,10 @@ whenWeAreReady(function () {
     updateToken();
   });
 
+  $('#lhsitrepmenuitem > a').mousedown(function () {
+    updateToken();
+  });
+
   // After an update with new What's New notes, a Just updated badge on the Lighthouse menu
   // and an Unread label on What's New, until the user opens it (in any Beacon
   // tab). contentscripts/all.js keeps track of what they've seen.

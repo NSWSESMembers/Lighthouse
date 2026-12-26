@@ -100,10 +100,10 @@ const storm = {
   // Current Situation can be written from Beacon's incident numbers.
   situationGenerator: true,
   // Shown under the template choice, saved in the data file. Each is
-  // {key, label, type: 'text' | 'checkbox' | 'choice' |
-  // 'hq' (a name, with a Beacon search), value: the starting
-  // value}, plus `options` for a choice and, to show one only for a certain
-  // answer to another, `showWhen: {key, value}`.
+  // {key, label, type: 'text' | 'checkbox' | 'choice' | 'hq' (a name, with a
+  // Beacon search), value: the starting value}, plus `options` for a choice
+  // and, to show one only for a certain answer to another,
+  // `showWhen: {key, value}`.
   settings: [],
   sections: [
     SITUATION.map((title) => [title, '']),
@@ -162,14 +162,14 @@ const storm = {
       'Liaise with Key Stakeholders and the Community',
       [
         'Maintain effective communications with Local Government, the LEMO, LEOCON and other supporting agencies.',
-        'Maintain a social media presence and provide updates to the community of the current situation.',
+        'Maintain a social media presence and provide updates to the community on the current situation.',
         'Advise the NSW Police, the Traffic Management Centre and where applicable Local Government of all road closures and relevant traffic conditions.',
         'Effectively liaise with supporting agencies and local government to mitigate and remediate actual and potential risks to the community.',
       ],
     ],
   ],
 };
-// The same as Storm for now: give it its own wording here as it differs.
+// Storm + Flood's own objective; sub-points are numbered under their strategy.
 const sub = (...items) => `<ol>${items.map((item) => `<li>${item}</li>`).join('')}</ol>`;
 const FLOOD_OBJECTIVE = [
   'Management of Local Flood Rescue Response',
@@ -180,12 +180,12 @@ const FLOOD_OBJECTIVE = [
         'Maintaining awareness of Flood Rescue resources in Cluster and neighbouring units.',
         'Liaising with NSW Police and requesting inter-agency rescue resources where required.',
       ),
-    'Conducting operations in line with the NSW SES Flood Rescue Operations Policies, Procedures and Manuals.',
-    'Liaising with stakeholders and the community to mitigate and remediate the risk of flood related incidents.' +
+    'Conduct operations in line with the NSW SES Flood Rescue Operations Policies, Procedures and Manuals.',
+    'Liaise with stakeholders and the community to mitigate and remediate the risk of flood related incidents.' +
       sub(
         'Organising the closure of flood affected roads by NSW Police, Transport NSW and Local Government.',
         'Organising the relevant road authority to undertake emergency road maintenance (e.g. drain clearing).',
-        'Utilising Media to relay standard SES public information methods and where required, specific messages.',
+        'Utilising media to relay standard SES public information and, where required, specific messages.',
       ),
   ],
 ];

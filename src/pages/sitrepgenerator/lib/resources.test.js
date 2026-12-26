@@ -9,7 +9,7 @@ const teams = [team('Field', 1, 2), team('Field', 2, 3), team('Operations', 4), 
 
 describe('SES Resources fetch', () => {
   it('totals the field teams and members, and the IMT personnel, counting people once', () => {
-    expect(resourceLines(teams)).toEqual(['2 active SES Field Teams (3 members).', '2 active SES IMT Personnel']);
+    expect(resourceLines(teams)).toEqual(['2 active SES Field Teams (3 members).', '2 active SES IMT Personnel.']);
   });
 
   it('writes nothing for a kind with no active members', () => {

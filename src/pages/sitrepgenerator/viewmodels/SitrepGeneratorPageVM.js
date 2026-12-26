@@ -11,9 +11,10 @@ import { dataFileText, readDataFile } from '../lib/dataFile.js';
 import { CHARTS, breakdown, loadFacts } from '../lib/statistics.js';
 import { drawChart } from '../lib/chartImage.js';
 import { fetchActiveTeams, resourceLines, withResourceLines } from '../lib/resources.js';
-import { BOM_HEADING, hazardHtml } from '../lib/warnings.js';
+import { BOM_HEADING, HAZARDS_HEADING, hazardHtml } from '../lib/warnings.js';
 import { GAUGE_KEYS, RIVER_STATES, riversIncomplete, timeText, writtenRivers } from '../lib/rivers.js';
-import { bomSource, hazardSource, linkedWarnings, syncLinks, warningsDialog } from './warningsDialog.js';
+import { linkedWarnings, syncLinks, warningsDialog } from './warningsDialog.js';
+import { bomSource, hazardSource } from '../../../shared/warnings/sources.js';
 
 export const EVENT_NAMES = ['Severe Weather Event'];
 
@@ -65,6 +66,7 @@ const REQUIRED = {
  *
  * @param {object} [deps]
  * @param {string|null} [deps.hqName]  the HQ selected in Beacon
+ * @param {string} [deps.guideUrl]  the user guide for this build
  * @param {{host: string, userId: string, hqIds?: string[]}} [deps.params]
  * @param {object} [deps.client]  BeaconClient (entities.search, .children and .get; job.search; team.search)
  * @param {(title: string, data: object) => string} [deps.drawChart]  a pie as an image URL
@@ -229,8 +231,6 @@ export function SitrepGeneratorPageVM(deps = {}) {
   self.go = (step) => {
     if (step >= 0 && step <= SECTIONS.length && (!step || !toFill())) self.step(step);
   };
-  /* ---- resources: the activated teams' totals ------------------------- */
-
   /* ---- the previous issue, when this one was started from its file ----- */
 
   self.previous = ko.observable(null);
@@ -257,6 +257,8 @@ export function SitrepGeneratorPageVM(deps = {}) {
   self.bomSince = ko.pureComputed(() =>
     since((prior) => (prior.include['Current Warnings'] === false ? '' : prior.fields[BOM_HEADING])),
   );
+
+  /* ---- resources: the activated teams' totals -------------------------- */
 
   self.resourcesLoading = ko.observable(false);
   self.resourcesError = ko.observable('');
@@ -294,7 +296,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
   self.fetchBom = () =>
     self.dialog(
       warningsDialog({
-        feed: bomSource(deps),
+        feed: bomSource(BOM_HEADING, deps),
         chosen: linkedWarnings(self.bom()),
         insert: (warnings) => self.bom(syncLinks(self.bom(), warnings)),
         close: closeDialog,
@@ -303,7 +305,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
   self.fetchHazards = () =>
     self.dialog(
       warningsDialog({
-        feed: hazardSource(deps),
+        feed: hazardSource(HAZARDS_HEADING, deps),
         chosen: self.hazards().map((w) => w.url),
         insert: (warnings) =>
           self.hazards(warnings.map(({ title, level, action, url }) => ({ title, level, action, url }))),

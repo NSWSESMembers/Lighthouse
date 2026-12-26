@@ -91,10 +91,10 @@ function blockBody(block, details) {
   out.push(...rows.radio.map((r) => para([{ text: `${r.area} - ${r.channel}` }])));
   out.push(...rows.contacts.map((c) => para([{ text: c.name }, { text: ` ${c.details}` }])));
   [
-    [PERSONNEL_HEADING, rows.personnel],
+    [PERSONNEL_HEADING, rows.personnel, true],
     [LOCATIONS_HEADING, rows.locations],
-  ].forEach(([heading, lines]) => {
-    if (lines.length) out.push(para([{ text: heading }]), ...lines.map((text) => bullet([{ text }])));
+  ].forEach(([heading, lines, b]) => {
+    if (lines.length) out.push(para([{ text: heading, b }]), ...lines.map((text) => bullet([{ text }])));
   });
   if (block.genericLinks) out.push(linkColumns());
   return out;

@@ -44,8 +44,8 @@ describe('Situation generator', () => {
     vm.generator().insert();
     expect(vm.generator()).toBeNull();
     expect(block.html()).toBe(
-      'A Severe Thunderstorm is impacting the Demo City resulting in an increase in operational activity. ' +
-        'Since 09:30 on 14th October, 6 incidents have been received in the Demo City. ' +
+      'A Severe Thunderstorm is impacting the Demo City area, resulting in an increase in operational activity. ' +
+        'Since 09:30 on 14th October, 6 incidents have been received in the Demo City area. ' +
         'This includes 5 storm incidents and 1 flood rescue.',
     );
   });

@@ -31,7 +31,7 @@ export const LEVELS = [
   {
     key: 'emergency',
     name: 'Emergency Warning',
-    actions: ['Do not enter floodwaters', 'Evacuate Now', 'Evacuate Before', 'Move to high Ground', 'Shelter Now'],
+    actions: ['Do not enter floodwaters', 'Evacuate Now', 'Evacuate Before', 'Move to Higher Ground', 'Shelter Now'],
   },
 ];
 

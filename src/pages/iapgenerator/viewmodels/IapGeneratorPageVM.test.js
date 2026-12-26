@@ -72,7 +72,7 @@ describe('IapGeneratorPageVM', () => {
     expect(vm.previewHtml()).not.toContain('Key IMT Personnel');
     control.personnel()[0].role('Operations Officer');
     control.personnel()[0].name('Alex Demo');
-    expect(vm.previewHtml()).toContain('<p>Key IMT Personnel:</p><ul><li>Operations Officer - Alex Demo</li></ul>');
+    expect(vm.previewHtml()).toContain('<p><b>Key IMT Personnel:</b></p><ul><li>Operations Officer - Alex Demo</li></ul>');
   });
 
   it('fills the Incident Controller’s name from Event details until another is typed', () => {

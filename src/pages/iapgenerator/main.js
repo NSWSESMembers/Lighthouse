@@ -4,12 +4,13 @@
   Opened from Beacon's Lighthouse menu, under Community Projects. Builds an
   Incident Action Plan in SMEACS order from a template; see
   viewmodels/IapGeneratorPageVM.js. The menu link carries the selected HQ's
-  name (`hqName`); Beacon is only asked for incident numbers, by the
-  Situation generator.
+  name (`hqName`); Beacon is only asked for headquarters (the Controlling HQ
+  search) and incident numbers (the Situation generator).
 */
 
 import { parsePageParams } from '../shared/params.js';
 import { blockUnlessOpenedFromBeacon } from '../../shared/beaconEnvironments.js';
+import { downloadFile, fetchDataUrl, fetchOk } from '../shared/files.js';
 import { colourScheme, markPage, guideUrl, withKnockout } from '../shared/pageSetup.js';
 import { IapGeneratorPageVM } from './viewmodels/IapGeneratorPageVM.js';
 import { registerRichTextBinding } from './components/richText.js';
@@ -31,36 +32,14 @@ const MIME = {
   'iap.json': 'application/json',
 };
 
-function download(name, content, extension) {
-  const url = URL.createObjectURL(new Blob([content], { type: MIME[extension] }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-async function fetchOk(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`${path} not found (${response.status})`);
-  return response;
-}
-
-const dataUrl = (blob) =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
+const download = (name, content, extension) => downloadFile(name, content, MIME[extension]);
 
 async function loadPdfAssets() {
-  const base64 = async (path) => dataUrl(await (await fetchOk(path)).blob());
   const fonts = await Promise.all(
-    PDF_FONT_FILES.map(async (file) => [file, (await base64(`../templates/iap/fonts/${file}`)).split(',')[1]]),
+    PDF_FONT_FILES.map(async (file) => [file, (await fetchDataUrl(`../templates/iap/fonts/${file}`)).split(',')[1]]),
   );
   return {
-    logo: (await base64('../templates/iap/ses-logo.jpeg')).replace(/^data:[^;]*/, 'data:image/jpeg'),
+    logo: (await fetchDataUrl('../templates/iap/ses-logo.jpeg')).replace(/^data:[^;]*/, 'data:image/jpeg'),
     fonts: Object.fromEntries(fonts),
   };
 }

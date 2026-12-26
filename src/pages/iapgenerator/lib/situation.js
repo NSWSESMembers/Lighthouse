@@ -50,12 +50,12 @@ const listed = (items) =>
 /** @param {'impacting'|'impacted'|'forecast'} [args.timing] */
 export function weatherSentence({ type, location, timing }) {
   const event = type === 'Severe Weather' ? 'Severe Weather event' : type || 'Severe Weather event';
-  const where = location || 'event location';
+  const where = location ? `${location} area` : 'event location';
   if (timing === 'forecast') {
-    return `The Bureau of Meteorology forecast that a ${event} will impact the ${where}. This has the risk to cause an increase in operational activity.`;
+    return `The Bureau of Meteorology forecasts that a ${event} will impact the ${where}. This has the potential to increase operational activity.`;
   }
   const impact = timing === 'impacted' ? 'has impacted' : 'is impacting';
-  return `A ${event} ${impact} the ${where} resulting in an increase in operational activity.`;
+  return `A ${event} ${impact} the ${where}, resulting in an increase in operational activity.`;
 }
 
 /**
@@ -73,6 +73,6 @@ export function statsSentences({ startDate, startTime, location, stats }) {
   const received = only ? words(top[0]) : `${stats.total || 'no'} ${stats.total === 1 ? 'incident' : 'incidents'}`;
   const since =
     `Since ${startTime} on ${moment(startDate, 'YYYY-MM-DD').format('Do MMMM')}, ${received} ${stats.total === 1 ? 'has' : 'have'} ` +
-    `been received in the ${location || 'event location'}.`;
+    `been received in the ${location ? `${location} area` : 'event location'}.`;
   return only || !top.length ? since : `${since} This includes ${listed(top.map(words))}.`;
 }

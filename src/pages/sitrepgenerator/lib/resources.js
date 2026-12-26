@@ -31,7 +31,7 @@ const members = (teams) => new Set(teams.flatMap((t) => (t.Members || []).map((m
 const counted = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /**
- * @returns {string[]}  "3 active SES Field Teams (12 members)." and "4 active SES IMT Personnel"
+ * @returns {string[]}  "3 active SES Field Teams (12 members)." and "4 active SES IMT Personnel."
  *   (Operations teams). A kind with no active members gets no line.
  */
 export function resourceLines(teams) {
@@ -41,11 +41,11 @@ export function resourceLines(teams) {
   const imt = members(ofType('Operations'));
   return [
     ...(crew ? [`${field.length} active SES Field Team${field.length === 1 ? '' : 's'} (${counted(crew, 'member')}).`] : []),
-    ...(imt ? [`${imt} active SES IMT Personnel`] : []),
+    ...(imt ? [`${imt} active SES IMT Personnel.`] : []),
   ];
 }
 
-const FETCHED = /^\d+ active SES (Field Teams? \(\d+ members?\)\.|IMT Personnel)$/;
+const FETCHED = /^\d+ active SES (Field Teams? \(\d+ members?\)\.|IMT Personnel\.?)$/;
 
 /** Bullets the lines at the top of the field, in place of any fetched before. */
 export function withResourceLines(html, lines) {

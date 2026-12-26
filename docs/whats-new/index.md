@@ -44,7 +44,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ### IAP Generator
 
-- New, under **Community Projects** in the Lighthouse menu: build an Incident Action Plan in SMEACS order from a Storm, Storm + Flood or blank template, then export it as Word, PDF and a data file you can open again later. On the Storm templates, **Generate** writes the current situation from your selected HQ’s incident numbers. See the [IAP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/iap/).
+- New, under **Community Projects** in the Lighthouse menu: build an Incident Action Plan in SMEACS order from a Storm, Storm + Flood or blank template, then export it as Word, PDF and a data file you can open again later. On the Storm templates, **Generate** writes the current situation from your selected HQ’s incident numbers. Fetching Bureau of Meteorology warnings, here and in the SITREP Generator, asks your permission to read bom.gov.au ([Privacy Policy](https://lighthouse.ses.nsw.gov.au/privacy/)). See the [IAP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/iap/).
 
 ### SITREP Generator
 

@@ -15,8 +15,8 @@ In Beacon, open the **Lighthouse** menu and choose **IAP Generator** under **Com
 
 ## Making a Plan
 
-1. **Event details:** fill in the date, time, location, event number, event type, issue number and who's authorising the plan.
-2. **Start from a template:** choose **Storm**, **Storm + Flood** or **No template**. Some templates have **Template settings**. Switching template replaces what you've written.
+1. **Event details:** fill in the date, time, location, event number, event type, issue number and who is authorising the plan.
+2. **Start from a template:** choose **Storm**, **Storm + Flood** or **Blank SMEACS** (no template). Some templates have **Template settings**. Switching template replaces what you've written.
 3. **SMEACS:** work through Situation, Mission, Execution, Admin & Logistics, Command, Control & Comms and Safety. Tick the blocks you want in the plan, edit their text, and use **+ Add block** for your own. On Execution, **+ Add objective preset** adds a ready-made objective.
 4. **Generate:** where a block has this button, it writes the current situation from Beacon's incident numbers, or lists current warnings. Check what it adds.
 

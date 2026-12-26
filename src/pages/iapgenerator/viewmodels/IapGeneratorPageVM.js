@@ -137,12 +137,17 @@ function blockModel(data, removeFrom) {
  * opened from Beacon's Lighthouse menu: event details and a template, then a
  * step for each SMEACS section, with a live preview that exports to Word or
  * prints to PDF. The plan is sent nowhere and not kept in the browser;
- * Beacon is only asked for incident numbers, by the Situation generator.
+ * Beacon is only asked for headquarters (the Controlling HQ search) and
+ * incident numbers (the Situation generator).
  *
  * @param {object} [deps]
- * @param {object} [deps.client]  BeaconClient (job.summary)
+ * @param {object} [deps.client]  BeaconClient (entities.search, job.summary)
  * @param {{host: string, userId: string, hqIds: string[]}} [deps.params]  parsePageParams()
  * @param {string} [deps.hqName]  the HQ selected in Beacon, prefills the event location
+ * @param {string} [deps.guideUrl]  the user guide for this build
+ * @param {(message: object) => Promise<object>} [deps.sendMessage]  to the background script
+ * @param {(url: string) => Promise<boolean>} [deps.requestPermission]  called from a click
+ * @param {typeof fetch} [deps.fetchImpl]
  * @param {Date} [deps.now]  prefills the date and time
  * @param {(name: string, content: Uint8Array|string, extension: string) => void} [deps.download]  saves a file
  * @param {() => Promise<{logo: string, fonts: object}>} [deps.loadPdfAssets]
@@ -594,7 +599,6 @@ export function IapGeneratorPageVM(deps = {}) {
 
   self.exporting = ko.observable(false);
   self.canExport = ko.pureComputed(() => self.ready() && !self.exporting());
-  /** Word, PDF and the data file. All three are built before any is saved. */
   // Everything still to fill, top of the page first.
   self.problems = ko.pureComputed(() => {
     if (!self.ready()) return [];
@@ -612,6 +616,7 @@ export function IapGeneratorPageVM(deps = {}) {
   self.exportError = ko.pureComputed(() =>
     self.exportTried() && self.problems().length ? 'Cannot export yet. Missing required fields' : '',
   );
+  /** Word, PDF and the data file. All three are built before any is saved. */
   self.export = async () => {
     if (!self.canExport()) return;
     const [first] = self.problems();

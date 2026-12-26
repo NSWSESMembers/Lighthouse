@@ -131,6 +131,8 @@ rsync -a --delete docs/summary/ ../lighthouse.ses.nsw.gov.au/guides/summary/
 rsync -a --delete docs/export/ ../lighthouse.ses.nsw.gov.au/guides/export/
 rsync -a --delete docs/nitc/ ../lighthouse.ses.nsw.gov.au/guides/nitc/
 rsync -a --delete docs/teams/ ../lighthouse.ses.nsw.gov.au/guides/teams/
+rsync -a --delete docs/iap/ ../lighthouse.ses.nsw.gov.au/guides/iap/
+rsync -a --delete docs/sitrep/ ../lighthouse.ses.nsw.gov.au/guides/sitrep/
 rsync -a --delete docs/whats-new/ ../lighthouse.ses.nsw.gov.au/whats-new/
 rsync -a --delete docs/privacy/ ../lighthouse.ses.nsw.gov.au/privacy/
 # or, to preview the Development Preview copy, sync into preview/guides/lad/ and

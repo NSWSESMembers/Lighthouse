@@ -1,7 +1,8 @@
 /*
   The Storm + Flood template's flood rescue wording, which follows its
-  template settings in Control, Command, Mission and Communications. `{location}` and `{hq}` are filled
-  in from the Event location wherever they are shown.
+  template settings in Control, Command, Mission and Communications.
+  `{location}` and `{hq}` are filled in from the Event location wherever they
+  are shown.
 */
 
 import { escapeHtml, hqTitle } from './richText.js';

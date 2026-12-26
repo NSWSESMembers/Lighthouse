@@ -187,16 +187,16 @@ function writeBody(plan, parts) {
       return title + PRIORITIES.map((text) => bodyPara([{ text }], { num: NUM.priority })).join('');
     }
     const rows = blockRows(b);
-    const listed = (heading, lines) =>
+    const listed = (heading, lines, b) =>
       lines.length
-        ? bodyPara([{ text: heading }]) + lines.map((text) => bodyPara([{ text }], { num: NUM.bullet })).join('')
+        ? bodyPara([{ text: heading, b }]) + lines.map((text) => bodyPara([{ text }], { num: NUM.bullet })).join('')
         : '';
     return (
       title +
       rich(b.html, { justify: hidesTitle(b) }) +
       rows.radio.map((r) => bodyPara([{ text: `${r.area} - ${r.channel}` }])).join('') +
       rows.contacts.map((c) => bodyPara([{ text: c.name }, { text: ` ${c.details}` }])).join('') +
-      listed(PERSONNEL_HEADING, rows.personnel) +
+      listed(PERSONNEL_HEADING, rows.personnel, true) +
       listed(LOCATIONS_HEADING, rows.locations) +
       // A paragraph must follow a table.
       (b.genericLinks ? linksTable() + bodyPara([]) : '')
