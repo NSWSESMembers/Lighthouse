@@ -95,6 +95,7 @@ import "./bindings/compactBelow.js";  // registers ko.bindingHandlers.compactBel
 import { registerTransportCamerasLayer } from "./mapLayers/transport.js";
 import { registerAircraftLayer } from "./mapLayers/aircraft.js";
 import { registerEnrouteLinesLayer } from "./mapLayers/enrouteLines.js";
+import { registerIncidentPhotosLayer } from "./mapLayers/incidentPhotos.js";
 import { registerUnitBoundaryLayer } from "./mapLayers/geoservices.js";
 import { registerSESZonesGridLayer } from "./mapLayers/geoservices.js";
 import { registerSESClustersLayer } from "./mapLayers/geoservices.js";
@@ -3204,6 +3205,7 @@ function VM() {
     // --- Polling layers ---
     registerAircraftLayer(self, map, getToken, apiHost, params);
     registerEnrouteLinesLayer(self, map);
+    registerIncidentPhotosLayer(self, map, { getToken, apiHost, userId: params.userId, BeaconClient });
     registerTransportCamerasLayer(self, map, getToken, apiHost, params);
     registerHazardWatchWarningsLayer(self, apiHost);
     registerRfsFiresNearMeLayer(self);

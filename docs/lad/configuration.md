@@ -196,13 +196,14 @@ It lists every map layer: incident markers, asset markers, routes and measuring,
 
 Order and transparency are remembered for layers that are off, and apply when you turn them on. **Reset** puts every layer back in its default position and transparency. By default, from top to bottom:
 
-1. Incident markers
-2. Collaborative layers
-3. Asset markers
-4. Routes, measuring & HQ coverage
-5. Other overlays (boundaries, warnings, Transport NSW, HazardWatch and so on)
-6. Weather imagery (radar, satellite and BOM forecast and observation maps), with **BOM Thunderstorm Tracking** above **BOM Rain Radar Still** so storm cells show over the rain
-7. Historical imagery, then the terrain layers, under the weather imagery
+1. Incident Photos, so the photo prints show over the incidents they belong to
+2. Incident markers
+3. Collaborative layers
+4. Asset markers
+5. Routes, measuring & HQ coverage
+6. Other overlays (boundaries, warnings, Transport NSW, HazardWatch and so on)
+7. Weather imagery (radar, satellite and BOM forecast and observation maps), with **BOM Thunderstorm Tracking** above **BOM Rain Radar Still** so storm cells show over the rain
+8. Historical imagery, then the terrain layers, under the weather imagery
 
 Moving a filled overlay above incidents or assets can stop you clicking the markers under it. Lower its transparency or move it back down if that happens.
 

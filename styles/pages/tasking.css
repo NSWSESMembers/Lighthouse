@@ -1799,6 +1799,150 @@ tr.job:hover {
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
+/* The selected photo's EXIF details, under the thumbnails. */
+.incident-images-thumb {
+  width: 104px;
+  height: 78px;
+}
+/* Side by side: thumbnails at the top (two rows, scrolling only past six
+   photos), the photo details under them, and the map taking what height
+   is left, so nothing runs past the modal. */
+@media (min-width: 992px) {
+  #incidentImagesModal .incident-images-side {
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+  #incidentImagesModal .incident-images-side .incident-images-thumb-rail {
+    flex-shrink: 0;
+    max-height: calc(2 * 78px + 8px + 6px);
+    margin-left: 0 !important;
+  }
+  #incidentImagesModal .incident-photo-details:not([style*="display: none"]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  #incidentImagesModal .incident-photo-map {
+    flex: 1 1 auto;
+    min-height: 120px;
+    max-height: 320px;
+    height: auto;
+  }
+}
+.incident-photo-details {
+  max-width: 440px;
+  font-size: 0.85rem;
+}
+.incident-photo-details__title {
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+.incident-photo-details__list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+}
+.incident-photo-details__list dt {
+  font-weight: normal;
+  color: var(--bs-secondary-color, #6c757d);
+}
+.incident-photo-details__list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.incident-photo-details__note {
+  display: block;
+  font-size: 0.8em;
+  color: var(--bs-secondary-color, #6c757d);
+}
+.incident-photo-map {
+  height: 190px;
+  margin-top: 0.5rem;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 6px;
+  background: #3a4a3a;
+}
+.incident-photo-map .leaflet-control-attribution {
+  font-size: 9px;
+}
+.photo-map-camera {
+  background: none;
+  border: 0;
+}
+.photo-map-camera svg {
+  display: block;
+  overflow: visible;
+}
+.photo-map-cone {
+  fill: #38bdf8;
+  fill-opacity: 0.35;
+  stroke: #e0f2fe;
+  stroke-width: 1.5;
+}
+.photo-map-camera-dot,
+.incident-photo-map-key__camera {
+  fill: #0ea5e9;
+  stroke: #fff;
+  stroke-width: 2.5;
+  background: #0ea5e9;
+}
+.photo-map-incident,
+.incident-photo-map-key__incident {
+  fill: #ef4444;
+  fill-opacity: 1;
+  stroke: #fff;
+  stroke-width: 2.5;
+  background: #ef4444;
+}
+.photo-map-line {
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  stroke-opacity: 0.9;
+  fill: none;
+}
+.photo-map-accuracy {
+  fill: #38bdf8;
+  fill-opacity: 0.12;
+  stroke: #38bdf8;
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+}
+.incident-photo-map-key {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.3rem;
+  font-size: 0.8em;
+  color: var(--bs-secondary-color, #6c757d);
+}
+.incident-photo-map-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.35rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  vertical-align: -1px;
+}
+.incident-photo-details__gap {
+  margin-top: 0.35rem;
+  font-size: 0.9em;
+  color: var(--bs-secondary-color, #6c757d);
+}
+body.dark-mode .incident-photo-details__list dt,
+body.dark-mode .incident-photo-details__gap,
+body.dark-mode .incident-photo-details__note,
+body.dark-mode .incident-photo-map-key {
+  color: #adb5bd;
+}
+body.dark-mode .incident-photo-map {
+  border-color: #495057;
+}
+
 .incident-images-thumb img {
   transition: transform 0.15s ease;
 }
@@ -6449,9 +6593,13 @@ input[type='search']::-ms-clear {
   vertical-align: middle;
 }
 
-#incidentImagesModal .col-12.col-lg-4 {
-  max-height: 75vh;
-  overflow-y: auto;
+/* Stacked (narrow screens): the side column scrolls on its own. Side by
+   side, it fits the modal instead (see .incident-images-side). */
+@media (max-width: 991.98px) {
+  #incidentImagesModal .incident-images-side {
+    max-height: 75vh;
+    overflow-y: auto;
+  }
 }
 
 .images-button {
@@ -7128,4 +7276,95 @@ html {
 .leaflet-tooltip.enroute-line-tooltip {
   font-size: 12px;
   line-height: 1.35;
+}
+
+/* Incident Photos overlay (mapLayers/incidentPhotos.js): a framed print
+   above each incident with photos, the rest stacked behind, fanned on hover. */
+.lh-photo-pin-marker {
+  background: none;
+  border: 0;
+}
+.lh-photo-pin {
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  cursor: pointer;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  transform-origin: 50% calc(100% + 10px);
+  transition: transform 0.18s ease;
+}
+.lh-photo-pin:hover {
+  transform: scale(1.12);
+}
+.lh-photo-pin__stack {
+  position: absolute;
+  inset: 0;
+}
+.lh-photo-pin__card {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #fff;
+  border-radius: 4px;
+  background: #fff;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.lh-photo-pin--small .lh-photo-pin__card {
+  border-width: 2px;
+  border-radius: 3px;
+}
+.lh-photo-pin__card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Stacked: the photos behind peek out at an angle... */
+.lh-photo-pin--stack .lh-photo-pin__card--1 { transform: rotate(-7deg) translate(-2px, -1px); }
+.lh-photo-pin--stack .lh-photo-pin__card--2 { transform: rotate(8deg) translate(3px, -2px); }
+/* ...and fan out on hover. */
+.lh-photo-pin--stack:hover .lh-photo-pin__card--1 { transform: rotate(-16deg) translate(-70%, -6%); }
+.lh-photo-pin--stack:hover .lh-photo-pin__card--2 { transform: rotate(16deg) translate(70%, -6%); }
+.lh-photo-pin__tail {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-left: -7px;
+  border: 7px solid transparent;
+  border-top: 10px solid #fff;
+  border-bottom: 0;
+}
+.lh-photo-pin__count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 1;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 9px;
+  background: #d63384;
+  color: #fff;
+  font: 700 11px/14px system-ui, sans-serif;
+  text-align: center;
+}
+.lh-photo-pin--small .lh-photo-pin__count {
+  top: -7px;
+  right: -7px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 9px;
+  line-height: 11px;
+}
+body.dark-mode .lh-photo-pin__card {
+  border-color: #e9ecef;
+  background: #e9ecef;
+}
+body.dark-mode .lh-photo-pin__tail {
+  border-top-color: #e9ecef;
+}
+body.dark-mode .lh-photo-pin__count {
+  border-color: #212529;
 }

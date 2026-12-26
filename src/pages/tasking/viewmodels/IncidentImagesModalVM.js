@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-this-alias */
 import ko from "knockout";
 import * as bootstrap from 'bootstrap5'; // gives you Modal, Tooltip, etc.
+import { readExif, summariseExif, exifPosition } from "../utils/exif.js";
+import "../bindings/photoLocationMap.js"; // registers ko.bindingHandlers.photoLocationMap
 
 
 export default function IncidentImagesModalVM({ getToken, apiHost, userId, BeaconClient }) {
@@ -47,6 +49,33 @@ export default function IncidentImagesModalVM({ getToken, apiHost, userId, Beaco
     });
 
     vm.hasMultipleImages = ko.pureComputed(() => vm.images().length > 1);
+
+    // --- Photo details (EXIF) ---
+    const incidentPoint = () => {
+        const a = vm.job()?.address;
+        const lat = Number(a?.latitude?.());
+        const lng = Number(a?.longitude?.());
+        return Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng) ? { lat, lng } : null;
+    };
+    const selectedExif = () => vm.selectedImage()?.exif();
+    vm.exifLoading = ko.pureComputed(() => !!vm.selectedImage() && selectedExif() === undefined && vm.selectedFullReady());
+    vm.exifRows = ko.pureComputed(() => summariseExif(selectedExif(), { incident: incidentPoint() }));
+    vm.hasExif = ko.pureComputed(() => vm.exifRows().length > 0);
+    // The tiny map: where it was taken, which way it faced, and the incident.
+    vm.photoMapData = ko.pureComputed(() => {
+        const photo = exifPosition(selectedExif());
+        return photo ? { photo, incident: incidentPoint() } : null;
+    });
+    vm.hasPhotoMap = ko.pureComputed(() => !!vm.photoMapData());
+    // Why some or all of the details are missing, once the photo has been read.
+    vm.exifGapText = ko.pureComputed(() => {
+        const exif = selectedExif();
+        if (exif === undefined || !vm.selectedImage()) return "";
+        if (exif === null) return "No camera details in this photo: the app that uploaded it may have removed them.";
+        if (!vm.hasExif()) return "This photo doesn't record when or where it was taken.";
+        if (!vm.hasPhotoMap()) return "This photo doesn't record where it was taken, so it can't be shown on a map.";
+        return "";
+    });
 
     vm.isZoomed = ko.observable(false);
     vm._suppressNextClick = false;
@@ -195,6 +224,7 @@ export default function IncidentImagesModalVM({ getToken, apiHost, userId, Beaco
 
         im.rotation = ko.observable(0);     // degrees, manual rotate delta (applies to the full preview too)
         im.autoRotation = ko.observable(0); // degrees, detected from the full image's EXIF orientation tag
+        im.exif = ko.observable(undefined); // the full image's EXIF tags: undefined until read, null when it has none
 
         // The full-size image is corrected by the browser itself (it carries the EXIF tag), so only
         // the manual delta applies there. The thumbnail asset doesn't carry that tag, so it needs the
@@ -284,12 +314,11 @@ export default function IncidentImagesModalVM({ getToken, apiHost, userId, Beaco
         return 0;
     }
 
-    async function detectOrientationDegrees(url) {
+    async function readImageBytes(url) {
         try {
-            const buffer = await (await fetch(url)).arrayBuffer();
-            return parseJpegOrientationDegrees(buffer);
+            return await (await fetch(url)).arrayBuffer();
         } catch (_e) {
-            return 0;
+            return null;
         }
     }
 
@@ -367,10 +396,13 @@ export default function IncidentImagesModalVM({ getToken, apiHost, userId, Beaco
             if (url.startsWith("blob:")) im._fullObjectUrl = url;
             im.fullUrl(url);
 
-            // Detect the thumbnail's needed rotation from the full image's EXIF tag (the
-            // thumbnail asset itself doesn't carry one). Non-blocking -- the preview doesn't
-            // need this since the browser already auto-orients the full-size <img>.
-            detectOrientationDegrees(url).then(deg => im.autoRotation(deg));
+            // Read the full image's EXIF: the thumbnail's needed rotation (the thumbnail
+            // asset itself doesn't carry one -- the browser already auto-orients the
+            // full-size <img>) and the photo details. Non-blocking.
+            readImageBytes(url).then((buffer) => {
+                im.autoRotation(buffer ? parseJpegOrientationDegrees(buffer) : 0);
+                im.exif(buffer ? readExif(buffer) : null);
+            });
         } catch (e) {
             vm.errorText("Failed to load image.");
             console.error("Full load failed:", e);

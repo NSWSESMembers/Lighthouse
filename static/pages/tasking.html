@@ -4949,13 +4949,12 @@
 
                     <div class="row g-3 incident-images-row">
                         <!-- thumbs -->
-                        <div class="col-12 col-lg-4 d-flex flex-column align-items-center justify-content-center">
+                        <div class="col-12 col-lg-4 d-flex flex-column align-items-center incident-images-side">
                             <div class="text-muted" data-bind="visible: showNoImages">No images.</div>
 
                             <div class="incident-images-thumb-rail d-flex flex-wrap gap-2 justify-content-center ms-2"
                                 data-bind="foreach: images">
                                 <button type="button" class="btn p-0 border rounded overflow-hidden incident-images-thumb"
-                                    style="width: 140px; height: 105px;"
                                     data-bind="click: $parent.selectImage,
                                         css: { 'incident-images-thumb--active': $parent.selectedImage() === $data },
                                         attr: { title: imageName, 'aria-current': $parent.selectedImage() === $data }">
@@ -4969,6 +4968,35 @@
                                         <i class="fa fa-spinner fa-spin"></i>
                                     </div>
                                 </button>
+                            </div>
+
+                            <!-- The selected photo's EXIF details -->
+                            <div class="incident-photo-details w-100 mt-3" data-bind="visible: selectedFullReady">
+                                <div class="incident-photo-details__title">Photo details</div>
+                                <!-- ko if: exifLoading -->
+                                <div class="small text-muted"><i class="fa fa-spinner fa-spin"></i> Reading photo details…</div>
+                                <!-- /ko -->
+                                <!-- ko if: hasExif -->
+                                <dl class="incident-photo-details__list" data-bind="foreach: exifRows">
+                                    <dt data-bind="text: label"></dt>
+                                    <dd>
+                                        <span data-bind="text: value"></span>
+                                        <!-- ko if: note -->
+                                        <span class="incident-photo-details__note" data-bind="text: note"></span>
+                                        <!-- /ko -->
+                                    </dd>
+                                </dl>
+                                <!-- /ko -->
+                                <!-- ko if: hasPhotoMap -->
+                                <div class="incident-photo-map" data-bind="photoLocationMap: photoMapData"></div>
+                                <div class="incident-photo-map-key">
+                                    <span><i class="incident-photo-map-key__camera"></i>Where it was taken</span>
+                                    <span><i class="incident-photo-map-key__incident"></i>Incident</span>
+                                </div>
+                                <!-- /ko -->
+                                <!-- ko if: exifGapText -->
+                                <div class="incident-photo-details__gap" data-bind="text: exifGapText"></div>
+                                <!-- /ko -->
                             </div>
                         </div>
 
