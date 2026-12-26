@@ -22,6 +22,14 @@ Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Teams on the Incident Register
+
+*Development Preview · not yet released*
+
+### Beacon Incident Register
+
+- **See each incident's teams without expanding it.** A new **Teams** column after **Status** lists the teams assigned to each incident with their status, such as `ABC31 - Onsite`, in Beacon's own status colours. Teams that were untasked or called off aren't listed.
+
 ## IAP and SITREP Generators
 
 *Development Preview · not yet released*
