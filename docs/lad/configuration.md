@@ -235,7 +235,19 @@ View all [starred](interface.md#starring-incidents-and-teams) teams and incident
 - **Auto-collapse alert popups**: when enabled, all [alerts](interface.md#alerts) start collapsed when the page loads.
 - **Count active taskings only**: when enabled, *Complete*, *CalledOff* and *Untasked* statuses don't count towards an incident's tasking count. It doesn't change the tasking count or row colour of teams.
 - **Team row colours**: how many active taskings a team needs for its [Team Register row](team-register.md#row-colours) to turn green, yellow or red. The defaults are **1**, **3** and **4**, and the highest you can set is **20**. Teams below the green number aren't coloured. The numbers always go up from green to red, so changing one can move the others. **Reset** goes back to the defaults.
+- **Sound on new incidents**: when enabled, a tone plays when a new incident arrives. Off by default. See [Sound on New Incidents](#sound-on-new-incidents).
 - **Spotlight hotkey**: the key combination that opens the [Spotlight menu](spotlight.md). Click the field and press the new combination, or click **Reset**.
+
+### Sound on New Incidents
+
+LAD plays a tone when an incident arrives with the status *New* and passes your filters. There are two tones, **General** and **Emergency**. Once the setting is on, choose what each incident priority plays: **None**, **General** or **Emergency**. At first *Rescue* plays Emergency, and *Immediate*, *Priority* and *General* play General. **Volume** sets how loud both tones are, as a share of your computer's volume, and **Test General** and **Test Emergency** play each tone at that level.
+
+- At most one tone plays every 10 seconds. An Emergency still plays straight away if the last tone was General.
+- Nothing plays for incidents already there when LAD loads, or brought in when you change your filters.
+- Chrome only plays sound once you've clicked somewhere on the page.
+- LAD stops updating after 30 minutes in a background tab, so tones stop too until you reload it.
+
+The setting is saved and shared with the rest of your configuration.
 
 ## Instant Task Suggestions
 

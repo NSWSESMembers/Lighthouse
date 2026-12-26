@@ -291,7 +291,18 @@ const SHOTS = {
   'config-collab-layers': configTab('collab'),
   'config-layout': configTab('sidebar'),
   'config-starred': configTab('starred'),
-  'config-appearance': configTab('appearance'),
+  // With the new-incident sound on, so its choices show.
+  'config-appearance': {
+    run: async (page) => {
+      await configTab('appearance').run(page);
+      await page.locator('#incidentAlertSoundToggle').check();
+      // The choices make the pane scroll: grow it to show the whole tab.
+      await page.setViewportSize({ width: page.viewportSize().width, height: 1350 });
+      await page.addStyleTag({ content: '#configModal .config-settings, #configModal #configForm, #configModal .config-panes { height: auto !important; }' });
+      await settle(page, 300);
+    },
+    target: configTab('appearance').target,
+  },
   'config-instant-task': configTab('suggest'),
 
   main: { run: closeConfigAndLoad },

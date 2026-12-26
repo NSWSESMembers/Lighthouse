@@ -44,9 +44,14 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ### Lighthouse Aided Dispatch (LAD)
 
+#### Alerts
+
+- **Hear new incidents arrive.** Turn on **Sound on new incidents** under **Configuration** › **Appearance** and LAD plays a tone when a new incident passes your filters. Choose which priorities play the **General** tone, the **Emergency** tone or nothing, and how loud. It's off unless you turn it on, and plays at most once every 10 seconds, except that an Emergency still sounds after a General. See [Sound on New Incidents](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#sound-on-new-incidents).
+
 #### Team Register
 
 - **New row colours, and you can set when they change.** Teams with no active taskings are now white, 1–2 is green, 3 is yellow and 4 or more is red. Change the numbers with **Team row colours** in the [Appearance settings](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#appearance).
+
 
 #### Performance
 
