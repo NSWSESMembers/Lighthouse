@@ -3,6 +3,8 @@ var inject = require('../../lib/inject.js');
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 var DOM = require('jsx-dom-factory').default;
 
+require('../../styles/jobs.register.css');
+
 // Add buttons to top of job screen for summary, statistics and advanced export
 var buttonBar = $('div.widget.clearfix.table-widget > div.widget-header .btn-group.pull-left.text-left');
 
