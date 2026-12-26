@@ -1,6 +1,6 @@
 /*
   The Storm + Flood template's flood rescue wording, which follows its
-  template settings in Control and Command. `{location}` and `{hq}` are filled
+  template settings in Control, Command, Mission and Communications. `{location}` and `{hq}` are filled
   in from the Event location wherever they are shown.
 */
 
@@ -43,13 +43,49 @@ export const SES_COMMAND =
 export const AGENCY_COMMAND =
   '<p>All support agency personnel will be under the command of their respective agency commanders.</p>';
 
-// Whoever controls the rescues, another HQ's cell commands the SES teams doing
-// them. The agencies' paragraph is written here too, so that it stays last.
-function command(s) {
-  const flood = elsewhere(s)
+// Whoever controls the rescues, another HQ's cell commands the SES teams doing them.
+const floodCommand = (s) =>
+  elsewhere(s)
     ? `<p>All NSW SES Flood Rescue teams are instead under the command of the ${escapeHtml(hqName(s) || '(Controlling HQ)')} Flood Rescue Cell/IMT.</p>`
     : '';
-  return flood + AGENCY_COMMAND;
+
+/** The Control and Command blocks as the template starts them: this HQ, no FRAO. */
+const DEFAULTS = { floodControl: 'This HQ', floodControlHq: '', fraoDeclared: 'No' };
+export const FLOOD_CONTROL_START = STORM_CONTROL + control(DEFAULTS);
+
+/**
+ * The part of a block the settings own, by title: `text` says what it is for
+ * the settings' values, `place` puts it into the block's own html. The rest of
+ * the block, edited or not, is left alone.
+ */
+export const FLOOD_PARTS = {
+  Control: {
+    text: control,
+    // From the "Flood Rescue" heading to the end of the block.
+    place(body, part) {
+      const nodes = [...body.children];
+      const at = nodes.findIndex((node) => node.textContent.trim() === 'Flood Rescue');
+      if (at >= 0) nodes.slice(at).forEach((node) => node.remove());
+      body.insertAdjacentHTML('beforeend', part);
+    },
+  },
+  Command: {
+    text: floodCommand,
+    // Its own paragraph, straight after the first, ahead of the support agencies'.
+    place(body, part) {
+      [...body.children]
+        .filter((node) => node.textContent.includes('Flood Rescue teams are instead under the command'))
+        .forEach((node) => node.remove());
+      if (body.firstElementChild) body.firstElementChild.insertAdjacentHTML('afterend', part);
+      else body.insertAdjacentHTML('beforeend', part);
+    },
+  },
+};
+
+export function placeFloodPart(title, html, part) {
+  const { body } = new DOMParser().parseFromString(html || '', 'text/html');
+  FLOOD_PARTS[title].place(body, part);
+  return body.innerHTML;
 }
 
 const ROWS = [
@@ -68,5 +104,3 @@ export function floodRows(s) {
   return ROWS.map((row) => ({ ...row, name: elsewhere(s) ? hq + row.suffix : null }));
 }
 
-/** By block title. Each takes the settings' values by key. */
-export const FLOOD_WORDING = { Control: control, Command: command };

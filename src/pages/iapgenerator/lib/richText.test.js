@@ -29,3 +29,12 @@ describe('{hq}', () => {
     expect(named('')).toBe('the SES Incident Controller');
   });
 });
+
+describe('links in rich text', () => {
+  it('keeps web links, opening in a new tab, and nothing else about them', () => {
+    expect(sanitise('<a href="https://example.test/a" onclick="x()" style="x">A</a>')).toBe(
+      '<a href="https://example.test/a" target="_blank" rel="noopener noreferrer">A</a>',
+    );
+    expect(sanitise('<a href="javascript:alert(1)">B</a> <a>C</a>')).toBe('B C');
+  });
+});

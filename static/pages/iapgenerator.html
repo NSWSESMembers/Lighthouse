@@ -47,6 +47,9 @@
         </div>
     </div>
 
+    <div class="alert alert-danger iap-export-error" role="alert" data-bind="visible: exportError, text: exportError">
+    </div>
+
     <div class="iap-layout">
         <nav class="iap-panel iap-steps" aria-label="IAP steps">
             <h2 class="iap-label">Start</h2>
@@ -66,22 +69,28 @@
             <div class="iap-fields">
                 <label class="iap-field"><span>Date</span>
                     <input type="date" class="form-control form-control-sm" id="ev-date"
-                        data-bind="value: details.date"></label>
+                        data-bind="value: details.date">
+                    <div class="iap-need" data-bind="visible: detailProblem.date, text: detailProblem.date"></div></label>
                 <label class="iap-field"><span>Time</span>
                     <input type="time" class="form-control form-control-sm" id="ev-time"
-                        data-bind="value: details.time"></label>
+                        data-bind="value: details.time">
+                    <div class="iap-need" data-bind="visible: detailProblem.time, text: detailProblem.time"></div></label>
                 <label class="iap-field"><span>Event Location / Headquarters</span>
                     <input type="text" class="form-control form-control-sm" id="ev-location"
-                        placeholder="e.g. Parramatta" data-bind="textInput: details.location"></label>
+                        placeholder="e.g. Parramatta" data-bind="textInput: details.location">
+                    <div class="iap-need" data-bind="visible: detailProblem.location, text: detailProblem.location"></div></label>
                 <label class="iap-field"><span>Event number</span>
                     <input type="text" class="form-control form-control-sm" id="ev-number"
-                        placeholder="Beacon event number" data-bind="textInput: details.number"></label>
+                        placeholder="Beacon event number" data-bind="textInput: details.number">
+                    <div class="iap-need" data-bind="visible: detailProblem.number, text: detailProblem.number"></div></label>
                 <label class="iap-field"><span>Event type</span>
                     <select class="form-select form-select-sm" id="ev-type"
-                        data-bind="options: eventTypes, optionsCaption: 'Choose…', value: details.type"></select></label>
+                        data-bind="options: eventTypes, optionsCaption: 'Choose…', value: details.type"></select>
+                    <div class="iap-need" data-bind="visible: detailProblem.type, text: detailProblem.type"></div></label>
                 <label class="iap-field"><span>Issue number</span>
                     <input type="number" min="1" class="form-control form-control-sm" id="ev-issue"
-                        data-bind="textInput: details.issue"></label>
+                        data-bind="textInput: details.issue">
+                    <div class="iap-need" data-bind="visible: detailProblem.issue, text: detailProblem.issue"></div></label>
             </div>
 
             <h3 class="h6 mb-0">Authorisation</h3>
@@ -147,6 +156,7 @@
                         <!-- /ko -->
                     </div>
                     <div class="small text-body-secondary" role="status" data-bind="text: hq.message"></div>
+                    <div class="iap-need" data-bind="visible: $root.hqProblem, text: $root.hqProblem"></div>
                 </div>
                 <!-- /ko -->
                 <!-- ko if: isText -->
@@ -202,15 +212,21 @@
                 <!-- /ko -->
                 <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-add-strategy"
                     data-bind="click: addStrategy">+ Add strategy</button>
+                <div class="iap-need" data-bind="visible: problem, text: problem"></div>
             </div>
             <!-- /ko -->
             <!-- /ko -->
             <!-- ko template: { name: 'iap-block', foreach: trailing } --><!-- /ko -->
 
+            <!-- ko if: isExecution -->
+            <div class="iap-need" data-bind="visible: $root.objectivesProblem, text: $root.objectivesProblem"></div>
+            <!-- /ko -->
             <div class="d-flex gap-2 flex-wrap">
                 <!-- ko if: isExecution -->
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-add-objective"
                     data-bind="click: $root.addObjective">+ Add objective</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-add-preset"
+                    data-bind="click: $root.openPresets">+ Add objective preset</button>
                 <!-- /ko -->
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-add-block"
                     data-bind="click: addBlock">+ Add block</button>
@@ -311,6 +327,67 @@
     </div>
     <!-- /ko -->
 
+    <!-- ko if: presetsOpen -->
+    <div class="iap-backdrop">
+        <div class="iap-generator" id="iap-presets" role="dialog" aria-modal="true"
+            aria-labelledby="iap-presets-title">
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 me-auto" id="iap-presets-title">Objective presets</h2>
+                <button type="button" class="btn-close" aria-label="Close" data-bind="click: closePresets"></button>
+            </div>
+            <!-- ko foreach: presets -->
+            <div class="border rounded p-2 iap-preset">
+                <div class="d-flex align-items-start gap-2">
+                    <span class="fw-semibold small me-auto" data-bind="text: name"></span>
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+                        data-bind="click: add">Add</button>
+                </div>
+                <div class="small text-body-secondary iap-preset-preview" data-bind="html: preview"></div>
+            </div>
+            <!-- /ko -->
+            <button type="button" class="btn btn-primary align-self-end" data-bind="click: closePresets">Done</button>
+        </div>
+    </div>
+    <!-- /ko -->
+
+    <!-- ko with: warnings -->
+    <div class="iap-backdrop">
+        <div class="iap-generator" id="iap-warnings" role="dialog" aria-modal="true"
+            aria-labelledby="iap-warnings-title">
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 me-auto" id="iap-warnings-title">Generate current warnings</h2>
+                <button type="button" class="btn-close" aria-label="Close" data-bind="click: close"></button>
+            </div>
+
+            <!-- ko foreach: sources -->
+            <fieldset class="iap-source">
+                <legend class="iap-label" data-bind="text: name"></legend>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="small text-body-secondary me-auto" data-bind="text: description"></span>
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+                        data-bind="click: fetch, disable: loading">Refresh</button>
+                </div>
+                <div class="small text-body-secondary" role="status" data-bind="visible: loading">Getting warnings…</div>
+                <div class="small text-danger" role="alert" data-bind="visible: error, text: error"></div>
+                <div class="small text-body-secondary" data-bind="visible: none">No current warnings.</div>
+                <!-- ko foreach: items -->
+                <label class="form-check small"><input type="checkbox" class="form-check-input"
+                        data-bind="checked: selected"><span class="form-check-label"
+                        data-bind="text: text"></span></label>
+                <!-- /ko -->
+            </fieldset>
+            <!-- /ko -->
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="small text-body-secondary me-auto">Adds a link for each ticked warning.</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bind="click: close">Cancel</button>
+                <button type="button" class="btn btn-sm btn-primary" id="warnings-insert"
+                    data-bind="click: insert, disable: nothing, text: insertText"></button>
+            </div>
+        </div>
+    </div>
+    <!-- /ko -->
+
     <!-- ko with: exported -->
     <div class="iap-backdrop">
         <div class="iap-generator" id="iap-exported" role="dialog" aria-modal="true"
@@ -401,13 +478,15 @@
             <!-- ko if: isText -->
             <div data-bind="richText: { value: html, location: $root.details.location, hint: hint, label: title }"></div>
             <!-- /ko -->
-
-            <!-- ko if: extra -->
-            <div data-bind="visible: hasExtra">
-                <div class="small text-body-secondary mb-1">From the template settings (rewritten when they change)</div>
-                <div data-bind="richText: { value: extra, location: $root.details.location,
-                        hint: '', label: 'Wording from template settings' }"></div>
+            <div class="iap-need" data-bind="visible: problem, text: problem"></div>
+            <div class="small text-body-secondary iap-regenerates" data-bind="visible: regenerates">
+                <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i>Changing template settings will regenerate
+                this section
             </div>
+
+            <!-- ko if: offersLinks -->
+            <label class="form-check mb-0"><input type="checkbox" class="form-check-input iap-links-toggle"
+                    data-bind="checked: genericLinks"><span class="form-check-label">Include Generic Links</span></label>
             <!-- /ko -->
 
             <!-- ko if: locations -->
@@ -425,6 +504,7 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary iap-x" title="Remove location"
                     aria-label="Remove location" data-bind="click: remove">
                     <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <div class="iap-need" data-bind="visible: problem, text: problem"></div>
             </div>
             <!-- /ko -->
             <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-add-location"
@@ -445,6 +525,7 @@
                     aria-label="Remove person" data-bind="click: remove">
                     <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
+            <div class="iap-need" data-bind="visible: problem, text: problem"></div>
             <!-- /ko -->
             <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-add-person"
                 data-bind="click: personnel.add">+ Add person</button>
@@ -463,6 +544,7 @@
                     aria-label="Remove radio channel" data-bind="click: remove">
                     <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
+            <div class="iap-need" data-bind="visible: problem, text: problem"></div>
             <!-- /ko -->
             <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-add-radio"
                 data-bind="click: radio.add">+ Add radio channel</button>
@@ -478,7 +560,7 @@
                 <button type="button" class="btn btn-sm btn-outline-secondary iap-x" title="Remove contact"
                     aria-label="Remove contact" data-bind="click: remove">
                     <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-                <div class="iap-need" data-bind="visible: needsDetail">Add a phone or an email.</div>
+                <div class="iap-need" data-bind="visible: problem, text: problem"></div>
             </div>
             <!-- /ko -->
             <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-add-contact"

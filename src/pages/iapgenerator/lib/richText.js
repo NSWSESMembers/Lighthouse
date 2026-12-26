@@ -3,20 +3,30 @@
   saved draft goes through sanitise() before it is stored or shown.
 */
 
-const ALLOWED = ['B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'P', 'DIV', 'BR'];
+const ALLOWED = ['B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'P', 'DIV', 'BR', 'A'];
+const WEB_ADDRESS = /^https?:\/\//i;
 
 export function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-/** Keeps basic formatting, drops every other element and all attributes. */
+/** Keeps basic formatting and web links, drops every other element and attribute. */
 export function sanitise(html) {
   // DOMParser builds an inert document: nothing in it runs or loads.
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
   doc.querySelectorAll('script, style, template').forEach((el) => el.remove());
   [...doc.body.querySelectorAll('*')].reverse().forEach((el) => {
-    if (!ALLOWED.includes(el.tagName)) el.replaceWith(...el.childNodes);
-    else [...el.attributes].forEach((a) => el.removeAttribute(a.name));
+    const href = el.getAttribute('href') || '';
+    if (!ALLOWED.includes(el.tagName) || (el.tagName === 'A' && !WEB_ADDRESS.test(href))) {
+      el.replaceWith(...el.childNodes);
+      return;
+    }
+    [...el.attributes].forEach((a) => el.removeAttribute(a.name));
+    if (el.tagName !== 'A') return;
+    el.setAttribute('href', href);
+    // Following one must not leave the page and the unsaved plan.
+    el.setAttribute('target', '_blank');
+    el.setAttribute('rel', 'noopener noreferrer');
   });
   const empty = !doc.body.textContent.trim() && !doc.body.querySelector('li');
   return empty ? '' : doc.body.innerHTML;
@@ -24,9 +34,10 @@ export function sanitise(html) {
 
 /**
  * How an HQ is named in "the … Incident Controller". Zones have Zone in their
- * name already; anything else is a unit.
+ * name already; anything else is a unit. A cluster is neither, so loses both.
  */
 export function hqTitle(name) {
+  if (/\bcluster\b/i.test(name)) return name.replace(/\b(unit|zone)\b/gi, '').replace(/\s+/g, ' ').trim();
   return /\b(zone|unit|headquarters|hq)\b/i.test(name) ? name : `${name} Unit`;
 }
 

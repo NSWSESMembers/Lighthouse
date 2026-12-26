@@ -28,7 +28,7 @@ describe('the data file', () => {
     const saved = ['objectives', 'settings', 'templateId'];
     const screenOnly = [
       'step', 'chosenId', 'pendingId', 'tried', 'savedText', 'token', 'generator', 'previewMode', 'exported',
-      'exporting',
+      'exporting', 'exportTried', 'presetsOpen', 'warnings',
     ];
     expect(settable(storm()).sort()).toEqual([...saved, ...screenOnly].sort());
   });
@@ -43,8 +43,10 @@ describe('the data file', () => {
         .forEach((key) => {
           // Lists of rows: fill every column of a row.
           if (Array.isArray(block[key]())) {
+            if (!block[key]().length) block[key].add();
             settable(block[key]()[0]).forEach((column) => block[key]()[0][column](`${key}-${column}-${i}`));
           } else if (key === 'include') block.include(i % 2 === 0);
+          else if (key === 'genericLinks') block.genericLinks(true);
           else block[key](`${key}-${i}`);
         });
     });
@@ -70,6 +72,26 @@ describe('the data file', () => {
     } finally {
       template.settings.length = 0;
     }
+  });
+
+  it('renames a block saved under its old title, and gives it the links tick', () => {
+    const old = JSON.parse(fileOf(storm()));
+    const warnings = old.sections[0][3];
+    warnings.title = 'Warnings Current';
+    delete warnings.genericLinks;
+
+    const read = readDataFile(JSON.stringify(old));
+    expect(read.sections[0][3].title).toBe('Current Warnings');
+    expect(read.sections[0][3].genericLinks).toBe(false);
+  });
+
+  it('joins the settings wording an earlier file kept apart back onto its block', () => {
+    const old = JSON.parse(fileOf(storm()));
+    Object.assign(old.sections[4][1], { html: '<p>Mine.</p>', extra: '<p>Theirs.</p>', wording: 'Command' });
+
+    const [, command] = readDataFile(JSON.stringify(old)).sections[4];
+    expect(command.html).toBe('<p>Mine.</p><p>Theirs.</p>');
+    expect(command).not.toHaveProperty('extra');
   });
 
   it('gives an older file’s blocks what the template has gained since', () => {

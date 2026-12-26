@@ -311,6 +311,12 @@
 
 /* ---- generator window ------------------------------------------------- */
 
+.iap-preset-preview ul,
+.iap-preset-preview ol {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
 .iap-backdrop {
   position: fixed;
   inset: 0;
@@ -694,4 +700,37 @@
 .iap-strategy .iap-editor ol,
 .iap-strategies ol {
   list-style-type: lower-alpha;
+}
+
+/* The generic links sit in even columns under their block. */
+.iap-document .iap-links {
+  margin: .5em 0;
+  table-layout: fixed;
+}
+
+.iap-document .iap-links td {
+  padding-right: 1em;
+  vertical-align: top;
+}
+
+/* The page preview is white in both themes. */
+.iap-document a {
+  color: #0563c1;
+}
+
+/* Stays in view while the section it points at is scrolled. */
+.iap-export-error {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  font-weight: 600;
+}
+
+@media print {
+  .iap-export-error {
+    display: none !important;
+  }
 }

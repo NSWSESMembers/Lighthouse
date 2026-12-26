@@ -2,6 +2,7 @@
 import ko from 'knockout';
 import moment from 'moment';
 import {
+  OBJECTIVE_PRESETS,
   BLANK_TEMPLATE,
   EVENT_TYPES,
   LOCAL_TEMPLATES,
@@ -12,13 +13,16 @@ import {
   contactName,
 } from '../lib/templates.js';
 import { hqSearch } from '../lib/hqSearch.js';
-import { contactNeedsDetail, emptyContact, emptyLocation, emptyPerson, emptyRadio, planFromTemplate, textBlock } from '../lib/plan.js';
+import { blockFields, objectiveFields, requiredMissing } from '../lib/required.js';
+import { placeFloodPart } from '../lib/floodWording.js';
+import { contactProblem, locationProblem, needText, personProblem, radioProblem, emptyContact, emptyLocation, emptyPerson, emptyRadio, planFromTemplate, textBlock } from '../lib/plan.js';
 import { documentHtml, fileName } from '../lib/document.js';
 import { buildDocx } from '../lib/docx.js';
-import { escapeHtml } from '../lib/richText.js';
+import { escapeHtml, sanitise } from '../lib/richText.js';
 import { buildPdf } from '../lib/pdf.js';
 import { dataFileText, readDataFile } from '../lib/dataFile.js';
 import { SituationGeneratorVM } from './SituationGeneratorVM.js';
+import { WarningsGeneratorVM, withLinks } from './WarningsGeneratorVM.js';
 
 const REQUIRED = [
   ['date', 'Date'],
@@ -57,7 +61,7 @@ function includeAsTyped(block) {
   const written = ko.pureComputed(
     () =>
       !!block.html() ||
-      !!block.extra?.() ||
+      !!block.genericLinks?.() ||
       rows.some((list) => list.data().some((row) => filled(Object.values(row)))) ||
       // A role alone doesn't count: the list starts with one.
       !!block.personnel?.data().some((p) => filled([p.name, p.phone])),
@@ -75,6 +79,8 @@ function blockModel(data, removeFrom) {
     html: ko.observable(data.html),
     include: ko.observable(data.include),
     focus: ko.observable(false),
+    // The template settings rewrite part of it: the page says so under it.
+    regenerates: ko.observable(false),
     isText: data.kind === 'text',
     isPriorities: data.kind === 'priorities',
     isComms: data.kind === 'comms',
@@ -84,23 +90,31 @@ function blockModel(data, removeFrom) {
     contacts: null,
     locations: null,
     personnel: null,
+    genericLinks: null,
+    offersLinks: 'genericLinks' in data,
   };
   if (data.kind === 'comms') {
-    block.radio = rowList(data.radio, emptyRadio);
+    block.radio = rowList(data.radio, emptyRadio, (row) => {
+      row.problem = ko.pureComputed(() => radioProblem({ area: row.area(), channel: row.channel() }));
+    });
     block.contacts = rowList(data.contacts, emptyContact, (row) => {
-      row.needsDetail = ko.pureComputed(() => contactNeedsDetail({ phone: row.phone(), email: row.email() }));
+      row.problem = ko.pureComputed(() => contactProblem({ name: row.name(), phone: row.phone(), email: row.email() }));
     });
   }
-  if (data.locations) block.locations = rowList(data.locations, emptyLocation);
-  if (data.personnel) block.personnel = rowList(data.personnel, emptyPerson);
-  block.extra = null;
-  if (data.wording) {
-    block.wording = data.wording;
-    block.extra = ko.observable(data.extra);
-    block.hasExtra = ko.pureComputed(() => !!block.extra());
+  if (data.locations) {
+    block.locations = rowList(data.locations, emptyLocation, (row) => {
+      row.problem = ko.pureComputed(() => locationProblem({ name: row.name() }));
+    });
   }
+  if (data.personnel) {
+    block.personnel = rowList(data.personnel, emptyPerson, (row) => {
+      row.problem = ko.pureComputed(() => personProblem({ role: row.role(), name: row.name(), phone: row.phone() }));
+    });
+  }
+  if ('genericLinks' in data) block.genericLinks = ko.observable(!!data.genericLinks);
   if (!block.locked && !block.isPriorities) includeAsTyped(block);
   block.remove = () => removeFrom.remove(block);
+  block.problem = ko.pureComputed(() => needText(blockFields(block.data())));
   block.data = () => ({
     kind: block.kind,
     title: block.title(),
@@ -110,7 +124,7 @@ function blockModel(data, removeFrom) {
     locked: block.locked,
     custom: block.custom,
     ...(block.generator && { generator: block.generator }),
-    ...(block.extra && { wording: block.wording, extra: block.extra() }),
+    ...(block.genericLinks && { genericLinks: block.genericLinks() }),
     ...(block.radio && { radio: block.radio.data(), contacts: block.contacts.data() }),
     ...(block.locations && { locations: block.locations.data() }),
     ...(block.personnel && { personnel: block.personnel.data() }),
@@ -199,20 +213,20 @@ export function IapGeneratorPageVM(deps = {}) {
     settings.forEach((setting) => setting.value.subscribe(() => writeSettingsWording(id)));
   }
 
-  // A block's settings wording is rewritten only when what it says changes, so
-  // hand edits to it last until the setting behind it is changed.
+  // Only a change of setting rewrites anything, so hand edits last until then.
   function writeSettingsWording(id) {
-    const { settingsWording: wording, settingsText, settingsRows } = findTemplate(id) || {};
-    if (!wording) return;
+    const { settingsParts, settingsText, settingsRows } = findTemplate(id) || {};
+    if (!settingsParts) return;
     const values = Object.fromEntries(self.settings().map((s) => [s.key, s.value()]));
     self.sections
       .flatMap((s) => s.blocks())
-      .filter((block) => block.extra)
+      .filter((block) => !block.custom && settingsParts[block.title()])
       .forEach((block) => {
-        const text = wording[block.wording](values);
-        const changed = block.written !== undefined && block.written !== text;
-        if (block.extra() === null || changed) block.extra(text);
-        block.written = text;
+        const part = settingsParts[block.title()].text(values);
+        const changed = block.writtenPart !== undefined && block.writtenPart !== part;
+        if (changed) block.html(placeFloodPart(block.title(), block.html(), part));
+        block.writtenPart = part;
+        block.regenerates(true);
       });
     self.sections
       .flatMap((s) => s.blocks())
@@ -268,9 +282,25 @@ export function IapGeneratorPageVM(deps = {}) {
     objective.strategies(strategies.map((html) => strategyModel(objective.strategies, html)));
     objective.addStrategy = () => objective.strategies.push(strategyModel(objective.strategies, ''));
     objective.remove = () => self.objectives.remove(objective);
+    objective.problem = ko.pureComputed(() =>
+      needText(
+        objectiveFields({ name: objective.name(), strategies: objective.strategies().map((s) => s.html()) }),
+      ),
+    );
     return objective;
   }
   self.addObjective = () => self.objectives.push(objectiveModel({ name: '', strategies: [''] }));
+  self.objectivesProblem = ko.pureComputed(() =>
+    self.objectives().length ? '' : 'You need to add at least one objective.',
+  );
+  self.presetsOpen = ko.observable(false);
+  self.openPresets = () => self.presetsOpen(true);
+  self.closePresets = () => self.presetsOpen(false);
+  self.presets = OBJECTIVE_PRESETS.map(([name, strategies]) => ({
+    name,
+    preview: `<ul>${strategies.map((html) => `<li>${html}</li>`).join('')}</ul>`,
+    add: () => self.objectives.push(objectiveModel({ name, strategies })),
+  }));
 
   self.sections = SECTIONS.map((section, i) => {
     const blocks = ko.observableArray([]);
@@ -314,6 +344,7 @@ export function IapGeneratorPageVM(deps = {}) {
     fillController();
     fillContacts();
     applied = JSON.stringify(contentData());
+    self.exportTried(false);
     self.templateId(id);
     self.pendingId(null);
   }
@@ -371,8 +402,24 @@ export function IapGeneratorPageVM(deps = {}) {
   };
   self.replaceChanges = () => apply(self.pendingId());
 
+  // Another HQ running the floods has to be named.
+  function needsControllingHq() {
+    const values = Object.fromEntries(self.settings().map((s) => [s.key, s.value()]));
+    return values.floodControl === 'Another HQ' && !String(values.floodControlHq || '').trim();
+  }
+  // What to say under each Event details field, and under the Controlling HQ.
+  self.detailProblem = Object.fromEntries(
+    REQUIRED.map(([key, label]) => [
+      key,
+      ko.pureComputed(() => needText([!String(self.details[key]() || '').trim() && label])),
+    ]),
+  );
+  self.hqProblem = ko.pureComputed(() => needText([needsControllingHq() && 'Controlling HQ']));
   self.missing = ko.pureComputed(() =>
-    REQUIRED.filter(([key]) => !String(self.details[key]() || '').trim()).map(([, label]) => label),
+    [
+      ...REQUIRED.filter(([key]) => !String(self.details[key]() || '').trim()).map(([, label]) => label),
+      ...(needsControllingHq() ? ['Controlling HQ'] : []),
+    ],
   );
   self.errorText = ko.pureComputed(() => {
     if (!self.tried()) return '';
@@ -408,7 +455,13 @@ export function IapGeneratorPageVM(deps = {}) {
     current: ko.pureComputed(() => self.step() === index),
     done: ko.pureComputed(() => self.step() > index),
     disabled: ko.pureComputed(() => index > 0 && !self.ready()),
-    select: () => self.step(index),
+    select: () => {
+      if (index && needsControllingHq()) {
+        self.tried(true);
+        return self.step(0);
+      }
+      return self.step(index);
+    },
   });
   self.startStep = stepModel(0, '1', 'Event details', () => {
     const missing = self.missing().length;
@@ -444,9 +497,24 @@ export function IapGeneratorPageVM(deps = {}) {
   self.closeGenerator = () => {
     if (self.generator()) self.generator().dispose();
     self.generator(null);
+    self.warnings(null);
   };
+  self.warnings = ko.observable(null); // the open warnings window
   self.openGenerator = (block) => {
     self.closeGenerator();
+    if (block.generator === 'warnings') {
+      self.warnings(
+        new WarningsGeneratorVM({
+          params: deps.params,
+          sendMessage: deps.sendMessage,
+          requestPermission: deps.requestPermission,
+          fetchImpl: deps.fetchImpl,
+          insert: (links) => block.html(sanitise(withLinks(block.html(), links))),
+          close: self.closeGenerator,
+        }),
+      );
+      return;
+    }
     self.generator(
       new SituationGeneratorVM({
         client: deps.client,
@@ -526,8 +594,31 @@ export function IapGeneratorPageVM(deps = {}) {
   self.exporting = ko.observable(false);
   self.canExport = ko.pureComputed(() => self.ready() && !self.exporting());
   /** Word, PDF and the data file. All three are built before any is saved. */
+  // Everything still to fill, top of the page first.
+  self.problems = ko.pureComputed(() => {
+    if (!self.ready()) return [];
+    const details = self.missing();
+    return [
+      ...(details.length ? [{ step: 0, name: 'Event details', items: details }] : []),
+      ...requiredMissing(contentData()).map(({ section, items }) => ({
+        step: section + 1,
+        name: SECTIONS[section].name,
+        items,
+      })),
+    ];
+  });
+  self.exportTried = ko.observable(false);
+  self.exportError = ko.pureComputed(() =>
+    self.exportTried() && self.problems().length ? 'Cannot export yet. Missing required fields' : '',
+  );
   self.export = async () => {
     if (!self.canExport()) return;
+    const [first] = self.problems();
+    self.exportTried(!!first);
+    if (first) {
+      self.step(first.step);
+      return;
+    }
     self.exporting(true);
     self.savedText('Exporting…');
     try {

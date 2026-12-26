@@ -14,6 +14,7 @@ import { colourScheme, markPage, withKnockout } from '../shared/pageSetup.js';
 import { IapGeneratorPageVM } from './viewmodels/IapGeneratorPageVM.js';
 import { registerRichTextBinding } from './components/richText.js';
 import { PDF_FONT_FILES } from './lib/pdf.js';
+import { hostPatternFor, requestHostPermission } from '../../shared/optionalHostPermission.js';
 import BeaconClient from '../../shared/BeaconClient.js';
 const BeaconToken = require('../lib/shared_token_code.js');
 
@@ -78,6 +79,11 @@ document.addEventListener('DOMContentLoaded', function () {
       loadPdfAssets,
       confirm: (question) => window.confirm(question),
       print: () => window.print(),
+      sendMessage: (message) => new Promise((resolve) => chrome.runtime.sendMessage(message, resolve)),
+      // Asking says yes when the loaded manifest doesn't list the host, as after
+      // an update before the extension is reloaded, so check what was granted.
+      requestPermission: async (url) =>
+        (await requestHostPermission(url)) && chrome.permissions.contains({ origins: [hostPatternFor(url)] }),
     });
     window.iapGeneratorPageVM = vm; // for browser tests and the console
 
@@ -95,7 +101,7 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (vm.exported()) vm.closeExported();
-      else if (vm.generator()) vm.closeGenerator();
+      else if (vm.generator() || vm.warnings()) vm.closeGenerator();
       else if (vm.previewFull()) vm.halfPreview();
     });
     window.addEventListener('beforeunload', (e) => {

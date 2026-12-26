@@ -21,11 +21,16 @@ function templateBlock(sectionIndex, blockIndex, [title, html, kind]) {
     block.radio = [emptyRadio()];
     block.contacts = DEFAULT_CONTACTS.map((name) => emptyContact(name));
   }
-  if (title === 'Welfare') block.locations = [emptyLocation()];
+  if (title === 'Current Warnings') {
+    block.genericLinks = false;
+    block.generator = 'warnings';
+  }
+  if (title === 'Welfare') block.locations = [];
   if (title === 'Control') block.personnel = [{ ...emptyPerson(), role: 'Incident Controller' }];
   // Situation starts with only the current situation; the mission is always in.
   if (sectionIndex === 0) block.include = blockIndex === 0;
-  if (sectionIndex === 1) block.locked = true;
+  // These two have to be in every plan.
+  if (sectionIndex === 1 || title === 'Current Situation') block.locked = true;
   return block;
 }
 
@@ -38,13 +43,23 @@ export function planFromTemplate(templateId) {
     return out;
   });
   if (template.situationGenerator) sections[0][0].generator = 'situation';
-  sections.flat().forEach((block) => {
-    // null until the page has written it from the settings.
-    if (template.settingsWording?.[block.title]) Object.assign(block, { wording: block.title, extra: null });
-  });
   const objectives = template.objectives.map(([name, strategies]) => ({ name, strategies: [...strategies] }));
   return { sections, objectives };
 }
+
+/** The line under anything mandatory that is empty; '' when nothing is. */
+export function needText(fields) {
+  const names = fields.filter(Boolean).map((field) => `'${field}'`);
+  return names.length ? `You need to fill in ${names.join(', ')}.` : '';
+}
+
+// A row is wanted until it is removed, so a blank one still has to be filled.
+export const personProblem = ({ role, name }) => needText([!role.trim() && 'Role', !name.trim() && 'Name']);
+export const locationProblem = ({ name }) => needText([!name.trim() && 'Location name']);
+export const radioProblem = ({ area, channel }) =>
+  needText([!area.trim() && 'Division / Sector / HQ', !channel.trim() && 'Radio channel']);
+export const contactProblem = (contact) =>
+  needText([!contact.name.trim() && 'Name', contactNeedsDetail(contact) && 'Phone or Email']);
 
 /** A contact needs a phone number or an email address. */
 export const contactNeedsDetail = (c) => !c.phone.trim() && !c.email.trim();

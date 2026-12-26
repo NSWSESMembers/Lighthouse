@@ -7,8 +7,9 @@
 
 import JSZip from 'jszip';
 import { EXECUTION_INDEX, PRIORITIES } from './templates.js';
-import { LOCATIONS_HEADING, PERSONNEL_HEADING, blockText, blockRows, fillNames, formatDate, hidesTitle } from './document.js';
+import { LOCATIONS_HEADING, PERSONNEL_HEADING, blockRows, fillNames, formatDate, hidesTitle } from './document.js';
 import { fillLocation } from './richText.js';
+import { GENERIC_LINKS } from './genericLinks.js';
 
 const xml = (text) =>
   String(text)
@@ -33,9 +34,25 @@ const ABSTRACT = { strategy: 4, ordered: 27 };
 
 const numPr = (id, level = 0) => `<w:numPr><w:ilvl w:val="${level}"/><w:numId w:val="${id}"/></w:numPr>`;
 
-function run({ text, b, i, u, br }) {
-  const props = `${FONT}${b ? '<w:b/>' : ''}${i ? '<w:i/>' : ''}${SIZE}${u ? '<w:u w:val="single"/>' : ''}`;
-  return `<w:r><w:rPr>${props}</w:rPr>${br ? '<w:br/>' : `<w:t xml:space="preserve">${xml(text)}</w:t>`}</w:r>`;
+// The addresses linked to while the body is written, for the relationships.
+let linked = [];
+function linkId(url) {
+  if (!linked.includes(url)) linked.push(url);
+  return `rIdLink${linked.indexOf(url) + 1}`;
+}
+const linkRels = () =>
+  linked
+    .map(
+      (url) =>
+        `<Relationship Id="${linkId(url)}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xml(url)}" TargetMode="External"/>`,
+    )
+    .join('');
+
+function run({ text, b, i, u, br, link }) {
+  const colour = link ? '<w:color w:val="0563C1"/>' : '';
+  const props = `${FONT}${b ? '<w:b/>' : ''}${i ? '<w:i/>' : ''}${colour}${SIZE}${u || link ? '<w:u w:val="single"/>' : ''}`;
+  const xmlRun = `<w:r><w:rPr>${props}</w:rPr>${br ? '<w:br/>' : `<w:t xml:space="preserve">${xml(text)}</w:t>`}</w:r>`;
+  return link ? `<w:hyperlink r:id="${linkId(link)}">${xmlRun}</w:hyperlink>` : xmlRun;
 }
 
 // The paragraph mark's font is what Word draws list numbers and bullets in.
@@ -46,6 +63,24 @@ const bodyPara = (runs, { num, level, justify } = {}) =>
     `<w:pStyle w:val="SESBodyText"/>${num ? numPr(num, level) : ''}${SPACING}${justify ? '<w:jc w:val="both"/>' : ''}`,
     runs.map(run).join(''),
   );
+
+/** The generic links: one borderless column each. */
+function linksTable() {
+  const width = Math.floor(5000 / GENERIC_LINKS.length);
+  const none = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
+    .map((side) => `<w:${side} w:val="nil"/>`)
+    .join('');
+  const hyperlink = (link) =>
+    paragraph(`<w:pStyle w:val="SESBodyText"/>${SPACING}`, run({ text: link.name, link: link.url }));
+  const cells = GENERIC_LINKS.map(
+    ({ heading, links }) =>
+      `<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="pct"/></w:tcPr>${bodyPara([{ text: heading, b: true }])}${links.map(hyperlink).join('')}</w:tc>`,
+  ).join('');
+  return (
+    `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${none}</w:tblBorders></w:tblPr>` +
+    `<w:tblGrid>${'<w:gridCol w:w="3350"/>'.repeat(GENERIC_LINKS.length)}</w:tblGrid><w:tr>${cells}</w:tr></w:tbl>`
+  );
+}
 
 const subheading = (text) =>
   paragraph(
@@ -101,6 +136,10 @@ export function richParagraphs(html) {
         walk(child, format);
         current = null;
       } else {
+        if (tag === 'A') {
+          walk(child, { ...format, link: child.getAttribute('href') });
+          return;
+        }
         const flag = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u' }[tag];
         walk(child, flag ? { ...format, [flag]: true } : format);
       }
@@ -112,6 +151,7 @@ export function richParagraphs(html) {
 
 /** The body of the document, and the restarted lists it needs. */
 function writeBody(plan, parts) {
+  linked = [];
   const { details } = plan;
   const restarted = [];
   const restart = (abstract) => {
@@ -147,11 +187,13 @@ function writeBody(plan, parts) {
         : '';
     return (
       title +
-      rich(blockText(b), { justify: hidesTitle(b) }) +
+      rich(b.html, { justify: hidesTitle(b) }) +
       rows.radio.map((r) => bodyPara([{ text: `${r.area} - ${r.channel}` }])).join('') +
       rows.contacts.map((c) => bodyPara([{ text: c.name }, { text: ` ${c.details}` }])).join('') +
       listed(PERSONNEL_HEADING, rows.personnel) +
-      listed(LOCATIONS_HEADING, rows.locations)
+      listed(LOCATIONS_HEADING, rows.locations) +
+      // A paragraph must follow a table.
+      (b.genericLinks ? linksTable() + bodyPara([]) : '')
     );
   };
 
@@ -179,7 +221,7 @@ function writeBody(plan, parts) {
   const sections = plan.sections.map((blocks, i) => {
     const on = blocks.filter((b) => b.include);
     // As in the template, a blank line follows a list before the next block.
-    const spaced = (b) => b.kind === 'priorities' || /<\/(ul|ol)>$/.test(blockText(b)) || !!b.locations || !!b.personnel;
+    const spaced = (b) => b.kind === 'priorities' || /<\/(ul|ol)>$/.test(b.html) || !!b.locations || !!b.personnel;
     const render = (list) => list.map((b) => block(b) + (spaced(b) && b !== on[on.length - 1] ? bodyPara([]) : '')).join('');
     const body =
       i === EXECUTION_INDEX
@@ -238,6 +280,8 @@ export async function buildDocx(shell, plan) {
   const document = await read('word/document.xml');
   write('word/document.xml', document.replace('{{BODY}}', () => body));
   write('word/header2.xml', fill(await read('word/header2.xml'), values));
+  const rels = 'word/_rels/document.xml.rels';
+  write(rels, (await read(rels)).replace('</Relationships>', () => `${linkRels()}</Relationships>`));
   const numbering = await read('word/numbering.xml');
   write(
     'word/numbering.xml',

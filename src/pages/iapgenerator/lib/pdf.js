@@ -6,9 +6,10 @@
 
 import pdfMake from 'pdfmake/build/pdfmake.js';
 import { EXECUTION_INDEX, PRIORITIES, SECTIONS } from './templates.js';
-import { LOCATIONS_HEADING, PERSONNEL_HEADING, blockText, blockRows, fillNames, formatDate, hidesTitle } from './document.js';
+import { LOCATIONS_HEADING, PERSONNEL_HEADING, blockRows, fillNames, formatDate, hidesTitle } from './document.js';
 import { richParagraphs, strategyParts } from './docx.js';
 import { fillLocation } from './richText.js';
+import { GENERIC_LINKS } from './genericLinks.js';
 
 export const PDF_FONT_FILES = [
   'carlito-latin-400-normal.woff',
@@ -37,7 +38,13 @@ const textRuns = (runs) =>
   runs.map((r) =>
     r.br
       ? { text: '\n' }
-      : { text: r.text, bold: !!r.b, italics: !!r.i, ...(r.u && { decoration: 'underline' }) },
+      : {
+          text: r.text,
+          bold: !!r.b,
+          italics: !!r.i,
+          ...(r.u && { decoration: 'underline' }),
+          ...(r.link && { link: r.link, color: '#0563C1', decoration: 'underline' }),
+        },
   );
 
 const para = (runs, extra = {}) => ({ text: textRuns(runs), margin: [0, 2, 0, 2], ...extra });
@@ -80,7 +87,7 @@ function richContent(html, details) {
 function blockBody(block, details) {
   if (block.kind === 'priorities') return PRIORITIES.map((text, i) => listItem(`${i + 1}.`, [{ text }]));
   const rows = blockRows(block);
-  const out = richContent(blockText(block), details);
+  const out = richContent(block.html, details);
   out.push(...rows.radio.map((r) => para([{ text: `${r.area} - ${r.channel}` }])));
   out.push(...rows.contacts.map((c) => para([{ text: c.name }, { text: ` ${c.details}` }])));
   [
@@ -89,8 +96,21 @@ function blockBody(block, details) {
   ].forEach(([heading, lines]) => {
     if (lines.length) out.push(para([{ text: heading }]), ...lines.map((text) => bullet([{ text }])));
   });
+  if (block.genericLinks) out.push(linkColumns());
   return out;
 }
+
+const linkColumns = () => ({
+  columns: GENERIC_LINKS.map(({ heading, links }) => ({
+    width: '*',
+    stack: [
+      { text: heading, bold: true },
+      ...links.map(({ name, url }) => ({ text: name, link: url, color: '#0563C1', decoration: 'underline' })),
+    ],
+  })),
+  columnGap: 12,
+  margin: [0, 6, 0, 2],
+});
 
 function blockContent(block, details) {
   const body = blockBody(block, details);

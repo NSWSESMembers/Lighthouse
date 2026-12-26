@@ -11,6 +11,9 @@ import { planFromTemplate } from './plan.js';
 
 const APP = 'lighthouse-iap';
 
+/** Template blocks renamed since a file may have been saved: old to new. */
+const RENAMED = { 'Warnings Current': 'Current Warnings' };
+
 /**
  * Gives a template's blocks whatever they have gained since the file was
  * saved (a list, a generator), leaving everything in the file as it was.
@@ -37,8 +40,16 @@ function readPlan(draft) {
     if (!draft || draft.version !== 1 || draft.sections.length !== 6 || !draft.details) return null;
     draft.sections.forEach((blocks) => blocks.forEach((b) => {
       b.html = sanitise(b.html);
-      if (typeof b.extra === 'string') b.extra = sanitise(b.extra);
+      if (!b.custom) b.title = RENAMED[b.title] || b.title;
+      // Earlier files kept the settings' wording apart from the block's own.
+      if (typeof b.extra === 'string') b.html = sanitise(b.html + b.extra);
+      delete b.extra;
+      delete b.wording;
     }));
+    // Earlier files let this be left out.
+    draft.sections[0]
+      .filter((b) => !b.custom && b.title === 'Current Situation')
+      .forEach((b) => Object.assign(b, { locked: true, include: true }));
     draft.objectives = draft.objectives.map((o) => ({
       name: sanitise(o.name),
       strategies: o.strategies.map(sanitise),

@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
 import JSZip from 'jszip';
-import { PDF_FONT_FILES } from '../lib/pdf.js';
+import { PDF_FONT_FILES, pdfDefinition } from '../lib/pdf.js';
+import { buildDocx } from '../lib/docx.js';
 import { IapGeneratorPageVM } from './IapGeneratorPageVM.js';
 
 
@@ -15,6 +16,18 @@ function started(deps = {}, templateId = 'storm') {
   card.choose();
   vm.details.type('Severe Weather');
   vm.start();
+  return vm;
+}
+
+/** Fills what a Storm plan starts without, so it can be exported. */
+function complete(vm) {
+  const situation = vm.sections[0].blocks()[0];
+  if (!situation.html()) situation.html('Demo storm damage.');
+  const [control, , comms] = vm.sections[4].blocks();
+  control.personnel()[0].name('Sam Example');
+  comms.radio()[0].area('HQ');
+  comms.radio()[0].channel('SES 1');
+  comms.contacts()[0].phone('0000 000 000');
   return vm;
 }
 
@@ -48,7 +61,8 @@ describe('IapGeneratorPageVM', () => {
     expect(mission.blocks()[0].locked).toBe(true);
     expect(execution.blocks()[0].isPriorities).toBe(true);
     expect(vm.objectives()).toHaveLength(2);
-    expect(vm.previewHtml()).toContain('Storm activity across Demo City.');
+    // Current Situation is left for the user to write.
+    expect(vm.sections[0].blocks()[0].html()).toBe('');
   });
 
   it('lists key personnel under Control, with the phone optional', () => {
@@ -146,27 +160,28 @@ describe('IapGeneratorPageVM', () => {
     vm.details.location('Demo City');
     vm.templateCards[1].choose();
     const [control, command] = vm.sections[4].blocks();
+    expect([control.regenerates(), command.regenerates()]).toEqual([true, true]);
     const [where, hq, frao] = vm.settings();
     expect(control.html()).toContain('Storm Operations');
-    expect(control.extra()).toContain('<b>Flood Rescue</b>');
-    expect(control.extra()).toContain('All flood rescue incidents are under the control of NSW Police');
-    expect(control.extra()).not.toContain('non-rescue');
+    expect(control.html()).toContain('<b>Flood Rescue</b>');
+    expect(control.html()).toContain('All flood rescue incidents are under the control of NSW Police');
+    expect(control.html()).not.toContain('non-rescue');
     expect(vm.previewHtml()).toContain('The Demo City Unit Incident Controller remains in control');
-    expect(command.extra()).not.toContain('Flood Rescue');
-    expect(command.extra()).toContain('support agency personnel');
+    expect(command.html()).not.toContain('Flood Rescue');
+    expect(command.html()).toContain('support agency personnel');
 
     frao.value('Yes');
-    expect(control.extra()).toContain('control of the {hq} Incident Controller');
+    expect(control.html()).toContain('control of the {hq} Incident Controller');
 
     where.value('Another HQ');
     hq.value('Demo <Zone>');
-    expect(control.extra()).not.toContain('two Incident Controllers');
-    expect(control.extra()).toContain('the Demo &#60;Zone&#62; Incident Controller');
+    expect(control.html()).not.toContain('two Incident Controllers');
+    expect(control.html()).toContain('the Demo &lt;Zone&gt; Incident Controller');
     expect(control.html()).toContain('Storm Operations');
-    expect(command.extra()).toContain('Demo &#60;Zone&#62; Flood Rescue Cell/IMT');
+    expect(command.html()).toContain('Demo &lt;Zone&gt; Flood Rescue Cell/IMT');
     frao.value('No');
-    expect(control.extra()).toContain('control of NSW Police');
-    expect(command.extra()).toContain('Flood Rescue Cell/IMT');
+    expect(control.html()).toContain('control of NSW Police');
+    expect(command.html()).toContain('Flood Rescue Cell/IMT');
     expect(vm.previewHtml()).toContain('Flood Rescue Cell/IMT');
     const preview = vm.previewHtml();
     expect(preview.indexOf('Flood Rescue Cell/IMT')).toBeLessThan(preview.indexOf('All support agency personnel'));
@@ -191,12 +206,18 @@ describe('IapGeneratorPageVM', () => {
     where.value('Another HQ');
     expect(contacts()).toHaveLength(3);
 
-    // A hand edit survives saving and loading.
-    control.extra('<p>My flood wording</p>');
+    // Only the settings' part is rewritten, so other edits stay.
+    control.html(control.html().replace('all NSW SES storm operations', 'all storm work'));
+    command.html(command.html() + '<p>My own line.</p>');
+    where.value('Another HQ');
+    frao.value('Yes');
+    expect(control.html()).toContain('all storm work');
+    expect(control.html().match(/<b>Flood Rescue<\/b>/g)).toHaveLength(1);
+    expect(command.html()).toContain('My own line.');
+    expect(command.html().match(/Flood Rescue Cell/g)).toHaveLength(1);
     vm.save();
     const again = new IapGeneratorPageVM();
-    await again.openFile({ name: 'a.iap.json', text: async () => download.mock.calls[0][1] });
-    expect(again.sections[4].blocks()[0].extra()).toBe('<p>My flood wording</p>');
+    await again.openFile({ name: 'a.iap.json', text: async () => download.mock.calls.at(-1)[1] });
     expect(again.plan().sections).toEqual(vm.plan().sections);
   });
 
@@ -231,6 +252,166 @@ describe('IapGeneratorPageVM', () => {
     expect(mission.html()).toBe('My own mission');
   });
 
+  it('adds the generic links under the current warnings, and saves the tick', async () => {
+    const download = vi.fn();
+    const vm = new IapGeneratorPageVM({ download });
+    vm.templateCards[0].choose();
+    const warnings = vm.sections[0].blocks().find((b) => b.title() === 'Current Warnings');
+    expect(vm.previewHtml()).not.toContain('hazardwatch');
+    warnings.html('Flood Watch current.');
+    warnings.genericLinks(true);
+    expect(warnings.include()).toBe(true);
+    expect(vm.previewHtml()).toContain('Flood Watch current.');
+    expect(vm.previewHtml()).toContain('href="https://www.hazardwatch.gov.au/"');
+    vm.save();
+
+    const again = new IapGeneratorPageVM();
+    await again.openFile({ name: 'a.iap.json', text: async () => download.mock.calls[0][1] });
+    expect(again.plan().sections).toEqual(vm.plan().sections);
+  });
+
+  it('says what to fill in under each mandatory field, until it is filled or the row removed', () => {
+    const vm = started();
+    const [control, , comms] = vm.sections[4].blocks();
+    const person = control.personnel()[0];
+    expect(person.problem()).toBe("You need to fill in 'Name'.");
+    person.role('');
+    expect(person.problem()).toBe("You need to fill in 'Role', 'Name'.");
+    person.role('Duty Officer');
+    person.name('Alex Demo');
+    expect(person.problem()).toBe('');
+    expect(vm.previewHtml()).toContain('Duty Officer - Alex Demo');
+    expect(comms.radio()[0].problem()).toBe("You need to fill in 'Division / Sector / HQ', 'Radio channel'.");
+    expect(comms.contacts()[0].problem()).toBe("You need to fill in 'Phone or Email'.");
+    control.personnel.add();
+    expect(vm.problems().flatMap((p) => p.items)).toContain('a role and name for Key IMT Personnel');
+
+    control.html('');
+    control.personnel().forEach((row) => row.remove());
+    control.personnel().forEach((row) => row.remove());
+    control.include(true);
+    expect(control.problem()).toBe("You need to fill in 'Control'.");
+
+    vm.details.number('');
+    expect(vm.detailProblem.number()).toBe("You need to fill in 'Event number'.");
+    const objective = vm.objectives()[0];
+    objective.name('');
+    expect(objective.problem()).toBe("You need to fill in 'Objective name'.");
+  });
+
+  it('will not export until every section is filled, and goes to the first that isn’t', async () => {
+    const download = vi.fn();
+    const vm = started({ download, ...exportDeps });
+    vm.sections[0].blocks()[0].html('Demo storm damage.');
+    await vm.export();
+    expect(download).not.toHaveBeenCalled();
+    expect(vm.step()).toBe(5);
+    expect(vm.exportError()).toBe('Cannot export yet. Missing required fields');
+    vm.details.number('');
+    await vm.export();
+    expect(vm.step()).toBe(0);
+    vm.details.number('EV-0001');
+    complete(vm);
+    expect(vm.exportError()).toBe('');
+    await vm.export();
+    expect(download).toHaveBeenCalledTimes(3);
+  });
+
+  it('will not go past Event details until the Controlling HQ is chosen', () => {
+    const vm = started({}, 'storm-flood');
+    vm.step(0);
+    vm.settings()[0].value('Another HQ');
+    expect(vm.hqProblem()).toBe("You need to fill in 'Controlling HQ'.");
+    vm.start();
+    vm.steps[0].select();
+    expect(vm.step()).toBe(0);
+    vm.settings()[1].value('Demo Zone');
+    vm.start();
+    expect(vm.step()).toBe(1);
+  });
+
+  it('requires the current situation and an objective, and offers the objective presets', () => {
+    const vm = started();
+    vm.sections[0].blocks()[0].html('Demo storm damage.');
+    const situation = vm.sections[0].blocks()[0];
+    expect(situation.locked).toBe(true);
+    expect(vm.sections[3].blocks().find((b) => b.locations).locations()).toEqual([]);
+    vm.objectives().forEach((o) => o.remove());
+    vm.objectives().forEach((o) => o.remove());
+    expect(vm.objectivesProblem()).toBe('You need to add at least one objective.');
+    expect(vm.problems()[0]).toMatchObject({ name: 'Execution', items: ['at least one objective'] });
+    const [flood] = vm.presets;
+    flood.add();
+    expect(vm.objectives()[0].name()).toBe('Management of Local Flood Rescue Response');
+    expect(vm.objectivesProblem()).toBe('');
+  });
+
+  it('adds no Unit or Zone to a cluster’s name', () => {
+    const vm = started();
+    vm.details.location('Demo Zone Cluster');
+    expect(vm.previewHtml()).toContain('The Demo Cluster Incident Controller');
+  });
+
+  it('inserts a link for each warning ticked in the Current Warnings generator', async () => {
+    const xml = `<rss><channel><item><title>26/14:57 EDT Minor Flood Warning for the Demo River</title>
+      <link>http://reg.bom.gov.au/demo.shtml</link></item></channel></rss>`;
+    const vm = started({
+      sendMessage: async () => ({
+        features: [
+          {
+            properties: {
+              'hw_AustralianWarningSystem:WarningLevel': 'Advice',
+              hw_title: 'Demo Town flooding',
+              hw_id: 'https://hazardwatch.gov.au/alert/1',
+            },
+          },
+        ],
+      }),
+      requestPermission: async () => true,
+      fetchImpl: async () => ({ ok: true, text: async () => xml }),
+    });
+    const block = vm.sections[0].blocks().find((b) => b.title() === 'Current Warnings');
+    vm.openGenerator(block);
+    const window_ = vm.warnings();
+    await Promise.all(window_.sources.map((s) => s.fetch()));
+    expect(window_.count()).toBe(0);
+    window_.sources.forEach((s) => s.items()[0].selected(true));
+    window_.insert();
+    expect(vm.warnings()).toBeNull();
+    expect(block.include()).toBe(true);
+    expect(block.html()).toContain('>Advice: Demo Town flooding</a>');
+    expect(block.html()).toContain('href="https://reg.bom.gov.au/demo.shtml"');
+    expect(block.html()).toContain('>Minor Flood Warning for the Demo River</a>');
+
+    expect(block.html()).toMatch(
+      /^<p><b>HazardsNearMe<\/b><\/p><ul><li>.*<\/ul><p><b>Bureau of Meteorology<\/b><\/p><ul><li>/,
+    );
+
+    // The links are still links in the Word and PDF copies.
+    const zip = await JSZip.loadAsync(await buildDocx(await exportDeps.loadShell(), vm.plan()));
+    expect(await zip.file('word/_rels/document.xml.rels').async('string')).toContain(
+      'Target="https://reg.bom.gov.au/demo.shtml" TargetMode="External"',
+    );
+    expect(await zip.file('word/document.xml').async('string')).toContain('<w:hyperlink r:id="rIdLink1">');
+    expect(JSON.stringify(pdfDefinition(vm.plan(), 'logo').content)).toContain('"link":"https://reg.bom.gov.au/demo.shtml"');
+
+    // The same warnings are not added twice.
+    const before = block.html();
+    vm.openGenerator(block);
+    await vm.warnings().sources[1].fetch();
+    vm.warnings().sources[1].items()[0].selected(true);
+    vm.warnings().insert();
+    expect(block.html()).toBe(before);
+  });
+
+  it('says so when the Bureau’s feed isn’t allowed', async () => {
+    const vm = started({ requestPermission: async () => false });
+    vm.openGenerator(vm.sections[0].blocks().find((b) => b.title() === 'Current Warnings'));
+    const [, bom] = vm.warnings().sources;
+    await bom.fetch();
+    expect(bom.error()).toContain('Reload Lighthouse');
+  });
+
   it('includes added blocks and welfare locations, and leaves unticked blocks out', () => {
     const vm = started();
     const [situation, , , admin] = vm.sections;
@@ -239,6 +420,7 @@ describe('IapGeneratorPageVM', () => {
     added.title('Road closures');
     expect(added.custom).toBe(true);
     const welfare = admin.blocks().find((b) => b.locations);
+    welfare.locations.add();
     welfare.locations()[0].name('Demo Hall');
     welfare.locations()[0].hours('0600-2200');
     const html = vm.previewHtml();
@@ -277,9 +459,9 @@ describe('IapGeneratorPageVM', () => {
     const comms = vm.sections[4].blocks().find((b) => b.isComms);
     const contact = comms.contacts()[0];
     expect(contact.name()).toBe(`${vm.details.location()} ICC`.trim());
-    expect(contact.needsDetail()).toBe(true);
+    expect(contact.problem()).toBe("You need to fill in 'Phone or Email'.");
     contact.email('ic@example.com');
-    expect(contact.needsDetail()).toBe(false);
+    expect(contact.problem()).toBe('');
   });
 
   it('asks before a new template replaces edits', () => {
@@ -318,6 +500,7 @@ describe('IapGeneratorPageVM', () => {
     const download = vi.fn();
     const vm = started({ download, ...exportDeps });
     vm.sections[0].blocks()[0].html('<b>Trees</b> down<ul><li>one<ul><li>two</li></ul></li></ul>');
+    complete(vm);
     await vm.export();
     expect(vm.unsaved()).toBe(false);
     expect(vm.exported()).toMatchObject({ data: 'IAP EV-0001 Issue 1 2026-10-15.iap.json' });
@@ -354,6 +537,7 @@ describe('IapGeneratorPageVM', () => {
     const vm = started({ download, ...exportDeps });
     vm.details.icName('Sam Example');
     vm.sections[0].blocks()[0].html('<ol><li><b>Trees</b> &amp; wires down</li></ol>');
+    complete(vm);
     await vm.export();
     const [name, content] = download.mock.calls[0];
     expect(name).toBe('IAP EV-0001 Issue 1 2026-10-15.docx');

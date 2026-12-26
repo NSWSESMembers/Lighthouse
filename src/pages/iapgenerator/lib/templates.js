@@ -8,10 +8,10 @@
 
 import {
   AGENCY_COMMAND,
+  FLOOD_CONTROL_START,
+  FLOOD_PARTS,
   FLOOD_TEXT,
-  FLOOD_WORDING,
   SES_COMMAND,
-  STORM_CONTROL,
   STORM_MISSION,
   floodRows,
 } from './floodWording.js';
@@ -50,7 +50,7 @@ export const HINTS = {
   'Current Situation': 'What has happened so far and where',
   'Current Weather': 'Current BoM observations',
   'Situation Forecast': 'BoM forecast for the next operational period',
-  'Warnings Current': 'Current Severe Weather and Flood warnings',
+  'Current Warnings': 'Current Severe Weather and Flood warnings',
 };
 
 // `{location}` here becomes the Event location, and follows it (see the VM).
@@ -76,7 +76,7 @@ const FATIGUE =
   ) +
   '</li></ul>';
 const COMMS = ['Communications', null, 'comms'];
-const SITUATION = ['Current Situation', 'Current Weather', 'Situation Forecast', 'Warnings Current'];
+const SITUATION = ['Current Situation', 'Current Weather', 'Situation Forecast', 'Current Warnings'];
 
 const blank = {
   id: 'blank',
@@ -106,7 +106,7 @@ const storm = {
   // answer to another, `showWhen: {key, value}`.
   settings: [],
   sections: [
-    SITUATION.map((title, i) => [title, i ? '' : 'Storm activity across {location}.']),
+    SITUATION.map((title) => [title, '']),
     [
       ['Mission statement', STORM_MISSION],
     ],
@@ -114,7 +114,7 @@ const storm = {
     [
       [
         'Recordkeeping',
-        'BEACON is to be used to record all information related to an incident. Where possible, before and after photos should be taken and attached to the relevant Beacon Incident.',
+        'BEACON is to be used to record all information related to incidents. Where possible, before and after photos should be taken and attached to the relevant Beacon Incident.',
       ],
       [
         'Welfare',
@@ -195,16 +195,12 @@ const stormFlood = {
   id: 'storm-flood',
   name: 'Storm + Flood',
   description: 'Storm and flood response template.',
-  // Extra wording under these blocks, rewritten when the settings change.
-  settingsWording: FLOOD_WORDING,
+  // Parts of these blocks that are rewritten when the settings change.
+  settingsParts: FLOOD_PARTS,
   // Blocks' own text that changes with them.
   settingsText: FLOOD_TEXT,
   sections: storm.sections.map((blocks) =>
-    blocks.map((block) => {
-      if (block[0] === 'Control') return ['Control', STORM_CONTROL];
-      // The rest of Command comes from the settings wording.
-      return block[0] === 'Command' ? ['Command', SES_COMMAND] : block;
-    }),
+    blocks.map((block) => (block[0] === 'Control' ? ['Control', FLOOD_CONTROL_START] : block)),
   ),
   objectives: [FLOOD_OBJECTIVE, ...storm.objectives],
   // And these rows in Communications.
@@ -229,5 +225,7 @@ const stormFlood = {
   ],
 };
 export const LOCAL_TEMPLATES = [storm, stormFlood];
+/** The library behind "Add objective preset". */
+export const OBJECTIVE_PRESETS = stormFlood.objectives;
 export const BLANK_TEMPLATE = blank;
 export const findTemplate = (id) => [blank, ...LOCAL_TEMPLATES].find((t) => t.id === id);

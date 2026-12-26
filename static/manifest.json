@@ -40,7 +40,8 @@
   ],
   "optional_host_permissions": [
     "https://beacon-test-comms.azurewebsites.net/*",
-    "https://beacon-dev-comms.azurewebsites.net/*"
+    "https://beacon-dev-comms.azurewebsites.net/*",
+    "https://www.bom.gov.au/*"
   ],
   "permissions": [
     "storage",
