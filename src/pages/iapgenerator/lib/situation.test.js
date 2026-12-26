@@ -11,7 +11,7 @@ describe('weatherSentence', () => {
         'This has the risk to cause an increase in operational activity.',
     );
     expect(weatherSentence({ type: 'Severe Thunderstorm', location: 'Demo City', timing: 'impacted' })).toBe(
-      'A Severe Thunderstorm impacted the Demo City resulting in an increase in operational activity.',
+      'A Severe Thunderstorm has impacted the Demo City resulting in an increase in operational activity.',
     );
   });
 });

@@ -23,6 +23,20 @@ function control(s) {
   return `${heading}<p>A Flood Rescue Area of Operations (FRAO) has been declared for the {location} area. Flood rescues are under the control of the ${controller} Incident Controller.</p>`;
 }
 
+/** Storm's mission statement, and the one for running floods here as well. */
+export const STORM_MISSION =
+  'The mission is to prepare for, coordinate and control storm response and recovery operations within {location}, in line with the NSW SES State Controller and Incident Controller’s priorities.';
+const FLOOD_MISSION =
+  'The mission is to prepare for, coordinate and control storm and flood response operations within the NSW SES {hq} Area of Operations, in line with the NSW SES State Controller and Incident Controller’s priorities.';
+
+/**
+ * Blocks whose own text the settings replace, by title. Unlike the wording
+ * below, one the user has edited is left as it is.
+ */
+export const FLOOD_TEXT = {
+  'Mission statement': (s) => (!elsewhere(s) && s.fraoDeclared === 'Yes' ? FLOOD_MISSION : STORM_MISSION),
+};
+
 /** The Command block's own paragraph, and the one that closes it. */
 export const SES_COMMAND =
   '<p>All NSW SES Personnel remain under the command of the {hq} Incident Controller and their respective Commanders and Team Leaders.</p>';

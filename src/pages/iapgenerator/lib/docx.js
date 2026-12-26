@@ -53,11 +53,19 @@ const subheading = (text) =>
     `<w:r><w:rPr>${SUBHEADING_RUN}</w:rPr><w:t xml:space="preserve">${xml(text)}</w:t></w:r>`,
   );
 
-const strategyPara = (runs, num) =>
+// A strategy is numbered; its sub-points take the next levels (a, b, c).
+const strategyPara = (runs, num, level = 0) =>
   paragraph(
-    `<w:pStyle w:val="BodyText"/><w:widowControl w:val="0"/>${numPr(num)}${BODY_TEXT_END}`,
-    [{ text: 'Strategy – ', b: true }, ...runs].map(run).join(''),
+    `<w:pStyle w:val="BodyText"/><w:widowControl w:val="0"/>${numPr(num, level)}${BODY_TEXT_END}`,
+    [...(level ? [] : [{ text: 'Strategy – ', b: true }]), ...runs].map(run).join(''),
   );
+
+/** A strategy's own sentence, and any sub-points listed under it. */
+export function strategyParts(paragraphs) {
+  const first = paragraphs.findIndex((p) => p.list);
+  const at = first < 0 ? paragraphs.length : first;
+  return { runs: paragraphs.slice(0, at).flatMap((p) => p.runs), subs: paragraphs.slice(at) };
+}
 
 /** Splits sanitised rich text into paragraphs of formatted runs. */
 export function richParagraphs(html) {
@@ -155,9 +163,14 @@ function writeBody(plan, parts) {
         return (
           subheading(`Objective ${i + 1}: ${name.map((p) => p.runs.map((r) => r.text || ' ').join('')).join(' ')}`) +
           o.strategies
-            .map((s) => richParagraphs(fillLocation(s, details.location)).flatMap((p) => p.runs))
-            .filter((runs) => runs.length)
-            .map((runs) => strategyPara(runs, num))
+            .map((s) => richParagraphs(fillLocation(s, details.location)))
+            .filter((paragraphs) => paragraphs.length)
+            .map(strategyParts)
+            .map(
+              ({ runs, subs }) =>
+                strategyPara(runs, num) +
+                subs.map((p) => strategyPara(p.runs, num, (p.list ? p.list.level : 0) + 1)).join(''),
+            )
             .join('')
         );
       })

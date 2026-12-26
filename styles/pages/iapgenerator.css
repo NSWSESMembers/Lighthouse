@@ -689,3 +689,9 @@
   max-height: 14rem;
   overflow-y: auto;
 }
+
+/* Sub-points under a strategy are lettered, as in the Word file. */
+.iap-strategy .iap-editor ol,
+.iap-strategies ol {
+  list-style-type: lower-alpha;
+}

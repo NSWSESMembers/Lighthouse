@@ -6,7 +6,15 @@
   event location until the block is edited.
 */
 
-import { AGENCY_COMMAND, FLOOD_WORDING, SES_COMMAND, STORM_CONTROL, floodRows } from './floodWording.js';
+import {
+  AGENCY_COMMAND,
+  FLOOD_TEXT,
+  FLOOD_WORDING,
+  SES_COMMAND,
+  STORM_CONTROL,
+  STORM_MISSION,
+  floodRows,
+} from './floodWording.js';
 
 export const EVENT_TYPES = ['Severe Weather', 'Severe Thunderstorm'];
 
@@ -100,10 +108,7 @@ const storm = {
   sections: [
     SITUATION.map((title, i) => [title, i ? '' : 'Storm activity across {location}.']),
     [
-      [
-        'Mission statement',
-        'The mission is to prepare for, coordinate and control storm response and recovery operations within {location}, in line with the NSW SES State Controller and Incident Controller’s priorities.',
-      ],
+      ['Mission statement', STORM_MISSION],
     ],
     [],
     [
@@ -165,6 +170,26 @@ const storm = {
   ],
 };
 // The same as Storm for now: give it its own wording here as it differs.
+const sub = (...items) => `<ol>${items.map((item) => `<li>${item}</li>`).join('')}</ol>`;
+const FLOOD_OBJECTIVE = [
+  'Management of Local Flood Rescue Response',
+  [
+    'Ensure appropriate Flood Rescue resourcing.' +
+      sub(
+        'Operational Pre-positioning of Flood Rescue Teams to ensure a rapid response as approved by the Local Commander.',
+        'Maintaining awareness of Flood Rescue resources in Cluster and neighbouring units.',
+        'Liaising with NSW Police and requesting inter-agency rescue resources where required.',
+      ),
+    'Conducting operations in line with the NSW SES Flood Rescue Operations Policies, Procedures and Manuals.',
+    'Liaising with stakeholders and the community to mitigate and remediate the risk of flood related incidents.' +
+      sub(
+        'Organising the closure of flood affected roads by NSW Police, Transport NSW and Local Government.',
+        'Organising the relevant road authority to undertake emergency road maintenance (e.g. drain clearing).',
+        'Utilising Media to relay standard SES public information methods and where required, specific messages.',
+      ),
+  ],
+];
+
 const stormFlood = {
   ...storm,
   id: 'storm-flood',
@@ -172,6 +197,8 @@ const stormFlood = {
   description: 'Storm and flood response template.',
   // Extra wording under these blocks, rewritten when the settings change.
   settingsWording: FLOOD_WORDING,
+  // Blocks' own text that changes with them.
+  settingsText: FLOOD_TEXT,
   sections: storm.sections.map((blocks) =>
     blocks.map((block) => {
       if (block[0] === 'Control') return ['Control', STORM_CONTROL];
@@ -179,6 +206,7 @@ const stormFlood = {
       return block[0] === 'Command' ? ['Command', SES_COMMAND] : block;
     }),
   ),
+  objectives: [FLOOD_OBJECTIVE, ...storm.objectives],
   // And these rows in Communications.
   settingsRows: floodRows,
   settings: [

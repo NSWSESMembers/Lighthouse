@@ -78,7 +78,7 @@ function objectivesHtml(objectives, location, gap) {
   return objectives
     .map(
       (o, i) =>
-        `<h3>Objective ${i + 1}: ${o.name ? fillLocation(o.name, location) : gap('Name this objective')}</h3><ol>` +
+        `<h3>Objective ${i + 1}: ${o.name ? fillLocation(o.name, location) : gap('Name this objective')}</h3><ol class="iap-strategies">` +
         o.strategies
           .filter(Boolean)
           .map((s) => `<li><b>Strategy –</b> ${fillLocation(s, location)}</li>`)

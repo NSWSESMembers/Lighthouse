@@ -202,7 +202,7 @@ export function IapGeneratorPageVM(deps = {}) {
   // A block's settings wording is rewritten only when what it says changes, so
   // hand edits to it last until the setting behind it is changed.
   function writeSettingsWording(id) {
-    const { settingsWording: wording, settingsRows } = findTemplate(id) || {};
+    const { settingsWording: wording, settingsText, settingsRows } = findTemplate(id) || {};
     if (!wording) return;
     const values = Object.fromEntries(self.settings().map((s) => [s.key, s.value()]));
     self.sections
@@ -213,6 +213,15 @@ export function IapGeneratorPageVM(deps = {}) {
         const changed = block.written !== undefined && block.written !== text;
         if (block.extra() === null || changed) block.extra(text);
         block.written = text;
+      });
+    self.sections
+      .flatMap((s) => s.blocks())
+      .filter((block) => !block.custom && settingsText?.[block.title()])
+      .forEach((block) => {
+        const text = settingsText[block.title()](values);
+        // Still as last written, so nobody's edit is lost.
+        if (block.html() === block.writtenText) block.html(text);
+        block.writtenText = text;
       });
     if (settingsRows) {
       const rows = settingsRows(values);

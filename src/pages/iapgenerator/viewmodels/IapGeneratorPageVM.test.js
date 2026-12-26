@@ -84,7 +84,11 @@ describe('IapGeneratorPageVM', () => {
     vm.templateCards[1].choose();
     expect(vm.templateName()).toBe('Template: Storm + Flood (Local)');
     expect(vm.sections[0].blocks()[0].generator).toBe('situation');
-    expect(vm.objectives()).toHaveLength(2);
+    expect(vm.objectives().map((o) => o.name())).toEqual([
+      'Management of Local Flood Rescue Response',
+      'Ensure the safety of the community',
+      'Liaise with Key Stakeholders and the Community',
+    ]);
     vm.save();
 
     const again = new IapGeneratorPageVM();
@@ -209,6 +213,22 @@ describe('IapGeneratorPageVM', () => {
     contact().name('Duty Officer');
     vm.details.location('Demo City');
     expect(contact().name()).toBe('Duty Officer');
+  });
+
+  it('widens the mission to floods when this HQ runs a declared FRAO, unless it has been edited', () => {
+    const vm = new IapGeneratorPageVM({ hqName: 'Demo City' });
+    vm.templateCards[1].choose();
+    const [mission] = vm.sections[1].blocks();
+    const [where, , frao] = vm.settings();
+    frao.value('Yes');
+    expect(vm.previewHtml()).toContain(
+      'control storm and flood response operations within the NSW SES Demo City Unit Area of Operations',
+    );
+    where.value('Another HQ');
+    expect(mission.html()).toContain('storm response and recovery operations');
+    mission.html('My own mission');
+    where.value('This HQ');
+    expect(mission.html()).toBe('My own mission');
   });
 
   it('includes added blocks and welfare locations, and leaves unticked blocks out', () => {

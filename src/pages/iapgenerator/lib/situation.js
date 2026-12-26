@@ -54,7 +54,7 @@ export function weatherSentence({ type, location, timing }) {
   if (timing === 'forecast') {
     return `The Bureau of Meteorology forecast that a ${event} will impact the ${where}. This has the risk to cause an increase in operational activity.`;
   }
-  const impact = timing === 'impacted' ? 'impacted' : 'is impacting';
+  const impact = timing === 'impacted' ? 'has impacted' : 'is impacting';
   return `A ${event} ${impact} the ${where} resulting in an increase in operational activity.`;
 }
 

@@ -7,7 +7,7 @@
 import pdfMake from 'pdfmake/build/pdfmake.js';
 import { EXECUTION_INDEX, PRIORITIES, SECTIONS } from './templates.js';
 import { LOCATIONS_HEADING, PERSONNEL_HEADING, blockText, blockRows, fillNames, formatDate, hidesTitle } from './document.js';
-import { richParagraphs } from './docx.js';
+import { richParagraphs, strategyParts } from './docx.js';
 import { fillLocation } from './richText.js';
 
 export const PDF_FONT_FILES = [
@@ -98,14 +98,27 @@ function blockContent(block, details) {
 }
 
 function objectivesContent(objectives, location) {
-  const plain = (html) => richParagraphs(fillLocation(html, location)).flatMap((p) => p.runs);
+  const read = (html) => richParagraphs(fillLocation(html, location));
+  const plain = (html) => read(html).flatMap((p) => p.runs);
   return objectives.flatMap((o, i) =>
     headed(
       subheading(`Objective ${i + 1}: ${plain(o.name).map((r) => r.text || ' ').join('')}`),
       o.strategies
-        .map(plain)
-        .filter((runs) => runs.length)
-        .map((runs, n) => listItem(`${n + 1}.`, [{ text: 'Strategy – ', b: true }, ...runs], 0, { lineHeight: 1.15 })),
+        .map(read)
+        .filter((paragraphs) => paragraphs.length)
+        .flatMap((paragraphs, n) => {
+          const { runs, subs } = strategyParts(paragraphs);
+          const counters = new Map();
+          return [
+            listItem(`${n + 1}.`, [{ text: 'Strategy – ', b: true }, ...runs], 0, { lineHeight: 1.15 }),
+            ...subs.map(({ list, runs: subRuns }) => {
+              if (list?.type === 'UL') return bullet(subRuns, list.level + 1);
+              if (!list) return listItem('', subRuns, 1);
+              counters.set(list.key, (counters.get(list.key) || 0) + 1);
+              return listItem(`${String.fromCharCode(96 + counters.get(list.key))}.`, subRuns, list.level + 1);
+            }),
+          ];
+        }),
     ),
   );
 }
