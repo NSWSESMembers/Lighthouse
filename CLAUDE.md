@@ -172,6 +172,12 @@ emulates a dark OS colour scheme.
   the user's Beacon cookies and Beacon returns 401 despite a valid bearer
   token. Keep it, and use it on any new direct `fetch` to Beacon.
 
+- **IAP Generator save/load.** Save draft and Export write the whole plan to a
+  `.iap.json` file (`src/pages/iapgenerator/lib/dataFile.js`), and there is no
+  browser storage. Anything new the user can set must be in that file and come
+  back on Load from file, and older files must still load; `dataFile.test.js`
+  checks this.
+
 ## User-facing docs
 
 The LAD user guide (`docs/lad/`), the Incident Statistics guide

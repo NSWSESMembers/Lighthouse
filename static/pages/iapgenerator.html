@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lighthouse - IAP Generator</title>
+</head>
+
+<body style="opacity:0; transition: opacity .25s ease;">
+
+    <header class="lh-page-header">
+        <div class="container-fluid py-2 d-flex align-items-center gap-2 flex-wrap">
+            <img class="brand-icon" src="../icons/lighthouse64.png" alt="">
+            <div class="me-auto">
+                <h1 class="h5 mb-0">IAP Generator</h1>
+                <div class="small text-body-secondary" data-bind="text: subtitle"></div>
+            </div>
+            <a class="btn btn-sm guide-link" target="_blank" rel="noopener"
+                href="https://lighthouse.ses.nsw.gov.au/guides.html">
+                <i class="fa-regular fa-circle-question me-1" aria-hidden="true"></i>Guide
+            </a>
+        </div>
+    </header>
+
+    <div class="iap-bar">
+        <div class="container-fluid py-2 d-flex align-items-center gap-2 flex-wrap">
+            <span class="small text-body-secondary me-auto" data-bind="text: templateName"></span>
+            <span class="small text-body-secondary" role="status" data-bind="text: savedText"></span>
+            <button type="button" class="btn btn-sm btn-outline-secondary iap-load" id="iap-open-file"
+                title="Load a data file saved or exported earlier">
+                <i class="fa-solid fa-file-import me-1" aria-hidden="true"></i>Load from file
+            </button>
+            <input type="file" id="iap-file" accept=".json,application/json" hidden>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-save" title="Download the plan as a data file"
+                data-bind="enable: ready, click: save">
+                <i class="fa-regular fa-floppy-disk me-1" aria-hidden="true"></i>Save draft
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-print"
+                data-bind="enable: ready, click: print">
+                <i class="fa-solid fa-print me-1" aria-hidden="true"></i>Print
+            </button>
+            <button type="button" class="btn btn-sm btn-primary" id="iap-export" title="Word, PDF and data file"
+                data-bind="enable: canExport, click: $data.export">
+                <i class="fa-solid fa-file-export me-1" aria-hidden="true"></i>Export
+            </button>
+        </div>
+    </div>
+
+    <div class="iap-layout">
+        <nav class="iap-panel iap-steps" aria-label="IAP steps">
+            <h2 class="iap-label">Start</h2>
+            <!-- ko template: { name: 'iap-step', data: startStep } --><!-- /ko -->
+            <h2 class="iap-label">SMEACS</h2>
+            <!-- ko template: { name: 'iap-step', foreach: steps } --><!-- /ko -->
+        </nav>
+
+        <main class="iap-panel iap-main">
+            <!-- ko if: onDetails -->
+            <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                <h2 class="h5 mb-0 me-auto">Event details</h2>
+                <span class="small text-body-secondary">Step 1 of 7</span>
+            </div>
+            <p class="small text-body-secondary mb-0">These go in the plan’s header and are used through the template
+                wording.</p>
+            <div class="iap-fields">
+                <label class="iap-field"><span>Date</span>
+                    <input type="date" class="form-control form-control-sm" id="ev-date"
+                        data-bind="value: details.date"></label>
+                <label class="iap-field"><span>Time</span>
+                    <input type="time" class="form-control form-control-sm" id="ev-time"
+                        data-bind="value: details.time"></label>
+                <label class="iap-field"><span>Event location</span>
+                    <input type="text" class="form-control form-control-sm" id="ev-location"
+                        placeholder="e.g. Parramatta" data-bind="textInput: details.location"></label>
+                <label class="iap-field"><span>Event number</span>
+                    <input type="text" class="form-control form-control-sm" id="ev-number"
+                        placeholder="Beacon event number" data-bind="textInput: details.number"></label>
+                <label class="iap-field"><span>Event type</span>
+                    <select class="form-select form-select-sm" id="ev-type"
+                        data-bind="options: eventTypes, optionsCaption: 'Choose…', value: details.type"></select></label>
+                <label class="iap-field"><span>Issue number</span>
+                    <input type="number" min="1" class="form-control form-control-sm" id="ev-issue"
+                        data-bind="textInput: details.issue"></label>
+            </div>
+
+            <h3 class="h6 mb-0">Authorisation</h3>
+            <div class="iap-fields">
+                <label class="iap-field iap-optional"><span>Prepared by (role)</span>
+                    <input type="text" class="form-control form-control-sm" id="ev-role"
+                        placeholder="e.g. Planning Officer" data-bind="textInput: details.preparedRole"></label>
+                <label class="iap-field iap-optional"><span>Prepared by (name)</span>
+                    <input type="text" class="form-control form-control-sm" id="ev-prepared"
+                        data-bind="textInput: details.preparedName"></label>
+                <label class="iap-field iap-optional"><span>Incident Controller</span>
+                    <input type="text" class="form-control form-control-sm" id="ev-ic" placeholder="Name"
+                        data-bind="textInput: details.icName"></label>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h3 class="h6 mb-0">Start from a template</h3>
+                <span class="small fw-semibold text-body-secondary">OR</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary iap-load" id="iap-load-start">
+                    <i class="fa-solid fa-file-import me-1" aria-hidden="true"></i>Load from file
+                </button>
+            </div>
+            <div role="radiogroup" aria-label="Template" class="d-flex flex-column gap-3">
+                <div>
+                    <div class="small fw-semibold text-body-secondary mb-1">Local templates</div>
+                    <div class="iap-templates" data-bind="template: { name: 'iap-template', foreach: templateCards }"></div>
+                </div>
+                <div>
+                    <div class="small fw-semibold text-body-secondary mb-1">No template</div>
+                    <div class="iap-templates" data-bind="template: { name: 'iap-template', data: blankCard }"></div>
+                </div>
+            </div>
+            <!-- ko if: pendingId -->
+            <div class="alert alert-warning d-flex align-items-center gap-2 flex-wrap mb-0" role="alert">
+                <span class="me-auto">Switching template replaces what you’ve written.</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-keep"
+                    data-bind="click: keepChanges">Keep my changes</button>
+                <button type="button" class="btn btn-sm btn-primary" id="iap-replace"
+                    data-bind="click: replaceChanges">Replace</button>
+            </div>
+            <!-- /ko -->
+            <div class="small text-danger" role="alert" data-bind="visible: errorText, text: errorText"></div>
+            <div class="iap-foot">
+                <button type="button" class="btn btn-primary ms-auto" id="iap-start"
+                    data-bind="click: start, text: startText"></button>
+            </div>
+            <!-- /ko -->
+
+            <!-- ko with: currentSection -->
+            <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                <h2 class="h5 mb-0 me-auto" id="iap-section-title" data-bind="text: name"></h2>
+                <span class="small text-body-secondary">Step <span data-bind="text: number + 1"></span> of 7</span>
+            </div>
+            <p class="small text-body-secondary mb-0" data-bind="text: help"></p>
+
+            <!-- ko template: { name: 'iap-block', foreach: leading } --><!-- /ko -->
+            <!-- ko if: isExecution -->
+            <!-- ko foreach: $root.objectives -->
+            <div class="iap-block iap-objective">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-semibold small me-auto">Objective <span data-bind="text: $index() + 1"></span></span>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bind="click: remove">Remove</button>
+                </div>
+                <div class="iap-one-line" data-bind="richText: { value: name, location: $root.details.location,
+                        hint: 'Objective name, e.g. Ensure the safety of the community', label: 'Objective name' }"></div>
+                <h3 class="small fw-semibold mb-0">Strategies</h3>
+                <!-- ko foreach: strategies -->
+                <div class="d-flex gap-2 align-items-start">
+                    <div class="flex-grow-1 iap-one-line" data-bind="richText: { value: html, location: $root.details.location,
+                            hint: 'Strategy: how this objective will be achieved', label: 'Strategy' }"></div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" title="Remove strategy"
+                        aria-label="Remove strategy" data-bind="click: remove">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
+                <!-- /ko -->
+                <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-add-strategy"
+                    data-bind="click: addStrategy">+ Add strategy</button>
+            </div>
+            <!-- /ko -->
+            <!-- /ko -->
+            <!-- ko template: { name: 'iap-block', foreach: trailing } --><!-- /ko -->
+
+            <div class="d-flex gap-2 flex-wrap">
+                <!-- ko if: isExecution -->
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-add-objective"
+                    data-bind="click: $root.addObjective">+ Add objective</button>
+                <!-- /ko -->
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-add-block"
+                    data-bind="click: addBlock">+ Add block</button>
+            </div>
+            <div class="iap-foot">
+                <button type="button" class="btn btn-outline-secondary" id="iap-back"
+                    data-bind="click: $root.back">Back</button>
+                <button type="button" class="btn btn-primary ms-auto" id="iap-next"
+                    data-bind="visible: !$root.isLast(), click: $root.next, text: $root.nextText"></button>
+                <button type="button" class="btn btn-primary ms-auto"
+                    data-bind="visible: $root.isLast, click: $root.export">Export</button>
+            </div>
+            <!-- /ko -->
+        </main>
+
+        <aside class="iap-panel iap-preview" aria-label="Preview"
+            data-bind="css: { closed: previewClosed, half: previewHalf, full: previewFull }">
+            <button type="button" class="iap-preview-tab" id="iap-preview-open" aria-expanded="false"
+                data-bind="click: halfPreview">
+                <i class="fa-regular fa-eye" aria-hidden="true"></i><span>Preview</span>
+            </button>
+            <div class="iap-preview-bar">
+                <h2 class="iap-label mb-0 me-auto">Preview</h2>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-preview-half"
+                    data-bind="click: halfPreview, css: { active: previewHalf }">Half</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-preview-full"
+                    data-bind="click: fullPreview, css: { active: previewFull }">Full screen</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="iap-preview-close"
+                    title="Hide preview" aria-label="Hide preview" data-bind="click: closePreview">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div class="iap-document" id="iap-document" data-bind="html: previewHtml"></div>
+        </aside>
+    </div>
+
+    <!-- ko with: generator -->
+    <div class="iap-backdrop">
+        <div class="iap-generator" role="dialog" aria-modal="true" aria-labelledby="iap-generator-title">
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 me-auto" id="iap-generator-title">Generate current situation</h2>
+                <button type="button" class="btn-close" aria-label="Close" data-bind="click: close"></button>
+            </div>
+
+            <fieldset>
+                <legend class="iap-label">Weather</legend>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" id="gen-impacting" name="gen-timing"
+                        value="impacting" data-bind="checked: timing">
+                    <label class="form-check-label" for="gen-impacting">Currently impacted</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" id="gen-forecast" name="gen-timing"
+                        value="forecast" data-bind="checked: timing">
+                    <label class="form-check-label" for="gen-forecast">Forecast</label>
+                </div>
+                <div class="small text-body-secondary">Weather event: <b data-bind="text: eventType"></b>, from the
+                    event type.</div>
+            </fieldset>
+
+            <fieldset>
+                <legend class="iap-label">Incidents</legend>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="gen-stats" data-bind="checked: includeStats">
+                    <label class="form-check-label" for="gen-stats">Include incident numbers since</label>
+                </div>
+                <div class="mt-1" data-bind="visible: includeStats">
+                    <div class="d-flex gap-2 flex-wrap">
+                        <input type="date" class="form-control form-control-sm w-auto" id="gen-date"
+                            aria-label="Start date" data-bind="value: startDate">
+                        <input type="time" class="form-control form-control-sm w-auto" id="gen-time"
+                            aria-label="Start time (24 hour)" data-bind="value: startTime">
+                    </div>
+                    <div class="small text-body-secondary mt-1" role="status" data-bind="visible: waiting">Waiting for
+                        Beacon…</div>
+                    <div class="small text-body-secondary mt-1" role="status" data-bind="visible: loading">Getting
+                        incident numbers…</div>
+                    <div class="small text-danger mt-1" role="alert" data-bind="visible: error, text: error"></div>
+                </div>
+            </fieldset>
+
+            <div>
+                <div class="iap-label">Preview</div>
+                <div class="iap-output" id="gen-output" data-bind="text: text"></div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="small text-body-secondary me-auto">Replaces the text in the field.</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bind="click: close">Cancel</button>
+                <button type="button" class="btn btn-sm btn-primary" id="gen-insert"
+                    data-bind="click: insert, disable: busy">Insert</button>
+            </div>
+        </div>
+    </div>
+    <!-- /ko -->
+
+    <!-- ko with: exported -->
+    <div class="iap-backdrop">
+        <div class="iap-generator" id="iap-exported" role="dialog" aria-modal="true"
+            aria-labelledby="iap-exported-title">
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 me-auto" id="iap-exported-title">Plan exported</h2>
+                <button type="button" class="btn-close" aria-label="Close"
+                    data-bind="click: $root.closeExported"></button>
+            </div>
+            <p class="mb-0">Your Word and PDF copies have been downloaded:</p>
+            <ul class="mb-0 text-break">
+                <li data-bind="text: word"></li>
+                <li data-bind="text: pdf"></li>
+            </ul>
+            <p class="mb-0">A data file was downloaded too: <b class="text-break" data-bind="text: data"></b></p>
+            <p class="mb-0">Keep it. Use <b>Load from file</b> to load it back into the IAP Generator and make changes,
+                or use it as a template for a new plan: open it, update the event details and export again.</p>
+            <button type="button" class="btn btn-sm btn-primary align-self-end" id="iap-exported-ok"
+                data-bind="click: $root.closeExported">OK</button>
+        </div>
+    </div>
+    <!-- /ko -->
+
+    <footer class="lh-page-footer container-fluid py-3 text-body-secondary">
+        Designed &amp; developed by volunteers of the NSW SES.
+        <a href="https://github.com/NSWSESMembers/Lighthouse" target="_blank" rel="noopener">Lighthouse</a>
+        is distributed under an
+        <a href="https://github.com/NSWSESMembers/Lighthouse/blob/master/LICENSE.md" rel="license noopener" target="_blank">MIT Licence</a>.
+    </footer>
+
+    <script type="text/html" id="iap-step">
+        <button type="button" class="iap-step" data-bind="click: select, disable: disabled,
+                css: { current: current, done: done }, attr: { 'aria-current': current }">
+            <span class="iap-badge" data-bind="text: letter"></span>
+            <span><b data-bind="text: name"></b><small data-bind="text: status"></small></span>
+        </button>
+    </script>
+
+    <script type="text/html" id="iap-template">
+        <button type="button" class="iap-template" role="radio" data-bind="click: choose, css: { selected: selected },
+                attr: { 'aria-checked': selected, 'data-template': id }">
+            <b data-bind="text: name"></b>
+            <small data-bind="text: description"></small>
+        </button>
+    </script>
+
+    <script type="text/html" id="iap-block">
+        <div class="iap-block" data-bind="css: { off: !include() }">
+            <div class="d-flex align-items-center gap-2">
+                <input type="text" class="form-control form-control-sm iap-heading" placeholder="Block heading"
+                    aria-label="Block heading" data-bind="textInput: title, hasFocus: focus">
+                <!-- ko if: custom -->
+                <button type="button" class="btn btn-sm btn-outline-danger iap-remove-block"
+                    data-bind="click: remove">Remove</button>
+                <!-- /ko -->
+                <!-- ko ifnot: custom -->
+                <label class="iap-include" data-bind="css: { 'text-body-secondary': locked }">
+                    <input type="checkbox" class="form-check-input" data-bind="checked: include, disable: locked">Include
+                </label>
+                <!-- /ko -->
+            </div>
+
+            <!-- ko if: isPriorities -->
+            <ul class="small mb-0" data-bind="foreach: priorities"><li data-bind="text: $data"></li></ul>
+            <!-- /ko -->
+
+            <!-- ko if: generator -->
+            <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-generate"
+                data-bind="click: $root.openGenerator">
+                <i class="fa-solid fa-wand-magic-sparkles me-1" aria-hidden="true"></i>Generate
+            </button>
+            <!-- /ko -->
+
+            <!-- ko if: isText -->
+            <div data-bind="richText: { value: html, location: $root.details.location, hint: hint, label: title }"></div>
+            <!-- /ko -->
+
+            <!-- ko if: locations -->
+            <h3 class="small fw-semibold mb-0">Locations (with SES Accounts)</h3>
+            <!-- ko foreach: locations -->
+            <div class="iap-location">
+                <input type="text" class="form-control form-control-sm" placeholder="Location name"
+                    aria-label="Location name" data-bind="textInput: name">
+                <input type="text" class="form-control form-control-sm" placeholder="Address"
+                    aria-label="Address" data-bind="textInput: address">
+                <input type="text" class="form-control form-control-sm" placeholder="Open hours"
+                    aria-label="Open hours" data-bind="textInput: hours">
+                <input type="text" class="form-control form-control-sm" placeholder="PO / info"
+                    aria-label="PO / info" data-bind="textInput: info">
+                <button type="button" class="btn btn-sm btn-outline-secondary iap-x" title="Remove location"
+                    aria-label="Remove location" data-bind="click: remove">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <!-- /ko -->
+            <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-add-location"
+                data-bind="click: locations.add">+ Add location</button>
+            <!-- /ko -->
+
+            <!-- ko if: personnel -->
+            <h3 class="small fw-semibold mb-0">Key personnel</h3>
+            <!-- ko foreach: personnel -->
+            <div class="iap-person">
+                <input type="text" class="form-control form-control-sm" placeholder="Role" aria-label="Role"
+                    data-bind="textInput: role">
+                <input type="text" class="form-control form-control-sm" placeholder="Name"
+                    aria-label="Person’s name" data-bind="textInput: name">
+                <input type="tel" class="form-control form-control-sm" placeholder="Phone (optional)"
+                    aria-label="Person’s phone" data-bind="textInput: phone">
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Remove person"
+                    aria-label="Remove person" data-bind="click: remove">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <!-- /ko -->
+            <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-add-person"
+                data-bind="click: personnel.add">+ Add person</button>
+            <!-- /ko -->
+
+            <!-- ko if: isComms -->
+            <h3 class="small fw-semibold mb-0">Radio channels</h3>
+            <!-- ko foreach: radio -->
+            <div class="iap-radio">
+                <input type="text" class="form-control form-control-sm" placeholder="Division / Sector / HQ"
+                    aria-label="Division, sector or HQ" data-bind="textInput: area">
+                <span>-</span>
+                <input type="text" class="form-control form-control-sm" placeholder="Radio channel"
+                    aria-label="Radio channel" data-bind="textInput: channel">
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="Remove radio channel"
+                    aria-label="Remove radio channel" data-bind="click: remove">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <!-- /ko -->
+            <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-add-radio"
+                data-bind="click: radio.add">+ Add radio channel</button>
+            <h3 class="small fw-semibold mb-0">Contacts</h3>
+            <!-- ko foreach: contacts -->
+            <div class="iap-contact">
+                <input type="text" class="form-control form-control-sm" placeholder="Name of person or role"
+                    aria-label="Name of person or role" data-bind="textInput: name">
+                <input type="tel" class="form-control form-control-sm" placeholder="Phone" aria-label="Phone"
+                    data-bind="textInput: phone">
+                <input type="email" class="form-control form-control-sm" placeholder="Email" aria-label="Email"
+                    data-bind="textInput: email">
+                <button type="button" class="btn btn-sm btn-outline-secondary iap-x" title="Remove contact"
+                    aria-label="Remove contact" data-bind="click: remove">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <div class="iap-need" data-bind="visible: needsDetail">Add a phone or an email.</div>
+            </div>
+            <!-- /ko -->
+            <button type="button" class="btn btn-sm btn-outline-secondary align-self-start iap-add-contact"
+                data-bind="click: contacts.add">+ Add contact</button>
+            <!-- /ko -->
+        </div>
+    </script>
+
+    <script src="iapgenerator/main.js" type="text/javascript"></script>
+</body>
+
+</html>

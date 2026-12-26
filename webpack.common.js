@@ -32,6 +32,7 @@ const pagesScripts = [
   './src/pages/nitcexport/main.js',
   './src/pages/simulatedexercise/main.js',
   './src/pages/radio/main.js',
+  './src/pages/iapgenerator/main.js',
 ].reduce((acc, path) => {
     const entry = path.replace(/src\/pages\/(.*)\.js/, 'pages/$1');
     acc[entry] = path;
@@ -134,7 +135,12 @@ module.exports = {
           globOptions: {
             ignore: ["**/.DS_Store","**/manifest.json"],
           },
-        } 
+        },
+        // The IAP Generator's PDF fonts.
+        {
+          from: 'node_modules/@fontsource/{carlito,arimo}/files/*-latin-{400,700}-{normal,italic}.woff',
+          to: 'templates/iap/fonts/[name][ext]',
+        },
         //TODO glob for myavail static
       ],
     }),

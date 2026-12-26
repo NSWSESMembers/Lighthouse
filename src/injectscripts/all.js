@@ -77,6 +77,9 @@ whenWeAreReady(function () {
     '&end=' +
     encodeURIComponent(tonight.toISOString());
 
+  // The IAP Generator prefills its event location with the selected HQ.
+  var iapVars = vars + '&hqName=' + encodeURIComponent(user.hq.Name || '');
+
   let lighthouseMenu = MakeMenu(lighthouseUrl, vars, user.hq.Code);
 
   function MakeMenu(lighthouseUrl, vars, unitName) {
@@ -159,6 +162,13 @@ whenWeAreReady(function () {
         'pages/radiocon.html' +
         vars +
         '" target="_blank">Radio Operations Console</a>\
+    </li>\
+    <li id="lhiapmenuitem">\
+    <a href="' +
+        lighthouseUrl +
+        'pages/iapgenerator.html' +
+        iapVars +
+        '" target="_blank">IAP Generator</a>\
     </li>' +
         simulatedExerciseItem +
         '\
@@ -250,6 +260,13 @@ whenWeAreReady(function () {
         'pages/radiocon.html' +
         vars +
         '" target="_blank">Radio Operations Console</a>\
+    </li>\
+    <li id="lhiapmenuitem">\
+    <a href="' +
+        lighthouseUrl +
+        'pages/iapgenerator.html' +
+        iapVars +
+        '" target="_blank">IAP Generator</a>\
     </li>' +
         simulatedExerciseItem +
         '\
@@ -330,6 +347,10 @@ whenWeAreReady(function () {
   });
 
   $('#lhsimexmenuitem > a').mousedown(function () {
+    updateToken();
+  });
+
+  $('#lhiapmenuitem > a').mousedown(function () {
     updateToken();
   });
 

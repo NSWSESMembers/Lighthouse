@@ -1,0 +1,403 @@
+/* eslint-disable @typescript-eslint/no-this-alias */
+import ko from 'knockout';
+import moment from 'moment';
+import { BLANK_TEMPLATE, EVENT_TYPES, LOCAL_TEMPLATES, PRIORITIES, SECTIONS, findTemplate } from '../lib/templates.js';
+import { contactNeedsDetail, emptyContact, emptyLocation, emptyPerson, emptyRadio, planFromTemplate, textBlock } from '../lib/plan.js';
+import { documentHtml, fileName } from '../lib/document.js';
+import { buildDocx } from '../lib/docx.js';
+import { escapeHtml } from '../lib/richText.js';
+import { buildPdf } from '../lib/pdf.js';
+import { dataFileText, readDataFile } from '../lib/dataFile.js';
+import { SituationGeneratorVM } from './SituationGeneratorVM.js';
+
+const REQUIRED = [
+  ['date', 'Date'],
+  ['time', 'Time'],
+  ['location', 'Event location'],
+  ['number', 'Event number'],
+  ['type', 'Event type'],
+  ['issue', 'Issue number'],
+];
+
+/** A list of rows of plain strings (radio channels, contacts, locations, key personnel). */
+function rowList(rows, emptyRow, decorate) {
+  const list = ko.observableArray();
+  const make = (data) => {
+    const row = {};
+    Object.keys(emptyRow()).forEach((key) => (row[key] = ko.observable(data[key] || '')));
+    row.remove = () => list.remove(row);
+    if (decorate) decorate(row);
+    return row;
+  };
+  list(rows.map(make));
+  list.add = () => list.push(make(emptyRow()));
+  list.data = () =>
+    list().map((row) => Object.fromEntries(Object.keys(emptyRow()).map((key) => [key, row[key]()])));
+  return list;
+}
+
+/**
+ * Writing in a block ticks Include; emptying it again unticks it. Blocks the
+ * user added have no tick: they are always in until removed.
+ */
+function includeAsTyped(block) {
+  if (block.custom) return;
+  const rows = [block.locations, block.radio, block.contacts, block.personnel].filter(Boolean);
+  const written = ko.pureComputed(
+    () => !!block.html() || rows.some((list) => list.data().some((row) => Object.values(row).some((v) => v.trim()))),
+  );
+  written.subscribe(block.include);
+}
+
+function blockModel(data, removeFrom) {
+  const block = {
+    kind: data.kind,
+    hint: data.hint,
+    locked: data.locked,
+    custom: data.custom,
+    title: ko.observable(data.title),
+    html: ko.observable(data.html),
+    include: ko.observable(data.include),
+    focus: ko.observable(false),
+    isText: data.kind === 'text',
+    isPriorities: data.kind === 'priorities',
+    isComms: data.kind === 'comms',
+    generator: data.generator || null,
+    priorities: PRIORITIES,
+    radio: null,
+    contacts: null,
+    locations: null,
+    personnel: null,
+  };
+  if (data.kind === 'comms') {
+    block.radio = rowList(data.radio, emptyRadio);
+    block.contacts = rowList(data.contacts, emptyContact, (row) => {
+      row.needsDetail = ko.pureComputed(() => contactNeedsDetail({ phone: row.phone(), email: row.email() }));
+    });
+  }
+  if (data.locations) block.locations = rowList(data.locations, emptyLocation);
+  if (data.personnel) block.personnel = rowList(data.personnel, emptyPerson);
+  if (!block.locked && !block.isPriorities) includeAsTyped(block);
+  block.remove = () => removeFrom.remove(block);
+  block.data = () => ({
+    kind: block.kind,
+    title: block.title(),
+    html: block.html(),
+    hint: block.hint,
+    include: block.include(),
+    locked: block.locked,
+    custom: block.custom,
+    ...(block.generator && { generator: block.generator }),
+    ...(block.radio && { radio: block.radio.data(), contacts: block.contacts.data() }),
+    ...(block.locations && { locations: block.locations.data() }),
+    ...(block.personnel && { personnel: block.personnel.data() }),
+  });
+  return block;
+}
+
+/**
+ * The IAP Generator page (pages/iapgenerator.html), a Community Project
+ * opened from Beacon's Lighthouse menu: event details and a template, then a
+ * step for each SMEACS section, with a live preview that exports to Word or
+ * prints to PDF. The plan is sent nowhere and not kept in the browser;
+ * Beacon is only asked for incident numbers, by the Situation generator.
+ *
+ * @param {object} [deps]
+ * @param {object} [deps.client]  BeaconClient (job.summary)
+ * @param {{host: string, userId: string, hqIds: string[]}} [deps.params]  parsePageParams()
+ * @param {string} [deps.hqName]  the HQ selected in Beacon, prefills the event location
+ * @param {Date} [deps.now]  prefills the date and time
+ * @param {(name: string, content: Uint8Array|string, extension: string) => void} [deps.download]  saves a file
+ * @param {() => Promise<{logo: string, fonts: object}>} [deps.loadPdfAssets]
+ * @param {(question: string) => boolean} [deps.confirm]
+ * @param {() => Promise<ArrayBuffer>} [deps.loadShell]  the Word template to fill
+ * @param {() => void} [deps.print]
+ */
+export function IapGeneratorPageVM(deps = {}) {
+  const self = this;
+  const now = moment(deps.now || new Date());
+
+  self.pageTitle = 'Lighthouse - IAP Generator';
+  self.eventTypes = EVENT_TYPES;
+  self.localTemplates = LOCAL_TEMPLATES;
+
+  self.details = {
+    date: ko.observable(now.format('YYYY-MM-DD')),
+    time: ko.observable(now.format('HH:mm')),
+    location: ko.observable(deps.hqName || ''),
+    number: ko.observable(''),
+    type: ko.observable(''),
+    issue: ko.observable('1'),
+    // Authorisation: optional.
+    preparedRole: ko.observable(''),
+    preparedName: ko.observable(''),
+    icName: ko.observable(''),
+  };
+  const detailsData = () =>
+    Object.fromEntries(Object.entries(self.details).map(([key, value]) => [key, String(value() || '')]));
+
+  self.step = ko.observable(0); // 0 is Event details, 1-6 the SMEACS sections
+  self.templateId = ko.observable(null); // applied
+  self.chosenId = ko.observable(null); // ticked on the Event details step
+  self.pendingId = ko.observable(null); // waiting on "replace what you've written?"
+  self.tried = ko.observable(false);
+  self.ready = ko.pureComputed(() => !!self.templateId());
+
+  self.objectives = ko.observableArray([]);
+
+  function strategyModel(list, html) {
+    const strategy = { html: ko.observable(html) };
+    strategy.remove = () => list.remove(strategy);
+    return strategy;
+  }
+  function objectiveModel({ name, strategies }) {
+    const objective = { name: ko.observable(name), strategies: ko.observableArray([]) };
+    objective.strategies(strategies.map((html) => strategyModel(objective.strategies, html)));
+    objective.addStrategy = () => objective.strategies.push(strategyModel(objective.strategies, ''));
+    objective.remove = () => self.objectives.remove(objective);
+    return objective;
+  }
+  self.addObjective = () => self.objectives.push(objectiveModel({ name: '', strategies: [''] }));
+
+  self.sections = SECTIONS.map((section, i) => {
+    const blocks = ko.observableArray([]);
+    const isExecution = section.name === 'Execution';
+    const model = {
+      ...section,
+      number: i + 1,
+      isExecution,
+      blocks,
+      // Execution shows the priorities above the objectives, other blocks below.
+      leading: ko.pureComputed(() => (isExecution ? blocks().filter((b) => b.isPriorities) : blocks())),
+      trailing: ko.pureComputed(() => (isExecution ? blocks().filter((b) => !b.isPriorities) : [])),
+      addBlock: () => {
+        const block = blockModel(textBlock('', '', { custom: true }), blocks);
+        blocks.push(block);
+        ko.tasks.runEarly(); // render the block before focusing its heading
+        block.focus(true);
+      },
+    };
+    return model;
+  });
+
+  const contentData = () => ({
+    sections: self.sections.map((s) => s.blocks().map((b) => b.data())),
+    objectives: self.objectives().map((o) => ({ name: o.name(), strategies: o.strategies().map((s) => s.html()) })),
+  });
+  self.plan = ko.pureComputed(() => ({
+    details: detailsData(),
+    ...(self.ready() ? contentData() : { sections: null, objectives: [] }),
+  }));
+
+  let applied = ''; // the content as the template filled it
+  function fill(content) {
+    self.sections.forEach((s, i) => s.blocks(content.sections[i].map((b) => blockModel(b, s.blocks))));
+    self.objectives(content.objectives.map(objectiveModel));
+  }
+  function apply(id) {
+    fill(planFromTemplate(id));
+    applied = JSON.stringify(contentData());
+    self.templateId(id);
+    self.pendingId(null);
+  }
+
+  /* ---- Event details step ------------------------------------------- */
+
+  const card = (template) => ({
+    ...template,
+    selected: ko.pureComputed(() => self.chosenId() === template.id),
+    choose: () => {
+      self.chosenId(template.id);
+      const current = self.templateId();
+      if (current === template.id) return self.pendingId(null);
+      if (current && JSON.stringify(contentData()) !== applied) return self.pendingId(template.id);
+      return apply(template.id);
+    },
+  });
+  self.templateCards = LOCAL_TEMPLATES.map(card);
+  self.blankCard = card(BLANK_TEMPLATE);
+  self.keepChanges = () => {
+    self.chosenId(self.templateId());
+    self.pendingId(null);
+  };
+  self.replaceChanges = () => apply(self.pendingId());
+
+  self.missing = ko.pureComputed(() =>
+    REQUIRED.filter(([key]) => !String(self.details[key]() || '').trim()).map(([, label]) => label),
+  );
+  self.errorText = ko.pureComputed(() => {
+    if (!self.tried()) return '';
+    const missing = self.missing();
+    return [
+      missing.length ? `Still to fill: ${missing.join(', ')}.` : '',
+      self.chosenId() ? '' : 'Choose a template or Blank SMEACS.',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  });
+  self.startText = ko.pureComputed(() => (self.ready() ? 'Next: Situation' : 'Start the plan'));
+  self.start = () => {
+    self.tried(true);
+    if (self.missing().length || !self.chosenId()) return;
+    if (!self.ready()) apply(self.chosenId());
+    self.step(1);
+  };
+
+  /* ---- navigation ---------------------------------------------------- */
+
+  self.onDetails = ko.pureComputed(() => self.step() === 0);
+  self.currentSection = ko.pureComputed(() => self.sections[self.step() - 1] || null);
+  self.back = () => self.step(Math.max(0, self.step() - 1));
+  self.next = () => self.step(Math.min(SECTIONS.length, self.step() + 1));
+  self.isLast = ko.pureComputed(() => self.step() === SECTIONS.length);
+  self.nextText = ko.pureComputed(() => `Next: ${SECTIONS[self.step()] ? SECTIONS[self.step()].name : ''}`);
+
+  const stepModel = (index, letter, name, status) => ({
+    letter,
+    name,
+    status: ko.pureComputed(status),
+    current: ko.pureComputed(() => self.step() === index),
+    done: ko.pureComputed(() => self.step() > index),
+    disabled: ko.pureComputed(() => index > 0 && !self.ready()),
+    select: () => self.step(index),
+  });
+  self.startStep = stepModel(0, '1', 'Event details', () => {
+    const missing = self.missing().length;
+    if (missing) return `${missing} to fill`;
+    return self.ready() ? 'Done' : 'Choose a template';
+  });
+  self.steps = self.sections.map((section) =>
+    stepModel(section.number, section.letter, section.name, () => {
+      if (!self.ready()) return 'After event details';
+      const on = section.blocks().filter((b) => b.include()).length;
+      const blocks = `${on} ${on === 1 ? 'block' : 'blocks'}`;
+      return section.isExecution ? `${self.objectives().length} objectives, ${blocks}` : blocks;
+    }),
+  );
+
+  self.subtitle = ko.pureComputed(() => {
+    const d = detailsData();
+    const bits = [d.issue && `Issue ${d.issue}`, d.number, d.type, d.location].filter(Boolean);
+    return bits.join(' · ') || 'New Incident Action Plan';
+  });
+  self.templateName = ko.pureComputed(() => {
+    const template = findTemplate(self.templateId());
+    if (!template) return 'No template chosen yet';
+    return `Template: ${template.name}${template.id === BLANK_TEMPLATE.id ? '' : ' (Local)'}`;
+  });
+  self.previewHtml = ko.pureComputed(() => documentHtml(self.plan(), { current: self.step() - 1 }));
+
+  /* ---- generators ---------------------------------------------------- */
+
+  self.token = ko.observable(null);
+  self.setToken = (token) => self.token(token);
+  self.generator = ko.observable(null); // the open generator window
+  self.closeGenerator = () => {
+    if (self.generator()) self.generator().dispose();
+    self.generator(null);
+  };
+  self.openGenerator = (block) => {
+    self.closeGenerator();
+    self.generator(
+      new SituationGeneratorVM({
+        client: deps.client,
+        params: deps.params,
+        token: self.token,
+        details: self.details,
+        now: deps.now,
+        insert: (text) => block.html(escapeHtml(text)),
+        close: self.closeGenerator,
+      }),
+    );
+  };
+
+  /* ---- preview sidebar: 'closed', 'half' the page or 'full' screen ---- */
+
+  self.previewMode = ko.observable('closed');
+  self.previewClosed = ko.pureComputed(() => self.previewMode() === 'closed');
+  self.previewHalf = ko.pureComputed(() => self.previewMode() === 'half');
+  self.previewFull = ko.pureComputed(() => self.previewMode() === 'full');
+  self.halfPreview = () => self.previewMode('half');
+  self.fullPreview = () => self.previewMode('full');
+  self.closePreview = () => self.previewMode('closed');
+
+  /* ---- save and export ----------------------------------------------- */
+
+  const snapshot = () => JSON.stringify(self.plan());
+  const savedAs = ko.observable('');
+  self.savedText = ko.observable('');
+  self.unsaved = () => self.ready() && snapshot() !== savedAs();
+
+  const dataFileOf = (plan) => dataFileText({ ...plan, templateId: self.templateId() });
+  /** Save draft: just the data file. */
+  self.save = () => {
+    const plan = self.plan();
+    deps.download(fileName(plan.details, 'iap.json'), dataFileOf(plan), 'iap.json');
+    savedAs(snapshot());
+    self.savedText(`Draft downloaded ${moment().format('HH:mm')}`);
+  };
+
+  /** Puts a data file’s plan on the page; false if it can't be read. */
+  function show(saved) {
+    const before = self.ready() ? contentData() : null;
+    try {
+      fill(saved);
+    } catch (error) {
+      console.error(error);
+      if (before) fill(before);
+      return false;
+    }
+    Object.entries(saved.details).forEach(([key, value]) => self.details[key] && self.details[key](value));
+    applied = ''; // the user's own writing
+    self.templateId(saved.templateId);
+    self.chosenId(saved.templateId);
+    self.pendingId(null);
+    savedAs(snapshot());
+    self.step(1);
+    return true;
+  }
+
+  /** A data file from Save draft or Export. */
+  self.openFile = async (file) => {
+    if (!file) return;
+    const saved = readDataFile(await file.text());
+    if (saved && self.unsaved() && deps.confirm && !deps.confirm('Replace what you’ve written with this file?')) return;
+    const opened = !!saved && !!findTemplate(saved.templateId) && show(saved);
+    self.savedText(opened ? `Loaded ${file.name}` : 'That isn’t an IAP data file');
+  };
+
+  // The names of the files just exported, while the popup about them is open.
+  self.exported = ko.observable(null);
+  self.closeExported = () => self.exported(null);
+
+  self.exporting = ko.observable(false);
+  self.canExport = ko.pureComputed(() => self.ready() && !self.exporting());
+  /** Word, PDF and the data file. All three are built before any is saved. */
+  self.export = async () => {
+    if (!self.canExport()) return;
+    self.exporting(true);
+    self.savedText('Exporting…');
+    try {
+      const plan = self.plan();
+      const written = snapshot();
+      const files = [
+        ['docx', await buildDocx(await deps.loadShell(), plan)],
+        ['pdf', await buildPdf(plan, await deps.loadPdfAssets())],
+        ['iap.json', dataFileOf(plan)],
+      ];
+      const names = files.map(([extension, content]) => {
+        const name = fileName(plan.details, extension);
+        deps.download(name, content, extension);
+        return name;
+      });
+      self.exported({ word: names[0], pdf: names[1], data: names[2] });
+      savedAs(written);
+      self.savedText('Exported Word, PDF and data file');
+    } catch (error) {
+      console.error(error);
+      self.savedText('Couldn’t export the plan');
+    }
+    self.exporting(false);
+  };
+  self.print = () => deps.print();
+}

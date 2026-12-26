@@ -1,0 +1,681 @@
+@import url('include/lighthouse-page.css');
+
+/* IAP Generator page (src/pages/iapgenerator/). Beacon colour, header, Guide
+   button and footer: include/lighthouse-page.css. */
+
+.iap-bar {
+  background: var(--bs-body-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.iap-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem .75rem;
+}
+
+.iap-layout * {
+  min-width: 0;
+}
+
+.iap-panel {
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color-translucent);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-sm);
+  padding: .75rem;
+}
+
+.iap-label {
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+  margin: .75rem 0 .4rem;
+}
+
+.iap-label:first-child {
+  margin-top: 0;
+}
+
+/* ---- steps ------------------------------------------------------------ */
+
+.iap-steps {
+  flex: 1 1 200px;
+  max-width: 250px;
+}
+
+.iap-step {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: .25rem;
+  padding: .35rem .5rem;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--bs-border-radius);
+}
+
+.iap-step:hover:not(:disabled) {
+  background: var(--bs-secondary-bg);
+}
+
+.iap-step:disabled {
+  opacity: .5;
+}
+
+.iap-step b {
+  display: block;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.iap-step small {
+  display: block;
+  font-size: .75rem;
+  color: var(--bs-secondary-color);
+}
+
+.iap-step.current,
+.iap-template.selected {
+  background: color-mix(in srgb, var(--lh-env-color) 18%, var(--bs-body-bg));
+  border-color: color-mix(in srgb, var(--lh-env-color) 45%, transparent);
+}
+
+.iap-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: .8rem;
+  background: var(--bs-secondary-bg);
+}
+
+.iap-step.done .iap-badge {
+  background: var(--bs-secondary);
+  color: #fff;
+}
+
+.iap-step.current .iap-badge {
+  background: var(--lh-env-color);
+  color: #1a1a1a;
+}
+
+/* ---- the form --------------------------------------------------------- */
+
+.iap-main {
+  flex: 999 1 500px;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding: 1rem;
+}
+
+.iap-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: .75rem;
+}
+
+.iap-field {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.iap-field:not(.iap-optional) span::after {
+  content: ' *';
+  color: var(--bs-danger);
+}
+
+.iap-templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: .5rem;
+}
+
+.iap-template {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  padding: .6rem .75rem;
+  text-align: left;
+  color: inherit;
+  background: var(--bs-secondary-bg);
+  border: 1px solid transparent;
+  border-radius: var(--bs-border-radius);
+}
+
+.iap-template small {
+  color: var(--bs-secondary-color);
+}
+
+.iap-foot {
+  display: flex;
+  gap: .5rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+/* ---- blocks ----------------------------------------------------------- */
+
+.iap-block {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  padding: .75rem;
+  border: 1px solid var(--bs-border-color-translucent);
+  border-top: 3px solid var(--lh-env-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.iap-block.off {
+  border-top-color: var(--bs-border-color);
+}
+
+/* Everything but the heading row fades when a block is left out. */
+.iap-block.off > :not(:first-child) {
+  opacity: .45;
+}
+
+.iap-block .iap-heading {
+  flex: 1;
+  font-weight: 600;
+  background: transparent;
+  border-color: transparent;
+}
+
+.iap-block .iap-heading:hover,
+.iap-block .iap-heading:focus {
+  background: var(--bs-body-bg);
+  border-color: var(--bs-border-color);
+}
+
+.iap-include {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .875rem;
+}
+
+.iap-include .form-check-input {
+  margin: 0;
+}
+
+.iap-radio,
+.iap-contact,
+.iap-person,
+.iap-location {
+  display: grid;
+  align-items: center;
+  gap: .5rem;
+}
+
+.iap-radio {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+}
+
+.iap-contact {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.3fr) auto;
+}
+
+.iap-person {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+
+.iap-location {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  padding-bottom: .5rem;
+  border-bottom: 1px dashed var(--bs-border-color);
+}
+
+.iap-location .iap-x {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.iap-need {
+  grid-column: 1 / -1;
+  font-size: .75rem;
+  color: var(--bs-danger);
+}
+
+/* ---- rich text (components/richText.js) ------------------------------- */
+
+.iap-rt {
+  background: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.iap-rt:focus-within {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25);
+}
+
+.iap-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px 4px;
+  background: var(--bs-tertiary-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.iap-toolbar button {
+  min-width: 32px;
+  height: 30px;
+  font-size: .8rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+}
+
+.iap-toolbar button:hover {
+  background: var(--bs-secondary-bg);
+}
+
+.iap-editor {
+  min-height: 64px;
+  padding: .5rem .75rem;
+  outline: 0;
+  overflow-wrap: anywhere;
+}
+
+.iap-one-line .iap-editor {
+  min-height: 40px;
+}
+
+.iap-editor:empty::before {
+  content: attr(data-hint);
+  color: var(--bs-secondary-color);
+  pointer-events: none;
+}
+
+.iap-editor p {
+  margin-bottom: .5rem;
+}
+
+/* ---- generator window ------------------------------------------------- */
+
+.iap-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  padding: 3rem .75rem;
+  background: rgba(0, 0, 0, .5);
+}
+
+.iap-generator {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 560px;
+  padding: 1rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-lg);
+}
+
+.iap-output {
+  padding: .75rem;
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+/* ---- preview: a sidebar, opened to half the page or the whole screen -- */
+
+.iap-preview {
+  position: sticky;
+  top: .5rem;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.iap-preview.closed {
+  flex: 0 0 auto;
+  padding: 0;
+}
+
+.iap-preview.half {
+  flex: 0 0 50%;
+  height: calc(100vh - 1rem);
+}
+
+.iap-preview.full {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  border-radius: 0;
+}
+
+.iap-preview-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  width: 42px;
+  padding: .75rem 0;
+  font-size: .875rem;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+}
+
+.iap-preview-tab span {
+  writing-mode: vertical-rl;
+}
+
+.iap-preview-tab:hover {
+  background: var(--bs-secondary-bg);
+}
+
+.iap-preview:not(.closed) .iap-preview-tab,
+.iap-preview.closed > :not(.iap-preview-tab) {
+  display: none;
+}
+
+.iap-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+/* The preview column takes the width: let the steps and form give way. */
+@media (min-width: 1100px) {
+  .iap-layout:has(.iap-preview.half) {
+    flex-wrap: nowrap;
+  }
+
+  .iap-layout:has(.iap-preview.half) .iap-main {
+    flex: 1 1 0;
+  }
+}
+
+.iap-document {
+  flex: 1;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 2rem;
+  font-size: 13px;
+  line-height: 1.45;
+  border: 1px solid #dee2e6;
+  border-radius: var(--bs-border-radius);
+  background: #fff;
+}
+
+/* Full screen reads like a sheet of A4 in the middle. */
+.iap-preview.full .iap-document {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  font-size: 15px;
+}
+
+/* Laid out and coloured like the Word template (static/templates/iap/). */
+.iap-document {
+  font-family: Calibri, Carlito, "Segoe UI", sans-serif;
+  color: #000;
+}
+
+.iap-document .iap-fouo {
+  font: 700 1.2em Arial, sans-serif;
+  text-align: center;
+  color: #f00;
+}
+
+.iap-document .iap-masthead {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 2px solid #002060;
+  padding-bottom: .5em;
+  margin-bottom: 1em;
+}
+
+.iap-document .iap-masthead img {
+  align-self: flex-end;
+  width: 22%;
+}
+
+.iap-document h1 {
+  margin: 0;
+  font: 700 1.6em/1.2 Arial, sans-serif;
+}
+
+.iap-document .iap-when {
+  align-self: flex-end;
+  font: 700 1.2em Arial, sans-serif;
+}
+
+.iap-document h2 {
+  margin: 1em 0 .3em;
+  padding: .1em .3em;
+  font-size: 1.2em;
+  font-weight: 700;
+  color: #fff;
+  background: #44546a;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.iap-document h3 {
+  margin: .9em 0 .3em;
+  font-size: 1.1em;
+  font-weight: 700;
+  color: #1f497d;
+}
+
+.iap-document p {
+  margin: 0 0 .25em;
+}
+
+.iap-document ul,
+.iap-document ol {
+  margin: .25em 0;
+  padding-left: 2.5em;
+}
+
+.iap-document li {
+  margin-bottom: .25em;
+}
+
+.iap-document table {
+  width: 100%;
+}
+
+.iap-document .iap-meta td {
+  width: 50%;
+  padding: .3em .8em;
+  vertical-align: top;
+}
+
+.iap-document .iap-auth {
+  margin-top: 1.5em;
+  border-collapse: collapse;
+  border: 1px solid #000;
+}
+
+.iap-document .iap-auth th {
+  padding: .3em .6em;
+  color: #fff;
+  background: #44546a;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.iap-document .iap-auth td {
+  padding: .3em .6em;
+  border-top: 1px solid #000;
+}
+
+.iap-document .iap-current {
+  background: #fff4e6;
+  outline: 3px solid #fff4e6;
+}
+
+.iap-document .iap-gap {
+  color: #b02a37;
+}
+
+@media (max-width: 1099px) {
+  /* No room beside the form: half sits under it at full width. */
+  .iap-preview.half {
+    position: static;
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .iap-steps {
+    max-width: none;
+  }
+
+  .iap-preview.closed {
+    flex: 1 1 100%;
+  }
+
+  .iap-preview-tab {
+    flex-direction: row;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .iap-preview-tab span {
+    writing-mode: horizontal-tb;
+  }
+
+  .iap-contact,
+  .iap-person,
+  .iap-location {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .iap-contact input,
+  .iap-person input,
+  .iap-location input {
+    grid-column: 1;
+  }
+
+  .iap-contact .iap-x,
+  .iap-location .iap-x {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+/* ---- Print / PDF: the plan alone -------------------------------------- */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 14mm;
+
+    @top-center {
+      content: "FOR OFFICIAL USE ONLY";
+      font: 700 12pt Arial, sans-serif;
+      color: #f00;
+    }
+
+    @bottom-center {
+      content: "FOR OFFICIAL USE ONLY";
+      font: 700 12pt Arial, sans-serif;
+      color: #f00;
+    }
+  }
+
+  /* The page margin carries it on every sheet. */
+  .iap-document .iap-fouo {
+    display: none;
+  }
+
+  .lh-page-header,
+  .lh-page-footer,
+  .iap-bar,
+  .iap-backdrop,
+  .iap-steps,
+  .iap-main,
+  .iap-preview > :not(.iap-document) {
+    display: none !important;
+  }
+
+  /* Print the plan whether the sidebar is closed, half or full screen. */
+  .iap-preview,
+  .iap-preview.closed,
+  .iap-preview.half,
+  .iap-preview.full {
+    position: static;
+    height: auto;
+  }
+
+  .iap-preview.closed > .iap-document {
+    display: block;
+  }
+
+  .iap-preview.full .iap-document {
+    max-width: none;
+  }
+
+  body.watermark {
+    background-image: none;
+  }
+
+  body,
+  .iap-layout,
+  .iap-preview {
+    display: block;
+    max-width: none;
+    padding: 0;
+    background: #fff;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .iap-document {
+    max-height: none;
+    overflow: visible;
+    font-size: 11pt;
+    border: 0;
+  }
+
+  .iap-document .iap-current {
+    background: none;
+    outline: 0;
+  }
+
+  .iap-document .iap-gap {
+    display: none;
+  }
+}
+
+/* Bootstrap's grey outline buttons read as disabled on a dark background. */
+.iap-bar .btn-outline-secondary,
+.iap-main .btn-outline-secondary,
+.iap-preview .btn-outline-secondary,
+.iap-block .btn-outline-secondary,
+.iap-generator .btn-outline-secondary {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-disabled-color: var(--bs-secondary-color);
+}
