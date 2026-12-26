@@ -12,6 +12,27 @@ async function fetchFRAOSAsync(startDate, endDate, apiHost, userId, token) {
     return { ok: true, data: response };
 }
 
+/**
+ * Choose the boundary features for a FRAO's councils from a broad
+ * `lganame LIKE '%NAME%'` result. Beacon's names don't always match the
+ * boundary service exactly (PARRAMATTA vs CITY OF PARRAMATTA, SUTHERLAND vs
+ * SUTHERLAND SHIRE), but a substring match alone also pulls in unrelated
+ * councils (LIVERPOOL -> LIVERPOOL PLAINS, SYDNEY -> UNINCORPORATED - SYDNEY
+ * HARBOUR AREA). So: an exact name match wins; only a council with no exact
+ * match falls back to the features whose name contains it.
+ */
+export function pickLgaFeatures(lgas, features) {
+    const nameOf = (f) => String(f?.properties?.lganame ?? "").toUpperCase();
+    const picked = new Set();
+    for (const lga of lgas) {
+        const name = String(lga).toUpperCase();
+        const exact = features.filter(f => nameOf(f) === name);
+        const matches = exact.length ? exact : features.filter(f => nameOf(f).includes(name));
+        matches.forEach(f => picked.add(f));
+    }
+    return features.filter(f => picked.has(f));
+}
+
 async function FRAOToUnionAsync(lgas) {
     // lgas: array of strings
     const names = lgas.map(lga => String(lga).toUpperCase());
@@ -42,18 +63,15 @@ async function FRAOToUnionAsync(lgas) {
 
         const geojson = await resp.json();
 
-        if (!geojson.features || geojson.features.length === 0) {
+        const features = pickLgaFeatures(names, geojson.features || []);
+        if (features.length === 0) {
             return { message: "No LGAs found for supplied values", where };
         }
 
-        // If there's only one LGA, return it as a FeatureCollection
         return {
             type: "FeatureCollection",
-            features: geojson.features,
+            features,
         };
-
-
-        // Normalise to FeatureCollection with a single feature, like the Lambda did
 
     } catch (err) {
         console.error("Error talking to NSW LGA service", err);
