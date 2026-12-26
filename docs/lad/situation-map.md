@@ -9,7 +9,7 @@ The Situation Map is on the right of the screen (by default, see [Layout](config
 
 ![The Situation Map with incidents, teams on their way to incidents, alerts, the map controls, minimap and legend](images/situation-map.jpg)
 
-Map layers (incidents, assets, routes and each overlay) are stacked in order, with higher layers drawn over lower ones. By default incident markers are drawn on top and weather imagery at the bottom. You can change the order, and make any layer see-through, on the [Map layers](configuration.md#map-layers) tab of the Configuration screen.
+Map layers (incidents, assets, routes and each overlay) are stacked in order, with higher layers drawn over lower ones. By default incident photos and incident markers are drawn on top and weather imagery at the bottom. You can change the order, and make any layer see-through, on the [Map layers](configuration.md#map-layers) tab of the Configuration screen.
 
 ## Map Control
 
@@ -119,6 +119,10 @@ Most layers are described by their name. Those that need more explanation:
 **Markers**
 
 - **Incidents**: shows or hides every incident marker, along with their [status indicators](#incident-status-on-markers). Focusing an incident from an [alert](interface.md#alerts), the Incident Register or [Spotlight](spotlight.md) turns the layer back on.
+- **Incident Photos**: each incident shown in LAD that has photos gets a small framed print of its first photo just above its marker, with the rest of its photos stacked behind it and a count. Hover over it to fan the photos out and see the incident, its address and how many photos it has. Click it to open the incident's [photo viewer](incident-register.md#incident-photos). Where incidents are grouped into a cluster, the cluster gets one print instead, stacking a photo from up to three of its incidents with the cluster's total number of photos. Click it to zoom in on the cluster. Photos are only looked up for incidents in or near the part of the map you're looking at. The prints are drawn over the incident markers.
+
+  ![An incident's photo print on the map, hovered so its three photos fan out, with the incident, its address and photo count above](images/map-incident-photos.png)
+
 - **Aircraft**: tracked firefighting and emergency planes and helicopters from Beacon, in and around NSW, updated every minute. While an aircraft is moving, it turns the way it's heading, with a line out the front that gets longer the faster it goes. Its registration is shown beside it. Parked aircraft stay on the map at their last position, greyed out once their last position is more than 30 minutes old. An aircraft sending a distress signal is red and drawn above the others. Hover over one for its name.
 - **Enroute Team Lines (Varley Lines)**: a dashed teal line from each Enroute team's asset to the incident it's heading to, with arrows along it pointing towards the incident. It's redrawn as the team's status and asset position change. Only teams and incidents shown in LAD get a line, and only teams with a matched asset that has a position (the team's [default asset](team-register.md#default-asset) if it has more than one). The line is faded when the asset's position is more than 15 minutes old. Hover over a line for the team, the incident, the straight-line distance and how old the position is. It's on by default; turn it off in the Layers menu if you don't want it.
 

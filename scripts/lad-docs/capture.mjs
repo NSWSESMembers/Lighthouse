@@ -415,6 +415,31 @@ const SHOTS = {
     run: openPhotos,
     target: (page) => page.locator('#incidentImagesModal .modal-content'),
   },
+  // The viewer's Photo details for photo 1: when and where it was taken,
+  // and the tiny map (the harness gives photos 1 and 2 fake EXIF).
+  'incident-photo-details': {
+    run: openPhotos,
+    // Its contents: the panel itself stretches to the bottom of the column.
+    target: (page) => unionOf(page, '#incidentImagesModal .incident-photo-details > *', 8),
+  },
+  // The Incident Photos layer: 2610-1207's photo pin over its marker,
+  // hovered so its three photos fan out with the tooltip above.
+  'map-incident-photos': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const vm = window.ko.dataFor(document.body);
+        const job = vm.filteredJobs().find((j) => j.id() === 70006);
+        window.__shotCentre = { lat: job.address.latitude(), lng: job.address.longitude() };
+        vm.mapVM.map.setView(window.__shotCentre, 17, { animate: false });
+        vm.mapVM.setOverlayVisible('incidentPhotos', true);
+      });
+      await settle(page, 2000);
+      await page.locator('.lh-photo-pin').first().hover();
+      await settle(page, 600);
+    },
+    target: (page) => mapCrop(page, 360, 240, [0, -50]),
+  },
   'incident-photos-zoomed': {
     run: async (page) => {
       await openPhotos(page);

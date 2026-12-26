@@ -22,6 +22,22 @@ Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Incident photos on the map
+
+*Development Preview · not yet released*
+
+### Lighthouse Aided Dispatch (LAD)
+
+#### Map
+
+- **New map layer: Incident Photos.** Turn it on under **Markers** in the Layers menu to see a small print of each incident's photos just above its marker, with a count when there's more than one. Hover over one to fan its photos out, and click it to open the photo viewer. Clustered incidents share one print, with the cluster's total number of photos. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).<br>
+  ![An incident's photo print on the LAD map, hovered so its three photos fan out](images/map-incident-photos.png)
+
+#### Incident Register
+
+- **When and where a photo was taken.** The photo viewer now shows when the selected photo was taken, and how far and in which direction from the incident, with a small aerial map of where the photographer stood and which way they faced. It reads the details the phone stored in the photo, so some photos won't have them; the viewer says when they're missing. See [Photo Details](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register.html#photo-details).<br>
+  ![Photo details in the photo viewer: when the photo was taken, how far from the incident, and a small aerial map](images/incident-photo-details.png)
+
 ## Smoother LAD
 
 *Development Preview · not yet released*
