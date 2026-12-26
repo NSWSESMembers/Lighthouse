@@ -3574,6 +3574,29 @@
                                                 <div class="d">Incident tasking count excludes Complete, CalledOff &amp; Untasked.</div>
                                             </div>
                                             <div class="cfg-field">
+                                                <label>Team row colours</label>
+                                                <div class="ctl flex-wrap">
+                                                    <div class="input-group input-group-sm cfg-row-colour">
+                                                        <label class="input-group-text row-team-green" for="teamRowGreenFrom">Green from</label>
+                                                        <input type="number" min="1" step="1" class="form-control" id="teamRowGreenFrom"
+                                                            data-bind="value: config.teamRowGreenFrom, attr: { max: config.teamRowThresholdMax }">
+                                                    </div>
+                                                    <div class="input-group input-group-sm cfg-row-colour">
+                                                        <label class="input-group-text row-team-yellow" for="teamRowYellowFrom">Yellow from</label>
+                                                        <input type="number" min="1" step="1" class="form-control" id="teamRowYellowFrom"
+                                                            data-bind="value: config.teamRowYellowFrom, attr: { max: config.teamRowThresholdMax }">
+                                                    </div>
+                                                    <div class="input-group input-group-sm cfg-row-colour">
+                                                        <label class="input-group-text row-team-red" for="teamRowRedFrom">Red from</label>
+                                                        <input type="number" min="1" step="1" class="form-control" id="teamRowRedFrom"
+                                                            data-bind="value: config.teamRowRedFrom, attr: { max: config.teamRowThresholdMax }">
+                                                    </div>
+                                                    <button type="button" class="btn btn-link btn-sm"
+                                                        data-bind="click: config.resetTeamRowThresholds">Reset</button>
+                                                </div>
+                                                <div class="d">How many active taskings a team needs for its Team Register row to turn each colour. Below the green number the row isn't coloured.</div>
+                                            </div>
+                                            <div class="cfg-field">
                                                 <label for="spotlightHotkeyBtn">Spotlight hotkey</label>
                                                 <div class="ctl">
                                                     <button type="button" class="btn btn-outline-secondary btn-sm hotkey-capture-btn"

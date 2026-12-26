@@ -233,6 +233,7 @@ View all [starred](interface.md#starring-incidents-and-teams) teams and incident
 - **Theme**: Light, Dark, or Auto (follows your browser setting).
 - **Auto-collapse alert popups**: when enabled, all [alerts](interface.md#alerts) start collapsed when the page loads.
 - **Count active taskings only**: when enabled, *Complete*, *CalledOff* and *Untasked* statuses don't count towards a tasking count.
+- **Team row colours**: how many active taskings a team needs for its [Team Register](team-register.md) row to turn green, yellow or red. The defaults are **1**, **3** and **4**. Teams below the green number aren't coloured. The numbers always go up from green to red, so changing one can move the others. **Reset** goes back to the defaults.
 - **Spotlight hotkey**: the key combination that opens the [Spotlight menu](spotlight.md). Click the field and press the new combination, or click **Reset**.
 
 ## Instant Task Suggestions

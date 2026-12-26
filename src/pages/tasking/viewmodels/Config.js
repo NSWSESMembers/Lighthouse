@@ -17,6 +17,12 @@ import {
 import {
     ONSITE_GEOFENCE_DEFAULT_METRES, ONSITE_GEOFENCE_MIN_METRES, ONSITE_GEOFENCE_MAX_METRES,
 } from '../utils/onsiteGeofence.js';
+import {
+    DEFAULT_TEAM_ROW_THRESHOLDS,
+    TEAM_ROW_THRESHOLD_MAX,
+    setTeamRowThreshold,
+    validTeamRowThresholds,
+} from '../utils/teamRowColour.js';
 import { RESET_GROUPS, keysToReset } from '../utils/resetGroups.js';
 import { taskingConfigKey } from '../utils/taskingConfigStorage.js';
 import { defaultLayoutPreset, splitLayoutPreset, joinLayoutPreset } from '../utils/layoutPreset.js';
@@ -1489,6 +1495,19 @@ export function ConfigVM(root, deps) {
     self.onsiteGeofenceAlert = ko.observable(true);
     self.onsiteGeofenceMetres = ko.observable(ONSITE_GEOFENCE_DEFAULT_METRES);
     self.taskingCountActiveOnly = ko.observable(false);
+    // How many taskings each Team Register row colour starts from.
+    self.teamRowThresholds = ko.observable({ ...DEFAULT_TEAM_ROW_THRESHOLDS });
+    self.teamRowThresholdMax = TEAM_ROW_THRESHOLD_MAX;
+    // notify always: an out-of-range entry can leave the value as it was, and
+    // the field still has to go back to showing it.
+    const teamRowField = (colour) => ko.pureComputed({
+        read: () => self.teamRowThresholds()[colour],
+        write: (v) => self.teamRowThresholds(setTeamRowThreshold(self.teamRowThresholds(), colour, v)),
+    }).extend({ notify: 'always' });
+    self.teamRowGreenFrom = teamRowField('green');
+    self.teamRowYellowFrom = teamRowField('yellow');
+    self.teamRowRedFrom = teamRowField('red');
+    self.resetTeamRowThresholds = () => self.teamRowThresholds({ ...DEFAULT_TEAM_ROW_THRESHOLDS });
 
     // On/Off pill labels for the Appearance pane switches
     self.alertsCollapseLabel = ko.pureComputed(() => (self.alertsCollapsibleRules() ? 'On' : 'Off'));
@@ -1646,6 +1665,7 @@ export function ConfigVM(root, deps) {
         onsiteGeofenceAlert: !!self.onsiteGeofenceAlert(),
         onsiteGeofenceMetres: Number(self.onsiteGeofenceMetres()) || ONSITE_GEOFENCE_DEFAULT_METRES,
         taskingCountActiveOnly: !!self.taskingCountActiveOnly(),
+        teamRowThresholds: { ...self.teamRowThresholds() },
         suggestionEnabled: !!self.suggestionEnabled(),
         rescueDistanceWeight: Number(self.rescueDistanceWeight()) || 0,
         rescueTaskingWeight: Number(self.rescueTaskingWeight()) || 0,
@@ -2104,6 +2124,10 @@ export function ConfigVM(root, deps) {
         if (typeof cfg.taskingCountActiveOnly === 'boolean') {
             self.taskingCountActiveOnly(cfg.taskingCountActiveOnly);
         }
+        if (validTeamRowThresholds(cfg.teamRowThresholds)) {
+            const { green, yellow, red } = cfg.teamRowThresholds;
+            self.teamRowThresholds({ green, yellow, red });
+        }
         if (cfg.spotlightHotkey && typeof cfg.spotlightHotkey.key === 'string') {
             self.spotlightHotkey({ ...cfg.spotlightHotkey });
         } else {
@@ -2374,6 +2398,8 @@ export function ConfigVM(root, deps) {
     self.taskingCountActiveOnly.subscribe(() => {
         self.save();
     })
+
+    self.teamRowThresholds.subscribe(() => { self.save(); });
 
     self.onsiteGeofenceAlert.subscribe(() => { self.save(); });
     self.onsiteGeofenceMetres.subscribe(() => { self.save(); });

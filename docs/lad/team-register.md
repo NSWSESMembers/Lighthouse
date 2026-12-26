@@ -27,9 +27,12 @@ Each row's background colour shows the team's current tasking load, so you can q
 
 | Colour | Active taskings |
 | --- | --- |
-| Green | None |
-| Yellow | 1–2 |
-| Red | More than 2 |
+| White (dark grey in dark mode) | None |
+| Green | 1–2 |
+| Yellow | 3 |
+| Red | 4 or more |
+
+These are the defaults. To change how many taskings each colour starts from, see **Team row colours** in [Appearance](configuration.md#appearance).
 
 > **Note:** The task count includes taskings to incidents outside your LAD incident filters (e.g. local storm incidents when your filter is set to flood rescues only).
 

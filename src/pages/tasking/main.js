@@ -1368,6 +1368,7 @@ function VM() {
             },
 
             teamTaskStatusFilter: () => self.config.teamTaskStatusFilter(),
+            teamRowThresholds: () => self.config.teamRowThresholds(),
 
             openSMSTeamModal: (team, tasking) => {
                 self.attachSendSMSModal([], team, tasking);

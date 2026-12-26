@@ -329,10 +329,11 @@ describe('reorder mode', () => {
 
 describe('taskingRowColour', () => {
   it.each([
-    [0, 'row-team-green'],
-    [1, 'row-team-yellow'],
-    [2, 'row-team-yellow'],
-    [3, 'row-team-red'],
+    [0, 'row-team-white'],
+    [1, 'row-team-green'],
+    [2, 'row-team-green'],
+    [3, 'row-team-yellow'],
+    [4, 'row-team-red'],
   ])('%i taskedJobCount -> %s', (count, expected) => {
     const t = new Team({ TaskedJobCount: count });
     expect(t.taskingRowColour()).toBe(expected);
