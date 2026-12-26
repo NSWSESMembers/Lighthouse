@@ -15,7 +15,7 @@ const oneLine = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 
 /**
  * @param {object} feed  the GeoJSON FeatureCollection
- * @returns {{title: string, level: string, event: string, url: string}[]}  most severe first
+ * @returns {{title: string, level: string, action: string, event: string, url: string}[]}  most severe first
  */
 export function parseHazardWatch(feed) {
   if (!Array.isArray(feed?.features)) throw new Error('HazardWatch didn’t send a list of warnings');
@@ -24,6 +24,7 @@ export function parseHazardWatch(feed) {
     .map(({ properties: p = {} }) => ({
       title: oneLine(p.hw_title || p.hw_headline),
       level: oneLine(p['hw_AustralianWarningSystem:WarningLevel']),
+      action: oneLine(p['hw_AustralianWarningSystem:CallToAction']),
       event: oneLine(p.hw_event),
       url: oneLine(p.hw_id).replace(/([^:])\/{2,}/g, '$1/'),
     }))

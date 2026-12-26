@@ -1,0 +1,56 @@
+/* ---- rich text (pages/iapgenerator/components/richText.js) ------------------------------- */
+
+.iap-rt {
+  background: var(--bs-body-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.iap-rt:focus-within {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25);
+}
+
+.iap-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px 4px;
+  background: var(--bs-tertiary-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.iap-toolbar button {
+  min-width: 32px;
+  height: 30px;
+  font-size: .8rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+}
+
+.iap-toolbar button:hover {
+  background: var(--bs-secondary-bg);
+}
+
+.iap-editor {
+  min-height: 64px;
+  padding: .5rem .75rem;
+  outline: 0;
+  overflow-wrap: anywhere;
+}
+
+.iap-one-line .iap-editor {
+  min-height: 40px;
+}
+
+.iap-editor:empty::before {
+  content: attr(data-hint);
+  color: var(--bs-secondary-color);
+  pointer-events: none;
+}
+
+.iap-editor p {
+  margin-bottom: .5rem;
+}

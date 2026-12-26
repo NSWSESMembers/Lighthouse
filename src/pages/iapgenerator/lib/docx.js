@@ -140,7 +140,13 @@ export function richParagraphs(html) {
           walk(child, { ...format, link: child.getAttribute('href') });
           return;
         }
-        const flag = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u' }[tag];
+        // `fresh`: what the SITREP Generator prints in red.
+        if (tag === 'FONT') {
+          // The SITREP's colour button: red prints as new text does, black doesn't.
+          walk(child, { ...format, fresh: child.getAttribute('color') === '#c00000' });
+          return;
+        }
+        const flag = child.className === 'sr-new' ? 'fresh' : { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u' }[tag];
         walk(child, flag ? { ...format, [flag]: true } : format);
       }
     });

@@ -1,0 +1,772 @@
+@import url('include/lighthouse-page.css');
+@import url('include/rich-text.css');
+
+/* SITREP Generator page (src/pages/sitrepgenerator/): the IAP Generator's
+   layout. Beacon colour, header, Guide button and footer:
+   include/lighthouse-page.css. */
+
+.sr-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem .75rem;
+}
+
+.sr-layout * {
+  min-width: 0;
+}
+
+.sr-panel {
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color-translucent);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-sm);
+  padding: .75rem;
+}
+
+.sr-label {
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+  margin: 0 0 .4rem;
+}
+
+.sr-steps {
+  flex: 1 1 200px;
+  max-width: 250px;
+}
+
+.sr-step {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: .25rem;
+  padding: .35rem .5rem;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--bs-border-radius);
+}
+
+.sr-step:hover:not(:disabled) {
+  background: var(--bs-secondary-bg);
+}
+
+.sr-step:disabled {
+  opacity: .5;
+}
+
+.sr-step.current {
+  background: color-mix(in srgb, var(--lh-env-color) 18%, var(--bs-body-bg));
+  border-color: color-mix(in srgb, var(--lh-env-color) 45%, transparent);
+}
+
+.sr-step b {
+  display: block;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.sr-step small {
+  display: block;
+  font-size: .75rem;
+  color: var(--bs-secondary-color);
+}
+
+.sr-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: .8rem;
+  background: var(--bs-secondary-bg);
+}
+
+.sr-step.done .sr-badge {
+  background: var(--bs-secondary);
+  color: #fff;
+}
+
+.sr-step.current .sr-badge {
+  background: var(--lh-env-color);
+  color: #1a1a1a;
+}
+
+.sr-main {
+  flex: 999 1 500px;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding: 1rem;
+}
+
+.sr-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: .75rem;
+}
+
+.sr-field {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+/* Everything on this step but Authorisation is mandatory. */
+.sr-field:not(.sr-optional) span::after,
+.sr-required::after {
+  content: ' *';
+  color: var(--bs-danger);
+}
+
+.sr-need {
+  font-size: .75rem;
+  font-weight: 400;
+  color: var(--bs-danger);
+}
+
+/* A wrapper so the whole step can be hidden; spaced as the panel is. */
+.sr-details {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+
+.sr-foot {
+  display: flex;
+  gap: .5rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.sr-block {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  padding: .75rem;
+  border: 1px solid var(--bs-border-color-translucent);
+  border-top: 3px solid var(--lh-env-color);
+  border-radius: var(--bs-border-radius);
+}
+
+/* ---- statistics: the same pictures in the form and the document ------- */
+
+.sr-charts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .25rem 0;
+}
+
+.sr-charts img {
+  width: calc(50% - .25rem);
+  min-width: min(100%, 260px);
+  height: auto;
+  align-self: flex-start;
+}
+
+.sr-charts {
+  justify-content: center;
+}
+
+.sr-document .sr-charts img {
+  min-width: 0;
+  break-inside: avoid;
+}
+
+/* ---- include ticks and the user's own blocks ---------------------------- */
+
+.sr-part {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+/* Everything but the heading row fades when a field is left out. */
+.sr-part.off > :not(:first-child) {
+  opacity: .45;
+}
+
+.sr-include {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .875rem;
+}
+
+.sr-include .form-check-input {
+  margin: 0;
+}
+
+.sr-heading {
+  flex: 1;
+  font-weight: 600;
+}
+
+/* A yellow note, in both themes. */
+.sr-auto {
+  margin-top: .25rem;
+  padding: .25rem .5rem;
+  font-size: .8125rem;
+  color: #664d03;
+  background: #fff3cd;
+  border: 1px solid #ffda6a;
+  border-radius: var(--bs-border-radius-sm);
+}
+
+/* The colour button: an A over a bar that's half black, half white. The
+   outline keeps both halves visible in either theme. */
+.iap-toolbar .iap-colour {
+  font-weight: 700;
+}
+
+.iap-colour::after {
+  content: "";
+  display: block;
+  width: 1rem;
+  height: 5px;
+  margin: 0 auto;
+  background: linear-gradient(90deg, #000 50%, #fff 50%);
+  border: 1px solid #888;
+}
+
+/* Black text is the theme's own colour while editing; red is lightened in dark. */
+.iap-editor font[color="#000000"] {
+  color: inherit;
+}
+
+[data-bs-theme="dark"] .iap-editor font[color="#c00000"] {
+  color: #ff8a8a;
+}
+
+/* New since the previous SITREP, in the editing boxes (components/redSince.js). */
+::highlight(sr-new) {
+  color: #c00000;
+}
+
+.form-control.sr-heading-new {
+  color: #c00000;
+}
+
+[data-bs-theme="dark"] *::highlight(sr-new) {
+  color: #ff8a8a;
+}
+
+[data-bs-theme="dark"] .form-control.sr-heading-new {
+  color: #ff8a8a;
+}
+
+/* What to think about when writing a field. */
+.sr-consider {
+  font-size: .8125rem;
+  color: var(--bs-secondary-color);
+}
+
+.sr-consider summary {
+  font-weight: 600;
+}
+
+.sr-consider ul {
+  margin: .25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+/* ---- warnings ----------------------------------------------------------- */
+
+.sr-sub {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+/* The table is the document's own, white in both themes. */
+.sr-warn-box.sr-document {
+  flex: none;
+  padding: .5rem;
+  overflow: auto;
+}
+
+.sr-document .sr-warn {
+  margin: .25em 0 .75em;
+}
+
+.sr-document .sr-warn td {
+  padding: .1em .4em;
+  border: 1px solid #000;
+  vertical-align: middle;
+}
+
+.sr-document .sr-warn p {
+  margin: .5em 0;
+}
+
+.sr-document .sr-warn-icon,
+.sr-document .sr-warn-level,
+.sr-document .sr-warn-count,
+.sr-document .sr-warn-note {
+  text-align: center;
+}
+
+.sr-document .sr-warn-icon img {
+  width: 2.6em;
+}
+
+.sr-document .sr-warn-note {
+  width: 32%;
+}
+
+.sr-document .sr-some,
+.sr-document .sr-nil {
+  color: #2f5496;
+}
+
+.sr-document .sr-some {
+  font-style: italic;
+}
+
+/* New since the previous SITREP. After .sr-nil: a number that fell to 0 is red. */
+.sr-document .sr-new,
+.sr-document a:has(.sr-new) {
+  color: #c00000;
+}
+
+/* ---- headquarters ------------------------------------------------------ */
+
+.sr-hq-search {
+  max-width: 28rem;
+}
+
+.sr-hq-results {
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.sr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.sr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .8rem;
+}
+
+.sr-chip .sr-expand {
+  padding: 0 .1rem;
+  line-height: 1;
+  color: inherit;
+  background: none;
+  border: 0;
+  opacity: .85;
+}
+
+.sr-chip .sr-expand:hover {
+  opacity: 1;
+}
+
+.sr-chip .btn-close {
+  width: .5rem;
+  height: .5rem;
+}
+
+/* ---- save and export --------------------------------------------------- */
+
+.sr-bar {
+  background: var(--bs-body-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+/* Stays in view while the step it points at is scrolled. */
+.sr-export-error {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  font-weight: 600;
+}
+
+/* Bootstrap's grey outline buttons read as disabled on a dark background. */
+.sr-bar .btn-outline-secondary,
+.sr-main .btn-outline-secondary,
+.sr-preview .btn-outline-secondary {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-disabled-color: var(--bs-secondary-color);
+}
+
+.sr-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: auto;
+  padding: 3rem .75rem;
+  background: rgba(0, 0, 0, .5);
+}
+
+.sr-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 560px;
+  padding: 1rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-lg);
+}
+
+/* ---- preview: a sidebar, opened to half the page or the whole screen -- */
+
+.sr-preview {
+  position: sticky;
+  top: .5rem;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.sr-preview.closed {
+  flex: 0 0 auto;
+  padding: 0;
+}
+
+.sr-preview.half {
+  flex: 0 0 50%;
+  height: calc(100vh - 1rem);
+}
+
+.sr-preview.full {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  border-radius: 0;
+}
+
+.sr-preview-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  width: 42px;
+  padding: .75rem 0;
+  font-size: .875rem;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+}
+
+.sr-preview-tab span {
+  writing-mode: vertical-rl;
+}
+
+.sr-preview-tab:hover {
+  background: var(--bs-secondary-bg);
+}
+
+.sr-preview:not(.closed) .sr-preview-tab,
+.sr-preview.closed > :not(.sr-preview-tab) {
+  display: none;
+}
+
+.sr-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+/* The preview column takes the width: let the steps and form give way. */
+@media (min-width: 1100px) {
+  .sr-layout:has(.sr-preview.half) {
+    flex-wrap: nowrap;
+  }
+
+  .sr-layout:has(.sr-preview.half) .sr-main {
+    flex: 1 1 0;
+  }
+}
+
+.sr-document {
+  flex: 1;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 2rem;
+  font-size: 13px;
+  line-height: 1.45;
+  border: 1px solid #dee2e6;
+  border-radius: var(--bs-border-radius);
+  background: #fff;
+}
+
+/* Full screen reads like a sheet of A4 in the middle. */
+.sr-preview.full .sr-document {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  font-size: 15px;
+}
+
+/* Laid out and coloured like the Word template (static/templates/sitrep/);
+   white in both themes. */
+.sr-document {
+  font-family: Calibri, Carlito, "Segoe UI", sans-serif;
+  color: #000;
+}
+
+.sr-document .sr-fouo {
+  font: 700 1.1em/1 Arial, sans-serif;
+  text-align: center;
+  color: #f00;
+}
+
+.sr-document .sr-masthead {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 3px solid #000;
+  padding-bottom: .4em;
+  margin-bottom: 1em;
+}
+
+/* Up beside "FOR OFFICIAL USE ONLY", their tops level. The width is Word's:
+   3.2 cm of the 17.7 cm between its margins. */
+.sr-document .sr-masthead img {
+  align-self: flex-end;
+  width: 18%;
+  margin-top: -1em;
+}
+
+.sr-document .sr-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5em;
+  font: 700 1.5em Arial, sans-serif;
+}
+
+.sr-document h1 {
+  margin: 0;
+  font: inherit;
+}
+
+.sr-document h2 {
+  margin: 1em 0 .3em;
+  padding: .1em .3em;
+  font-size: 1.15em;
+  font-weight: 700;
+  color: #fff;
+  background: #1f497d;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sr-document h3 {
+  margin: .7em 0 .2em;
+  font-size: 1em;
+  font-weight: 700;
+  color: #1f497d;
+}
+
+.sr-document p {
+  margin: 0 0 .25em;
+}
+
+.sr-document ul,
+.sr-document ol {
+  margin: .25em 0;
+  padding-left: 2.5em;
+}
+
+.sr-document a {
+  color: #0563c1;
+}
+
+.sr-document table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sr-document .sr-meta {
+  margin-bottom: .75em;
+}
+
+.sr-document .sr-meta th,
+.sr-document .sr-meta td {
+  padding: .3em .5em;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid #d9d9d9;
+}
+
+.sr-document .sr-meta th {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.sr-document .sr-next {
+  margin-top: 1.5em;
+}
+
+.sr-document .sr-auth {
+  margin-top: 1.5em;
+  border: 1px solid #000;
+}
+
+.sr-document .sr-auth th {
+  padding: .3em .6em;
+  text-align: left;
+  color: #fff;
+  background: #1f497d;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sr-document .sr-auth td {
+  padding: .3em .6em;
+  border-top: 1px solid #000;
+}
+
+.sr-document .sr-current {
+  background: #fff4e6;
+  outline: 3px solid #fff4e6;
+}
+
+.sr-document .sr-gap {
+  color: #b02a37;
+}
+
+@media (max-width: 1099px) {
+  /* No room beside the form: half sits under it at full width. */
+  .sr-preview.half {
+    position: static;
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .sr-steps {
+    max-width: none;
+  }
+
+  .sr-preview.closed {
+    flex: 1 1 100%;
+  }
+
+  .sr-preview-tab {
+    flex-direction: row;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .sr-preview-tab span {
+    writing-mode: horizontal-tb;
+  }
+}
+
+/* ---- Print / PDF: the report alone -------------------------------------- */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 14mm;
+
+    @top-center {
+      content: "FOR OFFICIAL USE ONLY";
+      font: 700 12pt Arial, sans-serif;
+      color: #f00;
+    }
+
+    @bottom-center {
+      content: "FOR OFFICIAL USE ONLY";
+      font: 700 12pt Arial, sans-serif;
+      color: #f00;
+    }
+  }
+
+  /* The first sheet keeps the document's own, level with the logo; the page
+     margin carries it on the rest. */
+  @page :first {
+    @top-center {
+      content: none;
+    }
+  }
+
+  .lh-page-header,
+  .lh-page-footer,
+  .sr-backdrop,
+  .sr-bar,
+  .sr-export-error,
+  .sr-steps,
+  .sr-main,
+  .sr-preview > :not(.sr-document) {
+    display: none !important;
+  }
+
+  /* Print the report whether the sidebar is closed, half or full screen. */
+  .sr-preview,
+  .sr-preview.closed,
+  .sr-preview.half,
+  .sr-preview.full {
+    position: static;
+    height: auto;
+  }
+
+  .sr-preview.closed > .sr-document {
+    display: block;
+  }
+
+  .sr-preview.full .sr-document {
+    max-width: none;
+  }
+
+  body.watermark {
+    background-image: none;
+  }
+
+  body,
+  .sr-layout,
+  .sr-preview {
+    display: block;
+    max-width: none;
+    padding: 0;
+    background: #fff;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .sr-document {
+    max-height: none;
+    overflow: visible;
+    font-size: 11pt;
+    border: 0;
+  }
+
+  .sr-document .sr-current {
+    background: none;
+    outline: 0;
+  }
+
+  .sr-document .sr-gap {
+    display: none;
+  }
+}

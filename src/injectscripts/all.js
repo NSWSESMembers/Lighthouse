@@ -77,8 +77,8 @@ whenWeAreReady(function () {
     '&end=' +
     encodeURIComponent(tonight.toISOString());
 
-  // The IAP Generator prefills its event location with the selected HQ.
-  var iapVars = vars + '&hqName=' + encodeURIComponent(user.hq.Name || '');
+  // The IAP and SITREP Generators start with the selected HQ's name.
+  var hqNameVars = vars + '&hqName=' + encodeURIComponent(user.hq.Name || '');
 
   let lighthouseMenu = MakeMenu(lighthouseUrl, vars, user.hq.Code);
 
@@ -167,8 +167,15 @@ whenWeAreReady(function () {
     <a href="' +
         lighthouseUrl +
         'pages/iapgenerator.html' +
-        iapVars +
+        hqNameVars +
         '" target="_blank">IAP Generator</a>\
+    </li>\
+    <li id="lhsitrepmenuitem">\
+    <a href="' +
+        lighthouseUrl +
+        'pages/sitrepgenerator.html' +
+        hqNameVars +
+        '" target="_blank">SITREP Generator</a>\
     </li>' +
         simulatedExerciseItem +
         '\
@@ -265,8 +272,15 @@ whenWeAreReady(function () {
     <a href="' +
         lighthouseUrl +
         'pages/iapgenerator.html' +
-        iapVars +
+        hqNameVars +
         '" target="_blank">IAP Generator</a>\
+    </li>\
+    <li id="lhsitrepmenuitem">\
+    <a href="' +
+        lighthouseUrl +
+        'pages/sitrepgenerator.html' +
+        hqNameVars +
+        '" target="_blank">SITREP Generator</a>\
     </li>' +
         simulatedExerciseItem +
         '\

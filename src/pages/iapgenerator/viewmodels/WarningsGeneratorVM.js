@@ -39,7 +39,7 @@ export function withLinks(html, links) {
   return fresh.length ? doc.body.innerHTML : html;
 }
 
-function source({ name, description, fetch, linkText }) {
+export function source({ name, description, fetch, linkText }) {
   const self = { name, description };
   self.items = ko.observableArray([]);
   self.loading = ko.observable(false);

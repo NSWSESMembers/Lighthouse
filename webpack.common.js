@@ -33,6 +33,7 @@ const pagesScripts = [
   './src/pages/simulatedexercise/main.js',
   './src/pages/radio/main.js',
   './src/pages/iapgenerator/main.js',
+  './src/pages/sitrepgenerator/main.js',
 ].reduce((acc, path) => {
     const entry = path.replace(/src\/pages\/(.*)\.js/, 'pages/$1');
     acc[entry] = path;

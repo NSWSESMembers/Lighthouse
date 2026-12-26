@@ -1,9 +1,10 @@
 /*
-  `richText: { value, location, hint, label }` -- a small formatting toolbar
-  over an editable area. `value` is an observable holding sanitised html.
+  `richText: { value, location, hint, label, colour }` -- a small formatting toolbar
+  over an editable area. `value` is an observable holding sanitised html;
+  `colour: true` adds a red/black text colour button.
 */
 
-import { escapeHtml, fillLocation, sanitise } from '../lib/richText.js';
+import { TEXT_COLOURS, escapeHtml, fillLocation, sanitise } from '../lib/richText.js';
 
 const TOOLS = [
   ['bold', 'fa-bold', 'Bold'],
@@ -34,10 +35,27 @@ export function atItemStart(selection, editor) {
   return before.toString() === '';
 }
 
+/**
+ * Does the selection start in text that shows red? Either coloured so, or
+ * painted as new by the SITREP Generator (its `sr-new` highlight).
+ */
+export function showsRed(selection, editor) {
+  if (!selection.rangeCount) return false;
+  const range = selection.getRangeAt(0);
+  for (let n = range.startContainer; n && n !== editor; n = n.parentNode) {
+    if (n.nodeName === 'FONT') return n.getAttribute('color')?.toLowerCase() === TEXT_COLOURS.red;
+  }
+  return [...(window.CSS?.highlights?.get('sr-new') || [])].some(
+    (painted) =>
+      editor.contains(painted.startContainer) &&
+      painted.comparePoint(range.startContainer, range.startOffset) === 0,
+  );
+}
+
 export function registerRichTextBinding(ko) {
   ko.bindingHandlers.richText = {
     init(element, valueAccessor) {
-      const { value, hint, label } = valueAccessor();
+      const { value, hint, label, colour } = valueAccessor();
       element.classList.add('iap-rt');
 
       const toolbar = document.createElement('div');
@@ -54,7 +72,7 @@ export function registerRichTextBinding(ko) {
       editor.dataset.hint = ko.unwrap(hint) || 'Write the content for this block';
 
       const store = () => {
-        const clean = sanitise(editor.innerHTML);
+        const clean = sanitise(editor.innerHTML, { colour });
         if (!clean) editor.innerHTML = '';
         value(clean);
       };
@@ -74,6 +92,22 @@ export function registerRichTextBinding(ko) {
         });
         toolbar.appendChild(button);
       });
+      if (colour) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'iap-colour';
+        button.title = 'Text colour: red or black';
+        button.setAttribute('aria-label', button.title);
+        button.textContent = 'A';
+        button.addEventListener('mousedown', (e) => e.preventDefault());
+        button.addEventListener('click', () => {
+          if (document.activeElement !== editor) editor.focus();
+          const red = showsRed(window.getSelection(), editor);
+          document.execCommand('foreColor', false, red ? TEXT_COLOURS.black : TEXT_COLOURS.red);
+          store();
+        });
+        toolbar.appendChild(button);
+      }
 
       editor.addEventListener('input', store);
       // Lists behave as in a word processor: Tab indents, Shift+Tab outdents,
@@ -96,19 +130,20 @@ export function registerRichTextBinding(ko) {
         e.preventDefault();
         const html = e.clipboardData.getData('text/html');
         const text = e.clipboardData.getData('text/plain');
-        document.execCommand('insertHTML', false, html ? sanitise(html) : escapeHtml(text).replace(/\n/g, '<br>'));
+        document.execCommand('insertHTML', false, html ? sanitise(html, { colour }) : escapeHtml(text).replace(/\n/g, '<br>'));
       });
 
       element.replaceChildren(toolbar, editor);
       return { controlsDescendantBindings: true };
     },
     update(element, valueAccessor) {
-      const { value, location } = valueAccessor();
+      const { value, location, colour } = valueAccessor();
       const shown = fillLocation(value(), ko.unwrap(location));
       const editor = element.querySelector('.iap-editor');
       // Never rewrite the area being typed in: it would move the cursor.
-      if (document.activeElement !== editor && sanitise(editor.innerHTML) !== sanitise(shown)) {
-        editor.innerHTML = sanitise(shown);
+      const clean = (html) => sanitise(html, { colour });
+      if (document.activeElement !== editor && clean(editor.innerHTML) !== clean(shown)) {
+        editor.innerHTML = clean(shown);
       }
     },
   };
