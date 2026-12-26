@@ -10,6 +10,7 @@ import { startBeaconSignalRConnection, stopBeaconSignalRConnection, connectionSt
 import { createCatchUpScheduler } from './signalr/catchUp.js';
 import { setPushModeEnabled } from './signalr/pushMode.js';
 import { tabDormancy } from './utils/tabDormancy.js';
+import { createNewIncidentAlerter } from './utils/newIncidentAlert.js';
 import { getSubject } from './signalr/subjects.js';
 
 require('../lib/shared_chrome_code.js'); // side-effect
@@ -934,6 +935,15 @@ function VM() {
     self.filteredJobsAgainstConfig = ko.pureComputed(() => {
         return ko.utils.arrayFilter(this.jobs(), jb => !jb.awaitingFullData() && self.jobMatchesConfigFilters(jb));
     }).extend({ trackArrayChanges: true, rateLimit: { timeout: 50, method: 'notifyWhenChangesStop' } });
+
+    // Sound for new incidents, from either polling or live updates. See
+    // utils/newIncidentAlert.js.
+    const incidentAlerter = createNewIncidentAlerter({
+        enabled: () => self.config.incidentAlertSound(),
+        toneFor: (priority) => self.config.incidentAlertToneFor(priority),
+        play: (kind) => self.config.playIncidentTone(kind),
+    });
+    self.filteredJobsAgainstConfig.subscribe((jobs) => incidentAlerter.check(jobs));
 
     // See utils/searchMatching.js for the term-matching logic. The final
     // admitted set is the same regardless of which of these two independent
@@ -2825,6 +2835,9 @@ function VM() {
         // covers that) and combined caller/contact names (see
         // splitLeanContactFields). Search ignores 6 ("Edit") and returns full.
         const url = [...paramsArray, 'ViewModelType=2'].join('&');
+        // What is being asked for, less the dates, which move on every call.
+        const query = [self.config.fetchPeriod(), self.config.fetchForward(), ...paramsArray.slice(2)].join('&');
+        incidentAlerter.fetching(query);
 
         try {
             const allJobs = await BeaconClient.job.searchRaw(url, beaconCtx(t, {
@@ -2856,6 +2869,8 @@ function VM() {
 
             });
 
+
+            incidentAlerter.fetched(query, self.jobs());
 
             myViewModel._markInitialFetchDone();
             myViewModel.jobsLoading(false);
