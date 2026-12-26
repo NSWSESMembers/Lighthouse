@@ -44,7 +44,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ### IAP Generator
 
-- New, under **Community Projects** in the Lighthouse menu: build an Incident Action Plan in SMEACS order from a Storm template or a blank one, then export it as Word, PDF and a data file you can open again later. On the Storm template, **Generate** writes the current situation from your selected HQ’s incident numbers.
+- New, under **Community Projects** in the Lighthouse menu: build an Incident Action Plan in SMEACS order from a Storm, Storm + Flood or blank template, then export it as Word, PDF and a data file you can open again later. On the Storm templates, **Generate** writes the current situation from your selected HQ’s incident numbers.
 
 ### Lighthouse Aided Dispatch (LAD)
 

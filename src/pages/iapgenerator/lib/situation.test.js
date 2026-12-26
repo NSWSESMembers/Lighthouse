@@ -6,9 +6,12 @@ describe('weatherSentence', () => {
     expect(weatherSentence({ type: 'Severe Thunderstorm', location: 'Demo City' })).toBe(
       'A Severe Thunderstorm is impacting the Demo City resulting in an increase in operational activity.',
     );
-    expect(weatherSentence({ type: 'Severe Weather', location: 'Demo City', forecast: true })).toBe(
+    expect(weatherSentence({ type: 'Severe Weather', location: 'Demo City', timing: 'forecast' })).toBe(
       'The Bureau of Meteorology forecast that a Severe Weather event will impact the Demo City. ' +
         'This has the risk to cause an increase in operational activity.',
+    );
+    expect(weatherSentence({ type: 'Severe Thunderstorm', location: 'Demo City', timing: 'impacted' })).toBe(
+      'A Severe Thunderstorm impacted the Demo City resulting in an increase in operational activity.',
     );
   });
 });

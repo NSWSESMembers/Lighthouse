@@ -22,7 +22,7 @@ function templateBlock(sectionIndex, blockIndex, [title, html, kind]) {
     block.contacts = DEFAULT_CONTACTS.map((name) => emptyContact(name));
   }
   if (title === 'Welfare') block.locations = [emptyLocation()];
-  if (title === 'Control') block.personnel = [emptyPerson()];
+  if (title === 'Control') block.personnel = [{ ...emptyPerson(), role: 'Incident Controller' }];
   // Situation starts with only the current situation; the mission is always in.
   if (sectionIndex === 0) block.include = blockIndex === 0;
   if (sectionIndex === 1) block.locked = true;
@@ -37,8 +37,11 @@ export function planFromTemplate(templateId) {
     if (i === EXECUTION_INDEX) out.unshift(textBlock(PRIORITIES_TITLE, '', { kind: 'priorities' }));
     return out;
   });
-  // The Storm template's Current Situation can be written from Beacon's numbers.
-  if (templateId === 'storm') sections[0][0].generator = 'situation';
+  if (template.situationGenerator) sections[0][0].generator = 'situation';
+  sections.flat().forEach((block) => {
+    // null until the page has written it from the settings.
+    if (template.settingsWording?.[block.title]) Object.assign(block, { wording: block.title, extra: null });
+  });
   const objectives = template.objectives.map(([name, strategies]) => ({ name, strategies: [...strategies] }));
   return { sections, objectives };
 }

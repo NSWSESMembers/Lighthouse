@@ -22,6 +22,17 @@ export function sanitise(html) {
   return empty ? '' : doc.body.innerHTML;
 }
 
+/**
+ * How an HQ is named in "the … Incident Controller". Zones have Zone in their
+ * name already; anything else is a unit.
+ */
+export function hqTitle(name) {
+  return /\b(zone|unit|headquarters|hq)\b/i.test(name) ? name : `${name} Unit`;
+}
+
+/** `{location}` is the Event location; `{hq}` is that HQ with its type. */
 export function fillLocation(html, location) {
-  return String(html || '').replace(/\{location\}/g, () => escapeHtml(location || 'the event location'));
+  return String(html || '')
+    .replace(/\{location\}/g, () => escapeHtml(location || 'the event location'))
+    .replace(/\{hq\}/g, () => escapeHtml(location ? hqTitle(location) : 'SES'));
 }

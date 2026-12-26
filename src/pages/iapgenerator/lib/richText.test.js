@@ -20,3 +20,12 @@ describe('fillLocation', () => {
     expect(fillLocation('In {location}.', '<Demo>')).toBe('In &#60;Demo&#62;.');
   });
 });
+
+describe('{hq}', () => {
+  it('calls a location a Unit unless its name already says what it is', () => {
+    const named = (location) => fillLocation('the {hq} Incident Controller', location);
+    expect(named('Parramatta')).toBe('the Parramatta Unit Incident Controller');
+    expect(named('Sydney Western Zone')).toBe('the Sydney Western Zone Incident Controller');
+    expect(named('')).toBe('the SES Incident Controller');
+  });
+});

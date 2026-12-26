@@ -47,12 +47,15 @@ export function topTypes(counts) {
 const listed = (items) =>
   items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items.join('');
 
-export function weatherSentence({ type, location, forecast }) {
+/** @param {'impacting'|'impacted'|'forecast'} [args.timing] */
+export function weatherSentence({ type, location, timing }) {
   const event = type === 'Severe Weather' ? 'Severe Weather event' : type || 'Severe Weather event';
   const where = location || 'event location';
-  return forecast
-    ? `The Bureau of Meteorology forecast that a ${event} will impact the ${where}. This has the risk to cause an increase in operational activity.`
-    : `A ${event} is impacting the ${where} resulting in an increase in operational activity.`;
+  if (timing === 'forecast') {
+    return `The Bureau of Meteorology forecast that a ${event} will impact the ${where}. This has the risk to cause an increase in operational activity.`;
+  }
+  const impact = timing === 'impacted' ? 'impacted' : 'is impacting';
+  return `A ${event} ${impact} the ${where} resulting in an increase in operational activity.`;
 }
 
 /**

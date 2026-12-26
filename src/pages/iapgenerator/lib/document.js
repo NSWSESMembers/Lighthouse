@@ -9,7 +9,7 @@ import { contactNeedsDetail } from './plan.js';
 import { escapeHtml as esc, fillLocation } from './richText.js';
 
 export const LOCATIONS_HEADING = 'Welfare Locations (on SES Account):';
-export const PERSONNEL_HEADING = 'Key Personnel:';
+export const PERSONNEL_HEADING = 'Key IMT Personnel:';
 const dashed = (values) =>
   values
     .map((v) => v.trim())
@@ -29,11 +29,17 @@ export const hidesTitle = (block) => block.locked && block.title === 'Mission st
 export const fillNames = (html, details) =>
   details.icName ? html.replace(/\bIC Name\b/g, () => esc(details.icName)) : html;
 
+/** A block's own text, then any written from the template's settings. */
+export const blockText = (block) => (block.html || '') + (block.extra || '');
+
 /** The rows of a welfare or communications block that are worth printing. */
 export function blockRows(block) {
   return {
     locations: (block.locations || []).filter(filled).map((l) => dashed([l.name, l.address, l.hours, l.info])),
-    personnel: (block.personnel || []).filter(filled).map((p) => dashed([p.role, p.name, p.phone])),
+    // A role on its own (the Incident Controller row as it starts) isn't a person yet.
+    personnel: (block.personnel || [])
+      .filter((p) => p.name.trim() || p.phone.trim())
+     .map((p) => dashed([p.role, p.name, p.phone])),
     radio: (block.radio || []).filter(filled),
     contacts: (block.contacts || [])
       .filter((c) => c.name.trim() || !contactNeedsDetail(c))
@@ -55,8 +61,8 @@ function blockHtml(block, details, gap) {
         .map((c) => `<p>${esc(c.name)} ${esc(c.details) || gap('phone or email needed')}</p>`)
         .join('');
   } else {
-    body = block.html
-      ? `<div>${fillNames(fillLocation(block.html, details.location), details)}</div>`
+    body = blockText(block)
+      ? `<div>${fillNames(fillLocation(blockText(block), details.location), details)}</div>`
       : rows.locations.length || rows.personnel.length
         ? ''
         : gap('Not written yet');

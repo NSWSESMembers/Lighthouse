@@ -6,6 +6,8 @@
   event location until the block is edited.
 */
 
+import { AGENCY_COMMAND, FLOOD_WORDING, SES_COMMAND, STORM_CONTROL, floodRows } from './floodWording.js';
+
 export const EVENT_TYPES = ['Severe Weather', 'Severe Thunderstorm'];
 
 export const SECTIONS = [
@@ -43,7 +45,9 @@ export const HINTS = {
   'Warnings Current': 'Current Severe Weather and Flood warnings',
 };
 
-export const DEFAULT_CONTACTS = ['HQ/ICC'];
+// `{location}` here becomes the Event location, and follows it (see the VM).
+export const DEFAULT_CONTACTS = ['{location} ICC'];
+export const contactName = (name, location) => name.replace('{location}', location).trim();
 
 /* The wording below follows the Storm IAP Word template. */
 const list = (...items) => `<ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
@@ -51,7 +55,7 @@ const BESAFE = '<b>1800 737 647</b>';
 
 const REPORTING = list(
   `Safety issues are to be reported via the Chain of Command to the IMT, including the reporting of any incidents, misses or near hits to the NSW SES beSafe on ${BESAFE}`,
-  'Supporting agencies are to follow their internal processes, and are to report and escalate any incidents to the SES Incident Controller through the agency’s liaison officer.',
+  'Supporting agencies are to follow their internal processes, and are to report and escalate any incidents to the {hq} Incident Controller through the agency’s liaison officer.',
   'Should any member be injured or require medical treatment, the IMT must be informed as soon as possible. In the case of life-threatening injuries, dial 000.',
 );
 const FATIGUE =
@@ -85,6 +89,14 @@ const storm = {
   id: 'storm',
   name: 'Storm',
   description: 'Storm and water damage response template.',
+  // Current Situation can be written from Beacon's incident numbers.
+  situationGenerator: true,
+  // Shown under the template choice, saved in the data file. Each is
+  // {key, label, type: 'text' | 'checkbox' | 'choice' |
+  // 'hq' (a name, with a Beacon search), value: the starting
+  // value}, plus `options` for a choice and, to show one only for a certain
+  // answer to another, `showWhen: {key, value}`.
+  settings: [],
   sections: [
     SITUATION.map((title, i) => [title, i ? '' : 'Storm activity across {location}.']),
     [
@@ -123,12 +135,9 @@ const storm = {
     [
       [
         'Control',
-        'The SES Incident Controller remains in control of all NSW SES Operations within {location}. All personnel are under the operational and administrative control of the Incident Controller.',
+        'The {hq} Incident Controller remains in control of all NSW SES Operations within {location}. All personnel are under the operational and administrative control of the Incident Controller.',
       ],
-      [
-        'Command',
-        '<p>All NSW SES Personnel remain under the command of the Incident Controller and their respective Sector Commanders and Team Leaders.</p><p>All support agency personnel will be under the command of their respective agency commanders.</p>',
-      ],
+      ['Command', SES_COMMAND + AGENCY_COMMAND],
       COMMS,
     ],
     [
@@ -155,6 +164,42 @@ const storm = {
     ],
   ],
 };
-export const LOCAL_TEMPLATES = [storm];
+// The same as Storm for now: give it its own wording here as it differs.
+const stormFlood = {
+  ...storm,
+  id: 'storm-flood',
+  name: 'Storm + Flood',
+  description: 'Storm and flood response template.',
+  // Extra wording under these blocks, rewritten when the settings change.
+  settingsWording: FLOOD_WORDING,
+  sections: storm.sections.map((blocks) =>
+    blocks.map((block) => {
+      if (block[0] === 'Control') return ['Control', STORM_CONTROL];
+      // The rest of Command comes from the settings wording.
+      return block[0] === 'Command' ? ['Command', SES_COMMAND] : block;
+    }),
+  ),
+  // And these rows in Communications.
+  settingsRows: floodRows,
+  settings: [
+    {
+      key: 'floodControl',
+      label: 'Flood Incident Control - who is controlling flood rescue incidents?',
+      type: 'choice',
+      options: ['This HQ', 'Another HQ'],
+      value: 'This HQ',
+    },
+    {
+      key: 'floodControlHq',
+      label: 'Controlling HQ',
+      type: 'hq',
+      value: '',
+      placeholder: 'Search for a zone or unit HQ',
+      showWhen: { key: 'floodControl', value: 'Another HQ' },
+    },
+    { key: 'fraoDeclared', label: 'FRAO Declared', type: 'choice', options: ['Yes', 'No'], value: 'No' },
+  ],
+};
+export const LOCAL_TEMPLATES = [storm, stormFlood];
 export const BLANK_TEMPLATE = blank;
 export const findTemplate = (id) => [blank, ...LOCAL_TEMPLATES].find((t) => t.id === id);

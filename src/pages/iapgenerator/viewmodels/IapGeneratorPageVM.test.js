@@ -36,7 +36,7 @@ describe('IapGeneratorPageVM', () => {
     vm.start();
     expect(vm.step()).toBe(0);
     expect(vm.errorText()).toBe(
-      'Still to fill: Event location, Event number, Event type. Choose a template or Blank SMEACS.',
+      'Still to fill: Event Location / Headquarters, Event number, Event type. Choose a template or Blank SMEACS.',
     );
   });
 
@@ -54,9 +54,161 @@ describe('IapGeneratorPageVM', () => {
   it('lists key personnel under Control, with the phone optional', () => {
     const vm = started();
     const control = vm.sections[4].blocks()[0];
+    expect(control.personnel.data()).toEqual([{ role: 'Incident Controller', name: '', phone: '' }]);
+    expect(vm.previewHtml()).not.toContain('Key IMT Personnel');
     control.personnel()[0].role('Operations Officer');
     control.personnel()[0].name('Alex Demo');
-    expect(vm.previewHtml()).toContain('<p>Key Personnel:</p><ul><li>Operations Officer - Alex Demo</li></ul>');
+    expect(vm.previewHtml()).toContain('<p>Key IMT Personnel:</p><ul><li>Operations Officer - Alex Demo</li></ul>');
+  });
+
+  it('fills the Incident Controller’s name from Event details until another is typed', () => {
+    const vm = new IapGeneratorPageVM();
+    vm.details.icName('Sam Example');
+    vm.templateCards[0].choose();
+    const person = () => vm.sections[4].blocks()[0].personnel()[0];
+    expect(person().name()).toBe('Sam Example');
+    vm.details.icName('Alex Demo');
+    expect(person().name()).toBe('Alex Demo');
+    // Filling it isn't an edit: switching template doesn't ask.
+    vm.blankCard.choose();
+    expect(vm.pendingId()).toBeNull();
+    person().name('Jo Sample');
+    vm.details.icName('Sam Example');
+    expect(person().name()).toBe('Jo Sample');
+  });
+
+  it('offers Storm + Flood, starting as a copy of Storm, and saves which one was used', async () => {
+    const download = vi.fn();
+    const vm = new IapGeneratorPageVM({ download });
+    expect(vm.templateCards.map((c) => c.name)).toEqual(['Storm', 'Storm + Flood']);
+    vm.templateCards[1].choose();
+    expect(vm.templateName()).toBe('Template: Storm + Flood (Local)');
+    expect(vm.sections[0].blocks()[0].generator).toBe('situation');
+    expect(vm.objectives()).toHaveLength(2);
+    vm.save();
+
+    const again = new IapGeneratorPageVM();
+    await again.openFile({ name: 'a.iap.json', text: async () => download.mock.calls[0][1] });
+    expect(again.templateName()).toBe('Template: Storm + Flood (Local)');
+  });
+
+  it('has flood settings on Storm + Flood only, and saves them', async () => {
+    const download = vi.fn();
+    const vm = new IapGeneratorPageVM({ download });
+    vm.templateCards[0].choose();
+    expect(vm.settings()).toHaveLength(0);
+    vm.templateCards[1].choose();
+    const [control, hq, frao] = vm.settings();
+    expect([control.value(), frao.value()]).toEqual(['This HQ', 'No']);
+    expect(hq.shown()).toBe(false);
+    control.value('Another HQ');
+    expect(hq.shown()).toBe(true);
+    hq.value('Demo Zone');
+    frao.value('Yes');
+    vm.save();
+
+    const again = new IapGeneratorPageVM();
+    await again.openFile({ name: 'a.iap.json', text: async () => download.mock.calls[0][1] });
+    expect(again.settings().map((s) => s.value())).toEqual(['Another HQ', 'Demo Zone', 'Yes']);
+  });
+
+  it('searches Beacon for the Controlling HQ, and takes the one picked', async () => {
+    vi.useFakeTimers();
+    try {
+      const search = vi.fn(async () => ({
+        results: [
+          { Name: 'Demo Zone', HeadquartersStatusTypeId: 1 },
+          { Name: 'Demo Cluster' },
+        ],
+      }));
+      const vm = new IapGeneratorPageVM({ client: { entities: { search } }, params: { host: 'h', userId: 'u' } });
+      vm.templateCards[1].choose();
+      const { hq, value } = vm.settings()[1];
+      hq.query('Demo Z');
+      await vi.advanceTimersByTimeAsync(300);
+      expect(search.mock.calls[0][0]).toBe('Demo%20Z');
+      expect(hq.results().map((r) => r.name)).toEqual(['Demo Zone']);
+      hq.results()[0].choose();
+      expect(value()).toBe('Demo Zone');
+      expect(hq.results()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('writes the flood rescue wording from the settings', async () => {
+    const download = vi.fn();
+    const vm = new IapGeneratorPageVM({ download });
+    vm.details.location('Demo City');
+    vm.templateCards[1].choose();
+    const [control, command] = vm.sections[4].blocks();
+    const [where, hq, frao] = vm.settings();
+    expect(control.html()).toContain('Storm Operations');
+    expect(control.extra()).toContain('<b>Flood Rescue</b>');
+    expect(control.extra()).toContain('All flood rescue incidents are under the control of NSW Police');
+    expect(control.extra()).not.toContain('non-rescue');
+    expect(vm.previewHtml()).toContain('The Demo City Unit Incident Controller remains in control');
+    expect(command.extra()).not.toContain('Flood Rescue');
+    expect(command.extra()).toContain('support agency personnel');
+
+    frao.value('Yes');
+    expect(control.extra()).toContain('control of the {hq} Incident Controller');
+
+    where.value('Another HQ');
+    hq.value('Demo <Zone>');
+    expect(control.extra()).not.toContain('two Incident Controllers');
+    expect(control.extra()).toContain('the Demo &#60;Zone&#62; Incident Controller');
+    expect(control.html()).toContain('Storm Operations');
+    expect(command.extra()).toContain('Demo &#60;Zone&#62; Flood Rescue Cell/IMT');
+    frao.value('No');
+    expect(control.extra()).toContain('control of NSW Police');
+    expect(command.extra()).toContain('Flood Rescue Cell/IMT');
+    expect(vm.previewHtml()).toContain('Flood Rescue Cell/IMT');
+    const preview = vm.previewHtml();
+    expect(preview.indexOf('Flood Rescue Cell/IMT')).toBeLessThan(preview.indexOf('All support agency personnel'));
+    expect(preview.match(/All support agency personnel/g)).toHaveLength(1);
+
+    const comms = vm.sections[4].blocks().find((b) => b.isComms);
+    const channels = () => comms.radio.data().map((r) => r.area);
+    const contacts = () => comms.contacts.data().map((c) => c.name);
+    expect(channels()).toEqual(['Demo <Zone> Flood Rescue Radio', '']);
+    expect(contacts()).toEqual([
+      'Demo <Zone> Flood Rescue Cell Urgent',
+      'Demo <Zone> Flood Rescue Cell Non-Urgent',
+      'Demo City ICC',
+    ]);
+    hq.value('Demo Unit');
+    expect(contacts()[0]).toBe('Demo Unit Flood Rescue Cell Urgent');
+    // Back to this HQ: blank rows go, one with a number stays.
+    comms.contacts()[0].phone('0000 000 000');
+    where.value('This HQ');
+    expect(channels()).toEqual(['']);
+    expect(contacts()).toEqual(['Demo Unit Flood Rescue Cell Urgent', 'Demo City ICC']);
+    where.value('Another HQ');
+    expect(contacts()).toHaveLength(3);
+
+    // A hand edit survives saving and loading.
+    control.extra('<p>My flood wording</p>');
+    vm.save();
+    const again = new IapGeneratorPageVM();
+    await again.openFile({ name: 'a.iap.json', text: async () => download.mock.calls[0][1] });
+    expect(again.sections[4].blocks()[0].extra()).toBe('<p>My flood wording</p>');
+    expect(again.plan().sections).toEqual(vm.plan().sections);
+  });
+
+  it('names the default contact for the Event location until it is renamed', () => {
+    const vm = new IapGeneratorPageVM({ hqName: 'Demo City' });
+    vm.templateCards[0].choose();
+    const contact = () => vm.sections[4].blocks().find((b) => b.isComms).contacts()[0];
+    expect(contact().name()).toBe('Demo City ICC');
+    vm.details.location('Demo Town');
+    expect(contact().name()).toBe('Demo Town ICC');
+    // Following the location isn't an edit: switching template doesn't ask.
+    vm.blankCard.choose();
+    expect(vm.pendingId()).toBeNull();
+    contact().name('Duty Officer');
+    vm.details.location('Demo City');
+    expect(contact().name()).toBe('Duty Officer');
   });
 
   it('includes added blocks and welfare locations, and leaves unticked blocks out', () => {
@@ -104,7 +256,7 @@ describe('IapGeneratorPageVM', () => {
     const vm = started();
     const comms = vm.sections[4].blocks().find((b) => b.isComms);
     const contact = comms.contacts()[0];
-    expect(contact.name()).toBe('HQ/ICC');
+    expect(contact.name()).toBe(`${vm.details.location()} ICC`.trim());
     expect(contact.needsDetail()).toBe(true);
     contact.email('ic@example.com');
     expect(contact.needsDetail()).toBe(false);

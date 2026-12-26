@@ -70,7 +70,7 @@
                 <label class="iap-field"><span>Time</span>
                     <input type="time" class="form-control form-control-sm" id="ev-time"
                         data-bind="value: details.time"></label>
-                <label class="iap-field"><span>Event location</span>
+                <label class="iap-field"><span>Event Location / Headquarters</span>
                     <input type="text" class="form-control form-control-sm" id="ev-location"
                         placeholder="e.g. Parramatta" data-bind="textInput: details.location"></label>
                 <label class="iap-field"><span>Event number</span>
@@ -114,6 +114,49 @@
                     <div class="iap-templates" data-bind="template: { name: 'iap-template', data: blankCard }"></div>
                 </div>
             </div>
+            <!-- ko if: ready -->
+            <section aria-labelledby="iap-settings-title">
+                <h3 class="h6" id="iap-settings-title">Template settings</h3>
+                <p class="small text-body-secondary mb-0" data-bind="visible: !settings().length">This template has no
+                    settings.</p>
+                <!-- ko foreach: settings -->
+                <!-- ko if: isCheckbox -->
+                <label class="form-check mb-2"><input type="checkbox" class="form-check-input"
+                        data-bind="checked: value"><span class="form-check-label" data-bind="text: label"></span></label>
+                <!-- /ko -->
+                <!-- ko if: isChoice -->
+                <fieldset class="mb-2">
+                    <legend class="iap-label" data-bind="text: label"></legend>
+                    <!-- ko foreach: options -->
+                    <label class="form-check form-check-inline"><input type="radio" class="form-check-input"
+                            data-bind="attr: { name: $parent.key, value: $data }, checked: $parent.value"><span
+                            class="form-check-label" data-bind="text: $data"></span></label>
+                    <!-- /ko -->
+                </fieldset>
+                <!-- /ko -->
+                <!-- ko if: isHq -->
+                <div class="mb-2 iap-hq" data-bind="visible: shown">
+                    <label class="iap-field iap-optional mb-0"><span data-bind="text: label"></span>
+                        <input type="search" class="form-control form-control-sm" autocomplete="off"
+                            data-bind="textInput: hq.query, event: { keydown: hq.onKeydown, blur: hq.onBlur },
+                                attr: { placeholder: placeholder }"></label>
+                    <div class="list-group iap-hq-results" data-bind="visible: hq.results().length">
+                        <!-- ko foreach: hq.results -->
+                        <button type="button" class="list-group-item list-group-item-action"
+                            data-bind="text: name, click: choose, css: { active: isActive }"></button>
+                        <!-- /ko -->
+                    </div>
+                    <div class="small text-body-secondary" role="status" data-bind="text: hq.message"></div>
+                </div>
+                <!-- /ko -->
+                <!-- ko if: isText -->
+                <label class="iap-field iap-optional mb-2" data-bind="visible: shown"><span data-bind="text: label"></span>
+                    <input type="text" class="form-control form-control-sm"
+                        data-bind="textInput: value, attr: { placeholder: placeholder }"></label>
+                <!-- /ko -->
+                <!-- /ko -->
+            </section>
+            <!-- /ko -->
             <!-- ko if: pendingId -->
             <div class="alert alert-warning d-flex align-items-center gap-2 flex-wrap mb-0" role="alert">
                 <span class="me-auto">Switching template replaces what you’ve written.</span>
@@ -219,6 +262,11 @@
                     <label class="form-check-label" for="gen-impacting">Currently impacted</label>
                 </div>
                 <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" id="gen-impacted" name="gen-timing"
+                        value="impacted" data-bind="checked: timing">
+                    <label class="form-check-label" for="gen-impacted">Impacted</label>
+                </div>
+                <div class="form-check form-check-inline">
                     <input class="form-check-input" type="radio" id="gen-forecast" name="gen-timing"
                         value="forecast" data-bind="checked: timing">
                     <label class="form-check-label" for="gen-forecast">Forecast</label>
@@ -286,11 +334,25 @@
     </div>
     <!-- /ko -->
 
+    <!-- Suggestions for the key personnel Role boxes; anything can be typed. -->
+    <datalist id="iap-roles">
+        <option value="Incident Controller"></option>
+        <option value="Deputy Incident Controller"></option>
+        <option value="Duty Officer"></option>
+        <option value="Duty Commander"></option>
+        <option value="Operations Officer"></option>
+        <option value="Planning Officer"></option>
+        <option value="Logistics Officer"></option>
+        <option value="Intelligence Officer"></option>
+    </datalist>
+
     <footer class="lh-page-footer container-fluid py-3 text-body-secondary">
         Designed &amp; developed by volunteers of the NSW SES.
         <a href="https://github.com/NSWSESMembers/Lighthouse" target="_blank" rel="noopener">Lighthouse</a>
         is distributed under an
         <a href="https://github.com/NSWSESMembers/Lighthouse/blob/master/LICENSE.md" rel="license noopener" target="_blank">MIT Licence</a>.
+        <div>The IAP Generator is a community add-on to Lighthouse, developed and maintained by Rowan Macdonald -
+            <a href="mailto:Rowan.Macdonald@member.ses.nsw.gov.au">Rowan.Macdonald@member.ses.nsw.gov.au</a></div>
     </footer>
 
     <script type="text/html" id="iap-step">
@@ -340,6 +402,14 @@
             <div data-bind="richText: { value: html, location: $root.details.location, hint: hint, label: title }"></div>
             <!-- /ko -->
 
+            <!-- ko if: extra -->
+            <div data-bind="visible: hasExtra">
+                <div class="small text-body-secondary mb-1">From the template settings (rewritten when they change)</div>
+                <div data-bind="richText: { value: extra, location: $root.details.location,
+                        hint: '', label: 'Wording from template settings' }"></div>
+            </div>
+            <!-- /ko -->
+
             <!-- ko if: locations -->
             <h3 class="small fw-semibold mb-0">Locations (with SES Accounts)</h3>
             <!-- ko foreach: locations -->
@@ -362,10 +432,10 @@
             <!-- /ko -->
 
             <!-- ko if: personnel -->
-            <h3 class="small fw-semibold mb-0">Key personnel</h3>
+            <h3 class="small fw-semibold mb-0">Key IMT Personnel</h3>
             <!-- ko foreach: personnel -->
             <div class="iap-person">
-                <input type="text" class="form-control form-control-sm" placeholder="Role" aria-label="Role"
+                <input type="text" class="form-control form-control-sm" placeholder="Role" aria-label="Role" list="iap-roles"
                     data-bind="textInput: role">
                 <input type="text" class="form-control form-control-sm" placeholder="Name"
                     aria-label="Person’s name" data-bind="textInput: name">

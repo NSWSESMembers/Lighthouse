@@ -6,7 +6,7 @@
 
 import pdfMake from 'pdfmake/build/pdfmake.js';
 import { EXECUTION_INDEX, PRIORITIES, SECTIONS } from './templates.js';
-import { LOCATIONS_HEADING, PERSONNEL_HEADING, blockRows, fillNames, formatDate, hidesTitle } from './document.js';
+import { LOCATIONS_HEADING, PERSONNEL_HEADING, blockText, blockRows, fillNames, formatDate, hidesTitle } from './document.js';
 import { richParagraphs } from './docx.js';
 import { fillLocation } from './richText.js';
 
@@ -80,7 +80,7 @@ function richContent(html, details) {
 function blockBody(block, details) {
   if (block.kind === 'priorities') return PRIORITIES.map((text, i) => listItem(`${i + 1}.`, [{ text }]));
   const rows = blockRows(block);
-  const out = richContent(block.html, details);
+  const out = richContent(blockText(block), details);
   out.push(...rows.radio.map((r) => para([{ text: `${r.area} - ${r.channel}` }])));
   out.push(...rows.contacts.map((c) => para([{ text: c.name }, { text: ` ${c.details}` }])));
   [

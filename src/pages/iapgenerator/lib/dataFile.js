@@ -35,7 +35,10 @@ function addNewFeatures(saved) {
 function readPlan(draft) {
   try {
     if (!draft || draft.version !== 1 || draft.sections.length !== 6 || !draft.details) return null;
-    draft.sections.forEach((blocks) => blocks.forEach((b) => (b.html = sanitise(b.html))));
+    draft.sections.forEach((blocks) => blocks.forEach((b) => {
+      b.html = sanitise(b.html);
+      if (typeof b.extra === 'string') b.extra = sanitise(b.extra);
+    }));
     draft.objectives = draft.objectives.map((o) => ({
       name: sanitise(o.name),
       strategies: o.strategies.map(sanitise),

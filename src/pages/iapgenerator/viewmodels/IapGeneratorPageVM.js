@@ -1,7 +1,17 @@
 /* eslint-disable @typescript-eslint/no-this-alias */
 import ko from 'knockout';
 import moment from 'moment';
-import { BLANK_TEMPLATE, EVENT_TYPES, LOCAL_TEMPLATES, PRIORITIES, SECTIONS, findTemplate } from '../lib/templates.js';
+import {
+  BLANK_TEMPLATE,
+  EVENT_TYPES,
+  LOCAL_TEMPLATES,
+  PRIORITIES,
+  SECTIONS,
+  findTemplate,
+  DEFAULT_CONTACTS,
+  contactName,
+} from '../lib/templates.js';
+import { hqSearch } from '../lib/hqSearch.js';
 import { contactNeedsDetail, emptyContact, emptyLocation, emptyPerson, emptyRadio, planFromTemplate, textBlock } from '../lib/plan.js';
 import { documentHtml, fileName } from '../lib/document.js';
 import { buildDocx } from '../lib/docx.js';
@@ -13,7 +23,7 @@ import { SituationGeneratorVM } from './SituationGeneratorVM.js';
 const REQUIRED = [
   ['date', 'Date'],
   ['time', 'Time'],
-  ['location', 'Event location'],
+  ['location', 'Event Location / Headquarters'],
   ['number', 'Event number'],
   ['type', 'Event type'],
   ['issue', 'Issue number'],
@@ -42,9 +52,15 @@ function rowList(rows, emptyRow, decorate) {
  */
 function includeAsTyped(block) {
   if (block.custom) return;
-  const rows = [block.locations, block.radio, block.contacts, block.personnel].filter(Boolean);
+  const rows = [block.locations, block.radio, block.contacts].filter(Boolean);
+  const filled = (values) => values.some((v) => v.trim());
   const written = ko.pureComputed(
-    () => !!block.html() || rows.some((list) => list.data().some((row) => Object.values(row).some((v) => v.trim()))),
+    () =>
+      !!block.html() ||
+      !!block.extra?.() ||
+      rows.some((list) => list.data().some((row) => filled(Object.values(row)))) ||
+      // A role alone doesn't count: the list starts with one.
+      !!block.personnel?.data().some((p) => filled([p.name, p.phone])),
   );
   written.subscribe(block.include);
 }
@@ -77,6 +93,12 @@ function blockModel(data, removeFrom) {
   }
   if (data.locations) block.locations = rowList(data.locations, emptyLocation);
   if (data.personnel) block.personnel = rowList(data.personnel, emptyPerson);
+  block.extra = null;
+  if (data.wording) {
+    block.wording = data.wording;
+    block.extra = ko.observable(data.extra);
+    block.hasExtra = ko.pureComputed(() => !!block.extra());
+  }
   if (!block.locked && !block.isPriorities) includeAsTyped(block);
   block.remove = () => removeFrom.remove(block);
   block.data = () => ({
@@ -88,6 +110,7 @@ function blockModel(data, removeFrom) {
     locked: block.locked,
     custom: block.custom,
     ...(block.generator && { generator: block.generator }),
+    ...(block.extra && { wording: block.wording, extra: block.extra() }),
     ...(block.radio && { radio: block.radio.data(), contacts: block.contacts.data() }),
     ...(block.locations && { locations: block.locations.data() }),
     ...(block.personnel && { personnel: block.personnel.data() }),
@@ -144,6 +167,87 @@ export function IapGeneratorPageVM(deps = {}) {
   self.ready = ko.pureComputed(() => !!self.templateId());
 
   self.objectives = ko.observableArray([]);
+  // The applied template's own settings.
+  self.settings = ko.observableArray([]);
+
+  async function searchEntities(query) {
+    const { host, userId } = deps.params;
+    const found = await deps.client.entities.search(encodeURIComponent(query), { host, userId, token: self.token() });
+    return found.results;
+  }
+
+  function fillSettings(id, saved = {}) {
+    const settings = (findTemplate(id)?.settings || []).map((setting) => ({
+      key: setting.key,
+      label: setting.label,
+      placeholder: setting.placeholder || '',
+      options: setting.options || [],
+      isCheckbox: setting.type === 'checkbox',
+      isChoice: setting.type === 'choice',
+      isText: setting.type === 'text',
+      isHq: setting.type === 'hq',
+      showWhen: setting.showWhen,
+      value: ko.observable(setting.key in saved ? saved[setting.key] : setting.value),
+    }));
+    settings.forEach((setting) => {
+      if (setting.isHq) setting.hq = hqSearch(setting.value, searchEntities);
+      const other = settings.find((s) => s.key === setting.showWhen?.key);
+      setting.shown = ko.pureComputed(() => !other || other.value() === setting.showWhen.value);
+    });
+    self.settings(settings);
+    writeSettingsWording(id);
+    settings.forEach((setting) => setting.value.subscribe(() => writeSettingsWording(id)));
+  }
+
+  // A block's settings wording is rewritten only when what it says changes, so
+  // hand edits to it last until the setting behind it is changed.
+  function writeSettingsWording(id) {
+    const { settingsWording: wording, settingsRows } = findTemplate(id) || {};
+    if (!wording) return;
+    const values = Object.fromEntries(self.settings().map((s) => [s.key, s.value()]));
+    self.sections
+      .flatMap((s) => s.blocks())
+      .filter((block) => block.extra)
+      .forEach((block) => {
+        const text = wording[block.wording](values);
+        const changed = block.written !== undefined && block.written !== text;
+        if (block.extra() === null || changed) block.extra(text);
+        block.written = text;
+      });
+    if (settingsRows) {
+      const rows = settingsRows(values);
+      self.sections
+        .flatMap((s) => s.blocks())
+        .filter((block) => block.radio)
+        .forEach((block) => writeSettingsRows(block, rows));
+    }
+  }
+
+  // As with the wording, only a change of setting touches the rows, so a
+  // loaded plan, or a row the user removed, is left alone until then.
+  function writeSettingsRows(block, rows) {
+    const next = JSON.stringify(rows);
+    const changed = block.writtenRows !== undefined && block.writtenRows !== next;
+    block.writtenRows = next;
+    if (!changed) return;
+    // New ones go at the top of their list, in the order given.
+    const placed = {};
+    rows.forEach(({ list, column, suffix, name }) => {
+      const found = block[list]().find((row) => row[column]().endsWith(suffix));
+      if (name && found) found[column](name);
+      else if (name) {
+        block[list].add();
+        const row = block[list].pop();
+        row[column](name);
+        block[list].splice(placed[list] || 0, 0, row);
+      } else if (found) {
+        // Keep a row someone has put a channel or number on.
+        const others = Object.entries(found).filter(([key, v]) => key !== column && ko.isWriteableObservable(v));
+        if (others.every(([, v]) => !v().trim())) found.remove();
+      }
+      if (name) placed[list] = (placed[list] || 0) + 1;
+    });
+  }
 
   function strategyModel(list, html) {
     const strategy = { html: ko.observable(html) };
@@ -181,6 +285,7 @@ export function IapGeneratorPageVM(deps = {}) {
   });
 
   const contentData = () => ({
+    settings: Object.fromEntries(self.settings().map((s) => [s.key, s.value()])),
     sections: self.sections.map((s) => s.blocks().map((b) => b.data())),
     objectives: self.objectives().map((o) => ({ name: o.name(), strategies: o.strategies().map((s) => s.html()) })),
   });
@@ -196,10 +301,45 @@ export function IapGeneratorPageVM(deps = {}) {
   }
   function apply(id) {
     fill(planFromTemplate(id));
+    fillSettings(id);
+    fillController();
+    fillContacts();
     applied = JSON.stringify(contentData());
     self.templateId(id);
     self.pendingId(null);
   }
+
+  // The key personnel's Incident Controller takes the name from Event details,
+  // until a different one is typed there.
+  let filledName = '';
+  function fillController() {
+    const name = self.details.icName();
+    self.sections
+      .flatMap((s) => s.blocks())
+      .flatMap((b) => (b.personnel ? b.personnel() : []))
+      .filter((p) => p.role() === 'Incident Controller' && (!p.name() || p.name() === filledName))
+      .forEach((p) => p.name(name));
+    filledName = name;
+  }
+  // The default contacts are named for the Event location, unless renamed.
+  let filledLocation = '';
+  function fillContacts() {
+    const location = self.details.location().trim();
+    const contacts = self.sections.flatMap((s) => s.blocks()).flatMap((b) => (b.contacts ? b.contacts() : []));
+    DEFAULT_CONTACTS.forEach((template) => {
+      const earlier = [template, contactName(template, filledLocation)];
+      contacts.filter((c) => earlier.includes(c.name())).forEach((c) => c.name(contactName(template, location)));
+    });
+    filledLocation = location;
+  }
+  // Filling these in isn't the user's writing: don't warn about replacing it.
+  const refill = (fill) => () => {
+    const untouched = applied && JSON.stringify(contentData()) === applied;
+    fill();
+    if (untouched) applied = JSON.stringify(contentData());
+  };
+  self.details.icName.subscribe(refill(fillController));
+  self.details.location.subscribe(refill(fillContacts));
 
   /* ---- Event details step ------------------------------------------- */
 
@@ -342,9 +482,13 @@ export function IapGeneratorPageVM(deps = {}) {
     const before = self.ready() ? contentData() : null;
     try {
       fill(saved);
+      fillSettings(saved.templateId, saved.settings);
     } catch (error) {
       console.error(error);
-      if (before) fill(before);
+      if (before) {
+        fill(before);
+        fillSettings(self.templateId(), before.settings);
+      }
       return false;
     }
     Object.entries(saved.details).forEach(([key, value]) => self.details[key] && self.details[key](value));

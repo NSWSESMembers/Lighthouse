@@ -76,7 +76,7 @@ export function SituationGeneratorVM(deps) {
   self.waiting = ko.pureComputed(() => !token());
   self.text = ko.pureComputed(() => {
     const location = details.location();
-    const weather = weatherSentence({ type: details.type(), location, forecast: self.timing() === 'forecast' });
+    const weather = weatherSentence({ type: details.type(), location, timing: self.timing() });
     const stats = self.stats();
     if (!stats || !self.includeStats()) return weather;
     return `${weather} ${statsSentences({ startDate: self.startDate(), startTime: self.startTime(), location, stats })}`;

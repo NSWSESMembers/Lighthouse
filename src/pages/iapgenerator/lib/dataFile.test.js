@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 import ko from 'knockout';
 import { IapGeneratorPageVM } from '../viewmodels/IapGeneratorPageVM.js';
 import { dataFileText, readDataFile } from './dataFile.js';
+import { findTemplate } from './templates.js';
 
 const storm = () => {
   const vm = new IapGeneratorPageVM();
@@ -22,9 +23,9 @@ const settable = (object) =>
 
 describe('the data file', () => {
   it('knows whether each setting on the page is saved', () => {
-    // Saved through details, sections, objectives and templateId; the rest is
+    // Saved through details, sections, objectives, settings and templateId; the rest is
     // only the state of the screen. A new observable belongs in one or other.
-    const saved = ['objectives', 'templateId'];
+    const saved = ['objectives', 'settings', 'templateId'];
     const screenOnly = [
       'step', 'chosenId', 'pendingId', 'tried', 'savedText', 'token', 'generator', 'previewMode', 'exported',
       'exporting',
@@ -53,6 +54,24 @@ describe('the data file', () => {
     expect(again.plan()).toEqual(vm.plan());
   });
 
+  it('brings back the template’s settings', async () => {
+    const template = findTemplate('storm');
+    template.settings.push(
+      { key: 'area', label: 'Area', type: 'text', value: '' },
+      { key: 'flag', label: 'Flag', type: 'checkbox', value: false },
+    );
+    try {
+      const vm = storm();
+      vm.settings()[0].value('North');
+      vm.settings()[1].value(true);
+      const again = new IapGeneratorPageVM();
+      await again.openFile({ name: 'a.iap.json', text: async () => fileOf(vm) });
+      expect(again.plan().settings).toEqual({ area: 'North', flag: true });
+    } finally {
+      template.settings.length = 0;
+    }
+  });
+
   it('gives an older file’s blocks what the template has gained since', () => {
     const old = JSON.parse(fileOf(storm()));
     const [situation, , , , command] = old.sections;
@@ -61,7 +80,7 @@ describe('the data file', () => {
     command[0].html = 'My own wording';
 
     const read = readDataFile(JSON.stringify(old));
-    expect(read.sections[4][0].personnel).toEqual([{ role: '', name: '', phone: '' }]);
+    expect(read.sections[4][0].personnel).toEqual([{ role: 'Incident Controller', name: '', phone: '' }]);
     expect(read.sections[4][0].html).toBe('My own wording');
     expect(read.sections[0][0].generator).toBe('situation');
   });

@@ -7,7 +7,7 @@
 
 import JSZip from 'jszip';
 import { EXECUTION_INDEX, PRIORITIES } from './templates.js';
-import { LOCATIONS_HEADING, PERSONNEL_HEADING, blockRows, fillNames, formatDate, hidesTitle } from './document.js';
+import { LOCATIONS_HEADING, PERSONNEL_HEADING, blockText, blockRows, fillNames, formatDate, hidesTitle } from './document.js';
 import { fillLocation } from './richText.js';
 
 const xml = (text) =>
@@ -139,7 +139,7 @@ function writeBody(plan, parts) {
         : '';
     return (
       title +
-      rich(b.html, { justify: hidesTitle(b) }) +
+      rich(blockText(b), { justify: hidesTitle(b) }) +
       rows.radio.map((r) => bodyPara([{ text: `${r.area} - ${r.channel}` }])).join('') +
       rows.contacts.map((c) => bodyPara([{ text: c.name }, { text: ` ${c.details}` }])).join('') +
       listed(PERSONNEL_HEADING, rows.personnel) +
@@ -166,7 +166,7 @@ function writeBody(plan, parts) {
   const sections = plan.sections.map((blocks, i) => {
     const on = blocks.filter((b) => b.include);
     // As in the template, a blank line follows a list before the next block.
-    const spaced = (b) => b.kind === 'priorities' || /<\/(ul|ol)>$/.test(b.html) || !!b.locations || !!b.personnel;
+    const spaced = (b) => b.kind === 'priorities' || /<\/(ul|ol)>$/.test(blockText(b)) || !!b.locations || !!b.personnel;
     const render = (list) => list.map((b) => block(b) + (spaced(b) && b !== on[on.length - 1] ? bodyPara([]) : '')).join('');
     const body =
       i === EXECUTION_INDEX

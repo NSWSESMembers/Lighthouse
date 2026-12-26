@@ -679,3 +679,13 @@
   --bs-btn-color: var(--bs-body-color);
   --bs-btn-disabled-color: var(--bs-secondary-color);
 }
+
+/* HQ search suggestions, under their box. */
+.iap-hq {
+  max-width: 28rem;
+}
+
+.iap-hq-results {
+  max-height: 14rem;
+  overflow-y: auto;
+}
