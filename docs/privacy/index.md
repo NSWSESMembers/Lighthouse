@@ -3,7 +3,7 @@ title: Privacy Policy
 description: What data the Lighthouse browser extension uses, where it goes, and why.
 ---
 
-_Last updated: 25 November 2026_
+_Last updated: 26 December 2026_
 
 This policy covers the **Lighthouse** and **Lighthouse Development Preview**
 extensions for Google Chrome ("Lighthouse"). Lighthouse is built and maintained
@@ -42,8 +42,9 @@ its pages can load Beacon data for you, the same way Beacon's own pages do.
 
 Lighthouse reads Beacon data (incidents, teams, members, assets, messages and
 NITCs) to show its maps, tables, statistics and exports. This happens in your
-browser. Exports such as CSV files are created on your computer and saved
-wherever you choose. Lighthouse doesn't upload them anywhere.
+browser. Exports such as CSV files, and the IAP and SITREP Generators' Word,
+PDF and data files, are created on your computer and saved wherever you choose.
+Lighthouse doesn't upload them anywhere.
 
 ### Settings saved in your browser
 
@@ -120,6 +121,7 @@ To show public information on its maps, Lighthouse downloads data from:
 - NSW Rural Fire Service and Fires Near Me (fire incidents)
 - Transport for NSW and Live Traffic NSW (traffic incidents and cameras)
 - Hazard Watch (NSW SES warnings)
+- Bureau of Meteorology (bom.gov.au), for its NSW and ACT warnings, when you fetch warnings in the IAP or SITREP Generator
 - Bureau of Meteorology (via Esri ArcGIS), RainViewer and WaterNSW (weather, radar, rivers and dams)
 - NSW Spatial Services and Esri ArcGIS (base maps, imagery and boundaries)
 - adsb.lol and the OpenSky Network (aircraft positions)
@@ -149,6 +151,7 @@ including its Limited Use requirements.
 | Permission | Why Lighthouse needs it |
 | --- | --- |
 | Access to Beacon, MyAvailability and the data-feed sites | To add tools to Beacon pages and to load the data shown on Lighthouse's maps |
+| Access to bom.gov.au (optional, Chrome asks first) | To list Bureau of Meteorology warnings in the IAP and SITREP Generators |
 | `storage` | To save your settings and your Beacon token in your browser |
 | `notifications` | To show alerts you've turned on, such as Radio Console alerts |
 | `scripting` and `webNavigation` | To add Lighthouse's tools to Beacon pages as they load |

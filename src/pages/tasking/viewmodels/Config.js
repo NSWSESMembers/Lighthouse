@@ -17,10 +17,17 @@ import {
 import {
     ONSITE_GEOFENCE_DEFAULT_METRES, ONSITE_GEOFENCE_MIN_METRES, ONSITE_GEOFENCE_MAX_METRES,
 } from '../utils/onsiteGeofence.js';
+import {
+    DEFAULT_TEAM_ROW_THRESHOLDS,
+    TEAM_ROW_THRESHOLD_MAX,
+    setTeamRowThreshold,
+    validTeamRowThresholds,
+} from '../utils/teamRowColour.js';
 import { RESET_GROUPS, keysToReset } from '../utils/resetGroups.js';
 import { taskingConfigKey } from '../utils/taskingConfigStorage.js';
 import { defaultLayoutPreset, splitLayoutPreset, joinLayoutPreset } from '../utils/layoutPreset.js';
 import { describeBeaconError } from '../utils/beaconError.js';
+import { DEFAULT_PRIORITY_TONES, playTone } from '../utils/newIncidentAlert.js';
 
 
 
@@ -1489,10 +1496,42 @@ export function ConfigVM(root, deps) {
     self.onsiteGeofenceAlert = ko.observable(true);
     self.onsiteGeofenceMetres = ko.observable(ONSITE_GEOFENCE_DEFAULT_METRES);
     self.taskingCountActiveOnly = ko.observable(false);
+    // How many taskings each Team Register row colour starts from.
+    self.teamRowThresholds = ko.observable({ ...DEFAULT_TEAM_ROW_THRESHOLDS });
+    self.teamRowThresholdMax = TEAM_ROW_THRESHOLD_MAX;
+    // notify always: an out-of-range entry can leave the value as it was, and
+    // the field still has to go back to showing it.
+    const teamRowField = (colour) => ko.pureComputed({
+        read: () => self.teamRowThresholds()[colour],
+        write: (v) => self.teamRowThresholds(setTeamRowThreshold(self.teamRowThresholds(), colour, v)),
+    }).extend({ notify: 'always' });
+    self.teamRowGreenFrom = teamRowField('green');
+    self.teamRowYellowFrom = teamRowField('yellow');
+    self.teamRowRedFrom = teamRowField('red');
+    self.resetTeamRowThresholds = () => self.teamRowThresholds({ ...DEFAULT_TEAM_ROW_THRESHOLDS });
+    // A sound for each new incident (utils/newIncidentAlert.js). Off unless turned on.
+    self.incidentAlertSound = ko.observable(false);
+    // Which tone, if any, each incident priority plays.
+    self.incidentAlertRows = Object.entries(DEFAULT_PRIORITY_TONES).map(([priority, fallback]) => {
+        const tone = ko.observable(fallback);
+        const choices = [['none', 'None'], ['general', 'General'], ['emergency', 'Emergency']].map(([value, label]) => ({
+            value,
+            label,
+            active: ko.pureComputed(() => tone() === value),
+            choose: () => tone(value),
+        }));
+        return { priority, fallback, tone, choices };
+    });
+    self.incidentAlertToneFor = (priority) => self.incidentAlertRows.find((row) => row.priority === priority)?.tone();
+    self.incidentAlertVolume = ko.observable(100); // percent
+    self.playIncidentTone = (kind) => playTone(kind, Number(self.incidentAlertVolume()));
+    self.testGeneralTone = () => self.playIncidentTone('general');
+    self.testEmergencyTone = () => self.playIncidentTone('emergency');
 
     // On/Off pill labels for the Appearance pane switches
     self.alertsCollapseLabel = ko.pureComputed(() => (self.alertsCollapsibleRules() ? 'On' : 'Off'));
     self.taskingCountLabel = ko.pureComputed(() => (self.taskingCountActiveOnly() ? 'On' : 'Off'));
+    self.incidentAlertLabel = ko.pureComputed(() => (self.incidentAlertSound() ? 'On' : 'Off'));
 
     // pinned rows
     self.pinnedTeamIds = ko.observableArray([]);
@@ -1646,6 +1685,10 @@ export function ConfigVM(root, deps) {
         onsiteGeofenceAlert: !!self.onsiteGeofenceAlert(),
         onsiteGeofenceMetres: Number(self.onsiteGeofenceMetres()) || ONSITE_GEOFENCE_DEFAULT_METRES,
         taskingCountActiveOnly: !!self.taskingCountActiveOnly(),
+        teamRowThresholds: { ...self.teamRowThresholds() },
+        incidentAlertSound: !!self.incidentAlertSound(),
+        incidentAlertVolume: Number(self.incidentAlertVolume()),
+        incidentAlertTones: Object.fromEntries(self.incidentAlertRows.map((row) => [row.priority, row.tone()])),
         suggestionEnabled: !!self.suggestionEnabled(),
         rescueDistanceWeight: Number(self.rescueDistanceWeight()) || 0,
         rescueTaskingWeight: Number(self.rescueTaskingWeight()) || 0,
@@ -2104,6 +2147,17 @@ export function ConfigVM(root, deps) {
         if (typeof cfg.taskingCountActiveOnly === 'boolean') {
             self.taskingCountActiveOnly(cfg.taskingCountActiveOnly);
         }
+        if (validTeamRowThresholds(cfg.teamRowThresholds)) {
+            const { green, yellow, red } = cfg.teamRowThresholds;
+            self.teamRowThresholds({ green, yellow, red });
+        }
+        // A config without it (saved before it existed) leaves it off.
+        self.incidentAlertSound(cfg.incidentAlertSound === true);
+        self.incidentAlertVolume(typeof cfg.incidentAlertVolume === 'number' ? cfg.incidentAlertVolume : 100);
+        self.incidentAlertRows.forEach((row) => {
+            const saved = cfg.incidentAlertTones?.[row.priority];
+            row.tone(row.choices.some((c) => c.value === saved) ? saved : row.fallback);
+        });
         if (cfg.spotlightHotkey && typeof cfg.spotlightHotkey.key === 'string') {
             self.spotlightHotkey({ ...cfg.spotlightHotkey });
         } else {
@@ -2374,6 +2428,8 @@ export function ConfigVM(root, deps) {
     self.taskingCountActiveOnly.subscribe(() => {
         self.save();
     })
+
+    self.teamRowThresholds.subscribe(() => { self.save(); });
 
     self.onsiteGeofenceAlert.subscribe(() => { self.save(); });
     self.onsiteGeofenceMetres.subscribe(() => { self.save(); });

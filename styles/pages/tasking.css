@@ -21,6 +21,14 @@ body {
   line-height: 1.35;
 }
 
+/* In place of Bootstrap's `legend + * { clear: left; }`, which main.js deletes
+   (utils/siblingRules.js): the content after a fieldset's floated legend starts
+   below it. Legends are the only left floats in a fieldset here, so clearing
+   every child is the same, and a child rule costs nothing when rows are removed. */
+fieldset > * {
+  clear: left;
+}
+
 .row-rescue {
   background-color: #f1bfbf !important;
 }
@@ -91,6 +99,10 @@ body {
   color: var(--bs-secondary-color) !important;
 }
 
+.row-team-white {
+  background-color: #ffffff !important;
+}
+
 .row-team-green {
   background-color: #d4edda !important;
 }
@@ -101,6 +113,16 @@ body {
 
 .row-team-red {
   background-color: #f8d7da !important;
+}
+
+.row-team-white > div > button > .is-pinned {
+  color: black !important;
+  --bs-text-opacity: 1 !important;
+}
+
+.row-team-white > div > button > .not-pinned {
+  font-size: 11px !important;
+  color: var(--bs-secondary-color) !important;
 }
 
 .row-team-green > div > button > .is-pinned {
@@ -1466,6 +1488,15 @@ body.env-devbeacon .drawer-tab.active {
   overflow-y: auto;
   flex: 1 1 auto;
   min-height: 0;
+  /* A layout boundary: the pane's flex sizes the list, never its rows, so
+     the browser can lay the list out on its own. Without this, every
+     change anywhere on the page (a marker or cluster redrawn by a live
+     update) re-laid out every row of a long list -- ~20 ms a time with
+     300 incidents, enough to make dragging the map stutter. The dropdown
+     menus in the rows are position:fixed, which this would otherwise trap
+     in the list, but dropdownPortal.js lifts them to <body> as they open,
+     before they're drawn. */
+  contain: size layout;
 }
 
 .pane > .team-table-container > table,
@@ -1766,6 +1797,150 @@ tr.job:hover {
 
 .incident-images-thumb {
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+/* The selected photo's EXIF details, under the thumbnails. */
+.incident-images-thumb {
+  width: 104px;
+  height: 78px;
+}
+/* Side by side: thumbnails at the top (two rows, scrolling only past six
+   photos), the photo details under them, and the map taking what height
+   is left, so nothing runs past the modal. */
+@media (min-width: 992px) {
+  #incidentImagesModal .incident-images-side {
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+  #incidentImagesModal .incident-images-side .incident-images-thumb-rail {
+    flex-shrink: 0;
+    max-height: calc(2 * 78px + 8px + 6px);
+    margin-left: 0 !important;
+  }
+  #incidentImagesModal .incident-photo-details:not([style*="display: none"]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  #incidentImagesModal .incident-photo-map {
+    flex: 1 1 auto;
+    min-height: 120px;
+    max-height: 320px;
+    height: auto;
+  }
+}
+.incident-photo-details {
+  max-width: 440px;
+  font-size: 0.85rem;
+}
+.incident-photo-details__title {
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+.incident-photo-details__list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+}
+.incident-photo-details__list dt {
+  font-weight: normal;
+  color: var(--bs-secondary-color, #6c757d);
+}
+.incident-photo-details__list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.incident-photo-details__note {
+  display: block;
+  font-size: 0.8em;
+  color: var(--bs-secondary-color, #6c757d);
+}
+.incident-photo-map {
+  height: 190px;
+  margin-top: 0.5rem;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 6px;
+  background: #3a4a3a;
+}
+.incident-photo-map .leaflet-control-attribution {
+  font-size: 9px;
+}
+.photo-map-camera {
+  background: none;
+  border: 0;
+}
+.photo-map-camera svg {
+  display: block;
+  overflow: visible;
+}
+.photo-map-cone {
+  fill: #38bdf8;
+  fill-opacity: 0.35;
+  stroke: #e0f2fe;
+  stroke-width: 1.5;
+}
+.photo-map-camera-dot,
+.incident-photo-map-key__camera {
+  fill: #0ea5e9;
+  stroke: #fff;
+  stroke-width: 2.5;
+  background: #0ea5e9;
+}
+.photo-map-incident,
+.incident-photo-map-key__incident {
+  fill: #ef4444;
+  fill-opacity: 1;
+  stroke: #fff;
+  stroke-width: 2.5;
+  background: #ef4444;
+}
+.photo-map-line {
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  stroke-opacity: 0.9;
+  fill: none;
+}
+.photo-map-accuracy {
+  fill: #38bdf8;
+  fill-opacity: 0.12;
+  stroke: #38bdf8;
+  stroke-width: 1;
+  stroke-opacity: 0.6;
+}
+.incident-photo-map-key {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.3rem;
+  font-size: 0.8em;
+  color: var(--bs-secondary-color, #6c757d);
+}
+.incident-photo-map-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.35rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  vertical-align: -1px;
+}
+.incident-photo-details__gap {
+  margin-top: 0.35rem;
+  font-size: 0.9em;
+  color: var(--bs-secondary-color, #6c757d);
+}
+body.dark-mode .incident-photo-details__list dt,
+body.dark-mode .incident-photo-details__gap,
+body.dark-mode .incident-photo-details__note,
+body.dark-mode .incident-photo-map-key {
+  color: #adb5bd;
+}
+body.dark-mode .incident-photo-map {
+  border-color: #495057;
 }
 
 .incident-images-thumb img {
@@ -3089,34 +3264,50 @@ body.dark-mode .hq-coverage-watermark.is-visible {
   }
 }
 
-/* STATUS RING — the Active "marching ring".
-   A dashed circle whose <g> rotates, which reads as marching ants and is
-   compositor-only (cheap) unlike animating stroke-dashoffset. */
-.status-ring-spin {
-  animation: status-ring-spin 9s linear infinite;
-}
-
-@keyframes status-ring-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Non-circular rings can't rotate (the shape would spin), so the dashes
-   march along the outline instead — one dash period (4 + 3.5) per cycle. */
-.status-ring-march {
-  animation: status-ring-march 1s linear infinite;
-}
-
-@keyframes status-ring-march {
-  to {
-    stroke-dashoffset: -7.5;
-  }
-}
-
+/* Reduced motion: hold the New ring still, part way out */
 @media (prefers-reduced-motion: reduce) {
-  .status-ring-spin,
-  .status-ring-march {
+  .pulse-ring-shape {
+    animation: none;
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+}
+
+/* STATUS RING — the Active "marching ring".
+   buildStatusRingSprite (job_icon.js) draws RING_STEPS frames of the dashed
+   outline side by side in one image, each with its dashes a step further
+   along. The strip slides one frame at a time inside a box the size of one
+   frame, marching the dashes one period (4 + 3.5) per second. Only transform
+   animates, so the GPU runs it on a layer drawn once. Animating
+   stroke-dashoffset, or rotating a <g> inside the SVG, repainted the page
+   every frame for as long as any ring was on screen. The strip's image comes
+   from a class added at runtime (ringSpriteClass). Keep 800% and steps(8)
+   in step with RING_STEPS. */
+.status-ring-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.status-ring-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 800%;
+  height: 100%;
+  background: no-repeat 0 0 / 100% 100%;
+  animation: status-ring-strip 1s steps(8) infinite;
+}
+
+@keyframes status-ring-strip {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* Reduced motion: hold the first frame */
+@media (prefers-reduced-motion: reduce) {
+  .status-ring-strip {
     animation: none;
   }
 }
@@ -3258,27 +3449,35 @@ overflow: hidden;
 .alerts--prominent {
   border-width: 2px;
   border-style: solid;
-  animation:
-    alerts-prominent-pulse 2s ease-in-out infinite,
-    alerts-prominent-bounce 1.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+  box-shadow: 0 0 6px 0 currentColor;
+  animation: alerts-prominent-bounce 1.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
 }
 /* Stop bouncing once the panel is open — keep the pulse-glow */
 .alerts--prominent.alerts--open {
-  animation: alerts-prominent-pulse 2s ease-in-out infinite;
+  animation: none;
+}
+/* The pulse-glow: a wider shadow on its own element (alerts.js) that fades
+   in and out. Only its opacity animates, which the GPU runs; animating the
+   alert's box-shadow repainted it every frame while any New incident was
+   unacknowledged. Hidden in dark mode (darkmode.css), which has never shown
+   the glow. */
+.alerts__glow {
+  display: none;
+}
+.alerts--prominent > .alerts__glow {
+  display: block;
+  position: absolute;
+  inset: -2px; /* the alert's 2px border */
+  border-radius: inherit;
+  box-shadow: 0 0 18px 4px currentColor;
+  opacity: 0;
+  pointer-events: none;
+  animation: alerts-prominent-glow 2s ease-in-out infinite;
 }
 .alerts--prominent .alerts__icon {
   width: 22px;
   height: 22px;
   flex: 0 0 22px;
-}
-.alerts--prominent .alerts__icon::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  border: 2px solid currentColor;
-  opacity: 0;
-  animation: alerts-ping-loop 2s ease-out infinite;
 }
 .alerts--prominent .alerts__count {
   padding: 1px 7px;
@@ -3305,9 +3504,8 @@ overflow: hidden;
 .alerts--caution.alerts--prominent .alerts__panel,
 .alerts--info.alerts--prominent    .alerts__panel { color: #fff; border-top-color: rgba(255,255,255,0.4); }
 
-@keyframes alerts-prominent-pulse {
-  0%,100% { box-shadow: 0 0  6px 0 currentColor; }
-  50%      { box-shadow: 0 0 18px 4px currentColor; }
+@keyframes alerts-prominent-glow {
+  50% { opacity: 1; }
 }
 @keyframes alerts-prominent-bounce {
   0%,100% { transform: translateY(0);    }
@@ -3317,12 +3515,6 @@ overflow: hidden;
   40%      { transform: translateY(0);    }
   50%      { transform: translateY(-2px); }
   60%,99%  { transform: translateY(0);    }
-}
-
-@keyframes alerts-ping-loop {
-  0%   { transform: scale(0.8); opacity: 0.8; }
-  70%  { transform: scale(1.8); opacity: 0.2; }
-  100% { transform: scale(2.4); opacity: 0;   }
 }
 
 /* Subtle ping from the hazard icon once */
@@ -3353,10 +3545,13 @@ overflow: hidden;
   }
 }
 
-/* Respect reduced motion */
+/* Respect reduced motion: the prominent alert keeps its colours, heavier
+   border and badge but stops bouncing and glowing. */
 @media (prefers-reduced-motion: reduce) {
   .alerts-root--intro,
-  .alerts-root--intro .alerts__btn .alerts__icon::after {
+  .alerts-root--intro .alerts__btn .alerts__icon::after,
+  .alerts--prominent,
+  .alerts--prominent > .alerts__glow {
     animation: none !important;
   }
 }
@@ -3888,6 +4083,10 @@ overflow: hidden;
   overflow-y: auto;
   gap: 2px;
   padding-right: 1rem;
+  /* Room for the buttons' 0.25rem focus ring, which the scroll box would
+     otherwise clip; the negative margin keeps the buttons where they were. */
+  margin-left: -0.25rem;
+  padding-left: 0.25rem;
 }
 
 .config-panes {
@@ -4059,6 +4258,11 @@ body.dark-mode .config-subaccordion .accordion-button::after {
 .cfg-field .ctl .form-switch .form-check-input {
   margin: 0;
   cursor: pointer;
+}
+
+/* Wide enough for "Yellow from" and two digits with the number spinner */
+.cfg-row-colour {
+  width: 10rem;
 }
 
 .cfg-field .d {
@@ -6328,10 +6532,7 @@ input[type='search']::-ms-clear {
 /* ── Responsive toolbar (Teams / Incidents panes) ──
    Panes sit in a resizable sidebar, so viewport-based media queries can't
    react to the sidebar getting narrow — use container queries instead.
-   Scoped to the toolbar row (not .pane) so it doesn't hand the table's
-   overflow:auto region layout containment, which would break the other
-   position:fixed dropdown menus nested in the table rows that rely on an
-   unconstrained ancestor to escape that clipping. */
+   Scoped to the toolbar row, the only part that restyles. */
 .pane-toolbar {
   container-type: inline-size;
   container-name: toolbar-pane;
@@ -6392,9 +6593,13 @@ input[type='search']::-ms-clear {
   vertical-align: middle;
 }
 
-#incidentImagesModal .col-12.col-lg-4 {
-  max-height: 75vh;
-  overflow-y: auto;
+/* Stacked (narrow screens): the side column scrolls on its own. Side by
+   side, it fits the modal instead (see .incident-images-side). */
+@media (max-width: 991.98px) {
+  #incidentImagesModal .incident-images-side {
+    max-height: 75vh;
+    overflow-y: auto;
+  }
 }
 
 .images-button {
@@ -7071,4 +7276,95 @@ html {
 .leaflet-tooltip.enroute-line-tooltip {
   font-size: 12px;
   line-height: 1.35;
+}
+
+/* Incident Photos overlay (mapLayers/incidentPhotos.js): a framed print
+   above each incident with photos, the rest stacked behind, fanned on hover. */
+.lh-photo-pin-marker {
+  background: none;
+  border: 0;
+}
+.lh-photo-pin {
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  cursor: pointer;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  transform-origin: 50% calc(100% + 10px);
+  transition: transform 0.18s ease;
+}
+.lh-photo-pin:hover {
+  transform: scale(1.12);
+}
+.lh-photo-pin__stack {
+  position: absolute;
+  inset: 0;
+}
+.lh-photo-pin__card {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #fff;
+  border-radius: 4px;
+  background: #fff;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.lh-photo-pin--small .lh-photo-pin__card {
+  border-width: 2px;
+  border-radius: 3px;
+}
+.lh-photo-pin__card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Stacked: the photos behind peek out at an angle... */
+.lh-photo-pin--stack .lh-photo-pin__card--1 { transform: rotate(-7deg) translate(-2px, -1px); }
+.lh-photo-pin--stack .lh-photo-pin__card--2 { transform: rotate(8deg) translate(3px, -2px); }
+/* ...and fan out on hover. */
+.lh-photo-pin--stack:hover .lh-photo-pin__card--1 { transform: rotate(-16deg) translate(-70%, -6%); }
+.lh-photo-pin--stack:hover .lh-photo-pin__card--2 { transform: rotate(16deg) translate(70%, -6%); }
+.lh-photo-pin__tail {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-left: -7px;
+  border: 7px solid transparent;
+  border-top: 10px solid #fff;
+  border-bottom: 0;
+}
+.lh-photo-pin__count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 1;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid #fff;
+  border-radius: 9px;
+  background: #d63384;
+  color: #fff;
+  font: 700 11px/14px system-ui, sans-serif;
+  text-align: center;
+}
+.lh-photo-pin--small .lh-photo-pin__count {
+  top: -7px;
+  right: -7px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 9px;
+  line-height: 11px;
+}
+body.dark-mode .lh-photo-pin__card {
+  border-color: #e9ecef;
+  background: #e9ecef;
+}
+body.dark-mode .lh-photo-pin__tail {
+  border-top-color: #e9ecef;
+}
+body.dark-mode .lh-photo-pin__count {
+  border-color: #212529;
 }

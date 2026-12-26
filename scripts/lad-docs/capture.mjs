@@ -291,7 +291,18 @@ const SHOTS = {
   'config-collab-layers': configTab('collab'),
   'config-layout': configTab('sidebar'),
   'config-starred': configTab('starred'),
-  'config-appearance': configTab('appearance'),
+  // With the new-incident sound on, so its choices show.
+  'config-appearance': {
+    run: async (page) => {
+      await configTab('appearance').run(page);
+      await page.locator('#incidentAlertSoundToggle').check();
+      // The choices make the pane scroll: grow it to show the whole tab.
+      await page.setViewportSize({ width: page.viewportSize().width, height: 1350 });
+      await page.addStyleTag({ content: '#configModal .config-settings, #configModal #configForm, #configModal .config-panes { height: auto !important; }' });
+      await settle(page, 300);
+    },
+    target: configTab('appearance').target,
+  },
   'config-instant-task': configTab('suggest'),
 
   main: { run: closeConfigAndLoad },
@@ -321,8 +332,19 @@ const SHOTS = {
     target: (page) => page.locator('.legend-container'),
   },
 
+  // One team row of each colour: DEM03 and DEM04 get enough taskings to turn
+  // yellow and red (the fake teams have two at most).
   'team-register': {
-    run: closeConfigAndLoad,
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const counts = { DEM03: 3, DEM04: 4 };
+        window.ko.dataFor(document.body).teams().forEach((t) => {
+          if (counts[t.callsign()]) t.taskedJobCount(counts[t.callsign()]);
+        });
+      });
+      await settle(page, 2500); // let the changed counts stop flashing
+    },
     target: (page) => page.locator('#paneTop'),
   },
 
@@ -414,6 +436,31 @@ const SHOTS = {
   'incident-photos': {
     run: openPhotos,
     target: (page) => page.locator('#incidentImagesModal .modal-content'),
+  },
+  // The viewer's Photo details for photo 1: when and where it was taken,
+  // and the tiny map (the harness gives photos 1 and 2 fake EXIF).
+  'incident-photo-details': {
+    run: openPhotos,
+    // Its contents: the panel itself stretches to the bottom of the column.
+    target: (page) => unionOf(page, '#incidentImagesModal .incident-photo-details > *', 8),
+  },
+  // The Incident Photos layer: 2610-1207's photo pin over its marker,
+  // hovered so its three photos fan out with the tooltip above.
+  'map-incident-photos': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const vm = window.ko.dataFor(document.body);
+        const job = vm.filteredJobs().find((j) => j.id() === 70006);
+        window.__shotCentre = { lat: job.address.latitude(), lng: job.address.longitude() };
+        vm.mapVM.map.setView(window.__shotCentre, 17, { animate: false });
+        vm.mapVM.setOverlayVisible('incidentPhotos', true);
+      });
+      await settle(page, 2000);
+      await page.locator('.lh-photo-pin').first().hover();
+      await settle(page, 600);
+    },
+    target: (page) => mapCrop(page, 360, 240, [0, -50]),
   },
   'incident-photos-zoomed': {
     run: async (page) => {

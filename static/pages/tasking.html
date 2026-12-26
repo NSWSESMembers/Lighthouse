@@ -3561,6 +3561,47 @@
                                                 <div class="d">New alerts start collapsed in the Alerts panel.</div>
                                             </div>
                                             <div class="cfg-field">
+                                                <label for="incidentAlertSoundToggle">Sound on new incidents</label>
+                                                <div class="ctl">
+                                                    <div class="form-check form-switch">
+                                                        <input class="form-check-input" type="checkbox" role="switch"
+                                                            id="incidentAlertSoundToggle" data-bind="checked: config.incidentAlertSound">
+                                                    </div>
+                                                    <span class="cfg-live-pill"
+                                                        data-bind="text: config.incidentAlertLabel,
+                                                                   css: { on: config.incidentAlertSound(), off: !config.incidentAlertSound() }"></span>
+                                                </div>
+                                                <div class="d">Plays a tone when a new incident arrives. Stops after 30 minutes in a background tab.</div>
+                                                <div class="mt-2" data-bind="visible: config.incidentAlertSound">
+                                                    <!-- ko foreach: config.incidentAlertRows -->
+                                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                                        <span class="small" style="width: 5.5rem" data-bind="text: priority"></span>
+                                                        <div class="cfg-seg" role="group" data-bind="attr: { 'aria-label': priority + ' tone', 'data-priority': priority }, foreach: choices">
+                                                            <button type="button" class="cfg-seg-btn"
+                                                                data-bind="text: label, css: { active: active() }, click: choose"></button>
+                                                        </div>
+                                                    </div>
+                                                    <!-- /ko -->
+                                                    <div class="d-flex align-items-center gap-2 mt-2" style="max-width: 19.4rem">
+                                                        <label class="small mb-0" style="width: 5.5rem" for="incidentAlertVolumeRange">Volume</label>
+                                                        <input type="range" class="form-range flex-grow-1" id="incidentAlertVolumeRange"
+                                                            min="10" max="100" step="10"
+                                                            data-bind="value: config.incidentAlertVolume, valueUpdate: 'input'">
+                                                        <span class="small text-muted text-end" style="width: 2.75rem"
+                                                            data-bind="text: config.incidentAlertVolume() + '%'"></span>
+                                                    </div>
+                                                    <div class="d-flex gap-2 mt-2">
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                            id="testGeneralToneBtn" data-bind="click: config.testGeneralTone">
+                                                            <i class="fa fa-volume-up me-1"></i>Test General</button>
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                            id="testEmergencyToneBtn" data-bind="click: config.testEmergencyTone">
+                                                            <i class="fa fa-volume-up me-1"></i>Test Emergency</button>
+                                                    </div>
+                                                    <div class="d">At most one tone every 10 seconds, though an Emergency still plays straight after a General.</div>
+                                                </div>
+                                            </div>
+                                            <div class="cfg-field">
                                                 <label for="taskingCountActiveOnlyToggle">Count active taskings only</label>
                                                 <div class="ctl">
                                                     <div class="form-check form-switch">
@@ -3572,6 +3613,29 @@
                                                                    css: { on: config.taskingCountActiveOnly(), off: !config.taskingCountActiveOnly() }"></span>
                                                 </div>
                                                 <div class="d">Incident tasking count excludes Complete, CalledOff &amp; Untasked.</div>
+                                            </div>
+                                            <div class="cfg-field">
+                                                <label>Team row colours</label>
+                                                <div class="ctl flex-wrap">
+                                                    <div class="input-group input-group-sm cfg-row-colour">
+                                                        <label class="input-group-text row-team-green" for="teamRowGreenFrom">Green from</label>
+                                                        <input type="number" min="1" step="1" class="form-control" id="teamRowGreenFrom"
+                                                            data-bind="value: config.teamRowGreenFrom, attr: { max: config.teamRowThresholdMax }">
+                                                    </div>
+                                                    <div class="input-group input-group-sm cfg-row-colour">
+                                                        <label class="input-group-text row-team-yellow" for="teamRowYellowFrom">Yellow from</label>
+                                                        <input type="number" min="1" step="1" class="form-control" id="teamRowYellowFrom"
+                                                            data-bind="value: config.teamRowYellowFrom, attr: { max: config.teamRowThresholdMax }">
+                                                    </div>
+                                                    <div class="input-group input-group-sm cfg-row-colour">
+                                                        <label class="input-group-text row-team-red" for="teamRowRedFrom">Red from</label>
+                                                        <input type="number" min="1" step="1" class="form-control" id="teamRowRedFrom"
+                                                            data-bind="value: config.teamRowRedFrom, attr: { max: config.teamRowThresholdMax }">
+                                                    </div>
+                                                    <button type="button" class="btn btn-link btn-sm"
+                                                        data-bind="click: config.resetTeamRowThresholds">Reset</button>
+                                                </div>
+                                                <div class="d">How many active taskings a team needs for its Team Register row to turn each colour. Below the green number the row isn't coloured.</div>
                                             </div>
                                             <div class="cfg-field">
                                                 <label for="spotlightHotkeyBtn">Spotlight hotkey</label>
@@ -4926,13 +4990,12 @@
 
                     <div class="row g-3 incident-images-row">
                         <!-- thumbs -->
-                        <div class="col-12 col-lg-4 d-flex flex-column align-items-center justify-content-center">
+                        <div class="col-12 col-lg-4 d-flex flex-column align-items-center incident-images-side">
                             <div class="text-muted" data-bind="visible: showNoImages">No images.</div>
 
                             <div class="incident-images-thumb-rail d-flex flex-wrap gap-2 justify-content-center ms-2"
                                 data-bind="foreach: images">
                                 <button type="button" class="btn p-0 border rounded overflow-hidden incident-images-thumb"
-                                    style="width: 140px; height: 105px;"
                                     data-bind="click: $parent.selectImage,
                                         css: { 'incident-images-thumb--active': $parent.selectedImage() === $data },
                                         attr: { title: imageName, 'aria-current': $parent.selectedImage() === $data }">
@@ -4946,6 +5009,35 @@
                                         <i class="fa fa-spinner fa-spin"></i>
                                     </div>
                                 </button>
+                            </div>
+
+                            <!-- The selected photo's EXIF details -->
+                            <div class="incident-photo-details w-100 mt-3" data-bind="visible: selectedFullReady">
+                                <div class="incident-photo-details__title">Photo details</div>
+                                <!-- ko if: exifLoading -->
+                                <div class="small text-muted"><i class="fa fa-spinner fa-spin"></i> Reading photo details…</div>
+                                <!-- /ko -->
+                                <!-- ko if: hasExif -->
+                                <dl class="incident-photo-details__list" data-bind="foreach: exifRows">
+                                    <dt data-bind="text: label"></dt>
+                                    <dd>
+                                        <span data-bind="text: value"></span>
+                                        <!-- ko if: note -->
+                                        <span class="incident-photo-details__note" data-bind="text: note"></span>
+                                        <!-- /ko -->
+                                    </dd>
+                                </dl>
+                                <!-- /ko -->
+                                <!-- ko if: hasPhotoMap -->
+                                <div class="incident-photo-map" data-bind="photoLocationMap: photoMapData"></div>
+                                <div class="incident-photo-map-key">
+                                    <span><i class="incident-photo-map-key__camera"></i>Where it was taken</span>
+                                    <span><i class="incident-photo-map-key__incident"></i>Incident</span>
+                                </div>
+                                <!-- /ko -->
+                                <!-- ko if: exifGapText -->
+                                <div class="incident-photo-details__gap" data-bind="text: exifGapText"></div>
+                                <!-- /ko -->
                             </div>
                         </div>
 
@@ -5186,7 +5278,7 @@
         <!-- ko if: statusPageVisible -->
         <div class="tsm">
             <!-- ko if: cannotUpdateStatus -->
-            <p class="mb-0 small text-muted">You cannot change statuses.</p>
+            <p class="mb-0 small text-muted">This tasking has finished, so its status can't change.</p>
             <!-- /ko -->
             <!-- ko ifnot: cannotUpdateStatus -->
             <div class="tsm-track">

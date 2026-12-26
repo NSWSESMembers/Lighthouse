@@ -64,25 +64,54 @@ keyboard or tap timing, so finish on the device.
 | `mockBeacon.mjs` | Answers Beacon + Lighthouse-lambda requests from the scenario. Other traffic (map tiles, BOM, transport) goes to the real internet. Unhandled Beacon endpoints are logged with `--verbose`. |
 | `launch.mjs` | Stubs `chrome.*`, a fake bearer token and the extension's URL params; serves `dist/` from a fake origin. |
 | `capture.mjs` | The shot list. Add a shot by adding an entry to `SHOTS`. |
-| `demo.mjs` | Headed launcher. |
+| `demo.mjs` | Headed launcher (`--jobs/--teams/--assets` to scale, `--footprint` to print the page's size every 30 s). |
 | `serve.mjs` | LAN server for real devices (`npm run lad:serve`, see above). |
-| `bench.mjs` | Performance benchmark: load, cluster zoom, status changes and DOM size with `--jobs N` fake incidents (see below). |
+| `bench.mjs` | Performance benchmark: load, cluster zoom, status changes, asset feed refreshes and where the DOM is, at prod-like scale (see below). |
 | `fetch-samples.mjs` | Pulls real Beacon payloads into `build/lad-samples/` (gitignored) so `scenario.mjs` can be checked against the real API structure. |
+
+## Prod-sized data
+
+The hand-written scenario is small (14 incidents, 6 teams, 5 radio assets), so
+anything that costs per incident, team or asset hides in it. Scale it up to
+reproduce problems at prod size: `launchLad({ jobCount, teamCount, assetCount })`
+(and `buildScenario(now, { … })`) take totals, the same every run:
+
+- `jobCount`: the incidents repeated and scattered up to ~15 km around Demo City.
+- `teamCount`: extra teams (mostly Activated, a few Standby/On Alert), which
+  take taskings on the extra Tasked/Active incidents, so scale `jobCount` too.
+- `assetCount`: extra radio assets (prod has about 2,300 statewide). Some carry
+  the extra teams' callsigns; the rest are unmatched, from invented units across
+  the region, with a mix of vehicles, vessels, portables, capabilities,
+  talkgroups and satellite trackers. Each feed request moves a different third
+  of them and updates their last-seen time, like the live feed.
+
+```sh
+npm run lad:demo -- --jobs 1000 --teams 60 --assets 2300 --footprint
+```
+
+`pageFootprint(page)` (`launch.mjs`) reports how big the page is and where:
+elements in the document, elements inside closed modals (should stay a few
+thousand at most: a closed modal holding thousands is building content no one
+can see), the biggest top-level containers and map panes, and Chrome's node
+and listener counters. `nodes` also counts text nodes and detached nodes, so
+compare it across runs of the same scenario, not with `elements`; a number that
+keeps climbing after garbage collection is a leak. `--footprint` on the demo
+prints it every 30 s while you click around.
 
 ## Benchmarking
 
-`launchLad({ jobCount })` (and `buildScenario(now, { jobCount })`) scales the
-incident list up past the 14 hand-written ones: the same incidents repeated and
-scattered up to ~15 km around Demo City, the same every run. `bench.mjs` uses
-it to time the page's hot paths:
+`bench.mjs` times the page's hot paths at prod-like scale (by default 1000
+incidents, 60 teams, 2,300 assets) and ends with the footprint:
 
 ```sh
-npm run lad:bench -- --jobs 1000 --runs 5            # this checkout's dist/
+npm run lad:bench -- --runs 5                         # this checkout's dist/
+npm run lad:bench -- --jobs 1000 --teams 60 --assets 2300
+npm run lad:bench -- --teams 0 --assets 0             # hand-written teams and assets only
 npm run lad:bench -- --cpu 4                          # with 4× CPU throttling
 ```
 
 To compare a change with its base, check the base out in a worktree, copy this
-folder into it (so it has `bench.mjs` and `jobCount`), symlink `node_modules`,
+folder into it (so it has `bench.mjs` and the scaling options), symlink `node_modules`,
 build it, and run the bench with `--root <worktree>`:
 
 ```sh

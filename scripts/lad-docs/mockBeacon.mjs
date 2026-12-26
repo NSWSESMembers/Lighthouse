@@ -10,7 +10,8 @@
   "[mock] unhandled" line instead of a silent blank.
 */
 
-import { sceneIndex } from './photos.mjs';
+import { sceneIndex, photoExif } from './photos.mjs';
+import { jpegWithExif } from '../../src/pages/tasking/utils/exif.fixture.mjs';
 
 export const BEACON_HOST = 'https://beacon.demo.test';
 export const LAMBDA_HOST = 'lambda.lighthouse-extension.com';
@@ -62,7 +63,7 @@ async function fulfillWithCors(route) {
 
 export function createMockRouter(scenario, { log = () => {}, photoImages = null, manifest = null } = {}) {
   const hostPermitted = hostPermissionMatcher(manifest);
-  const { hq, jobs, leanJobs, teams, taskings, radio, telematics, aircraft, tagGroups, jobHistory, opsLog, photos, icemsIncidents } = scenario;
+  const { hq, jobs, leanJobs, teams, taskings, telematics, aircraft, tagGroups, jobHistory, opsLog, photos, icemsIncidents } = scenario;
   const byId = (rows, id) => rows.find((r) => r.Id === Number(id));
 
   function beacon(route, url) {
@@ -138,14 +139,17 @@ export function createMockRouter(scenario, { log = () => {}, photoImages = null,
 
     // Incident photos: the list, then each thumbnail/full image by name.
     if ((m = p.match(/^\/Api\/v1\/Image\/IncidentThumbnails\/(\d+)$/))) return json(route, photos.get(Number(m[1])) || []);
-    if ((m = p.match(/^\/Api\/v1\/Image\/IncidentImage\/\d+\/([^/]+)$/))) {
+    if ((m = p.match(/^\/Api\/v1\/Image\/IncidentImage\/(\d+)\/([^/]+)$/))) {
       if (!photoImages) return route.fulfill({ status: 404, body: '' });
-      const name = decodeURIComponent(m[1]);
-      const set = name.endsWith('.thumb') ? photoImages.thumb : photoImages.full;
-      return route.fulfill({ status: 200, contentType: 'image/jpeg', body: set[sceneIndex(name)] });
+      const name = decodeURIComponent(m[2]);
+      if (name.endsWith('.thumb')) return route.fulfill({ status: 200, contentType: 'image/jpeg', body: photoImages.thumb[sceneIndex(name)] });
+      // Full images carry fake EXIF (where and when taken) for the viewer's details.
+      const tags = photoExif(byId(jobs, m[1]), name);
+      const full = photoImages.full[sceneIndex(name)];
+      return route.fulfill({ status: 200, contentType: 'image/jpeg', body: tags ? Buffer.from(jpegWithExif(full, tags)) : full });
     }
 
-    if (p === '/Api/v1/ResourceLocations/Radio') return json(route, radio);
+    if (p === '/Api/v1/ResourceLocations/Radio') return json(route, scenario.radioFeed());
     if (p === '/Api/v1/ResourceLocations/Telematics') return json(route, telematics);
     if (p === '/Api/v1/Aircraft') return json(route, aircraft);
 

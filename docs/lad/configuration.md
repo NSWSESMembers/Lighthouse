@@ -196,13 +196,14 @@ It lists every map layer: incident markers, asset markers, routes and measuring,
 
 Order and transparency are remembered for layers that are off, and apply when you turn them on. **Reset** puts every layer back in its default position and transparency. By default, from top to bottom:
 
-1. Incident markers
-2. Collaborative layers
-3. Asset markers
-4. Routes, measuring & HQ coverage
-5. Other overlays (boundaries, warnings, Transport NSW, HazardWatch and so on)
-6. Weather imagery (radar, satellite and BOM forecast and observation maps), with **BOM Thunderstorm Tracking** above **BOM Rain Radar Still** so storm cells show over the rain
-7. Historical imagery, then the terrain layers, under the weather imagery
+1. Incident Photos, so the photo prints show over the incidents they belong to
+2. Incident markers
+3. Collaborative layers
+4. Asset markers
+5. Routes, measuring & HQ coverage
+6. Other overlays (boundaries, warnings, Transport NSW, HazardWatch and so on)
+7. Weather imagery (radar, satellite and BOM forecast and observation maps), with **BOM Thunderstorm Tracking** above **BOM Rain Radar Still** so storm cells show over the rain
+8. Historical imagery, then the terrain layers, under the weather imagery
 
 Moving a filled overlay above incidents or assets can stop you clicking the markers under it. Lower its transparency or move it back down if that happens.
 
@@ -232,8 +233,21 @@ View all [starred](interface.md#starring-incidents-and-teams) teams and incident
 
 - **Theme**: Light, Dark, or Auto (follows your browser setting).
 - **Auto-collapse alert popups**: when enabled, all [alerts](interface.md#alerts) start collapsed when the page loads.
-- **Count active taskings only**: when enabled, *Complete*, *CalledOff* and *Untasked* statuses don't count towards a tasking count.
+- **Count active taskings only**: when enabled, *Complete*, *CalledOff* and *Untasked* statuses don't count towards an incident's tasking count. It doesn't change the tasking count or row colour of teams.
+- **Team row colours**: how many active taskings a team needs for its [Team Register row](team-register.md#row-colours) to turn green, yellow or red. The defaults are **1**, **3** and **4**, and the highest you can set is **20**. Teams below the green number aren't coloured. The numbers always go up from green to red, so changing one can move the others. **Reset** goes back to the defaults.
+- **Sound on new incidents**: when enabled, a tone plays when a new incident arrives. Off by default. See [Sound on New Incidents](#sound-on-new-incidents).
 - **Spotlight hotkey**: the key combination that opens the [Spotlight menu](spotlight.md). Click the field and press the new combination, or click **Reset**.
+
+### Sound on New Incidents
+
+LAD plays a tone when an incident arrives with the status *New* and passes your filters. There are two tones, **General** and **Emergency**. Once the setting is on, choose what each incident priority plays: **None**, **General** or **Emergency**. At first *Rescue* plays Emergency, and *Immediate*, *Priority* and *General* play General. **Volume** sets how loud both tones are, as a share of your computer's volume, and **Test General** and **Test Emergency** play each tone at that level.
+
+- At most one tone plays every 10 seconds. An Emergency still plays straight away if the last tone was General.
+- Nothing plays for incidents already there when LAD loads, or brought in when you change your filters.
+- Chrome only plays sound once you've clicked somewhere on the page.
+- LAD stops updating after 30 minutes in a background tab, so tones stop too until you reload it.
+
+The setting is saved and shared with the rest of your configuration.
 
 ## Instant Task Suggestions
 

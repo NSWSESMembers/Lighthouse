@@ -174,3 +174,18 @@ The viewer opens on the first photo, with thumbnails of all the incident's photo
 - **Rotate**: rotate the photo left or right, for photos taken sideways.
 - **Download**: save the photo to your computer.
 - **Open in new tab**: open the full-size photo in a new browser tab.
+
+To see which incidents have photos across the map, turn on the [Incident Photos](situation-map.md#overlay-notes) layer.
+
+### Photo Details
+
+Under the thumbnails, **Photo details** shows what the selected photo itself records about when and where it was taken. Phones and cameras store these details in the photo (as EXIF data).
+
+- **Taken**: the date and time the photo was taken, by the camera's clock, and how long ago that was. If the camera didn't record its time zone, it says so, and the time could be out by an hour or more.
+- **From**: how far the photo was taken from the incident's address, and in which compass direction, and which way the camera was facing, e.g. *110 m WNW of the incident, facing ESE*. When the photo's position is rough, it also says how accurate it is.
+
+A small aerial map shows where the photo was taken (blue dot), which way the camera was facing (blue cone) and the incident (red dot), joined by a dashed line. Drag or zoom the map to look around. Use it to check a photo shows the right place, or to see which side of a property it was taken from.
+
+![Photo details: when and where the photo was taken, on a small aerial map](images/incident-photo-details.png)
+
+Not every photo has these details. Many apps remove them when a photo is uploaded, and some phones don't record the location or the direction. When details are missing, the viewer says so: when a photo has no details at all, when it doesn't record when or where it was taken, or when it doesn't record where it was taken (so there's no map).

@@ -77,6 +77,9 @@ whenWeAreReady(function () {
     '&end=' +
     encodeURIComponent(tonight.toISOString());
 
+  // The IAP and SITREP Generators start with the selected HQ's name.
+  var hqNameVars = vars + '&hqName=' + encodeURIComponent(user.hq.Name || '');
+
   let lighthouseMenu = MakeMenu(lighthouseUrl, vars, user.hq.Code);
 
   function MakeMenu(lighthouseUrl, vars, unitName) {
@@ -159,6 +162,20 @@ whenWeAreReady(function () {
         'pages/radiocon.html' +
         vars +
         '" target="_blank">Radio Operations Console</a>\
+    </li>\
+    <li id="lhiapmenuitem">\
+    <a href="' +
+        lighthouseUrl +
+        'pages/iapgenerator.html' +
+        hqNameVars +
+        '" target="_blank">IAP Generator</a>\
+    </li>\
+    <li id="lhsitrepmenuitem">\
+    <a href="' +
+        lighthouseUrl +
+        'pages/sitrepgenerator.html' +
+        hqNameVars +
+        '" target="_blank">SITREP Generator</a>\
     </li>' +
         simulatedExerciseItem +
         '\
@@ -250,6 +267,20 @@ whenWeAreReady(function () {
         'pages/radiocon.html' +
         vars +
         '" target="_blank">Radio Operations Console</a>\
+    </li>\
+    <li id="lhiapmenuitem">\
+    <a href="' +
+        lighthouseUrl +
+        'pages/iapgenerator.html' +
+        hqNameVars +
+        '" target="_blank">IAP Generator</a>\
+    </li>\
+    <li id="lhsitrepmenuitem">\
+    <a href="' +
+        lighthouseUrl +
+        'pages/sitrepgenerator.html' +
+        hqNameVars +
+        '" target="_blank">SITREP Generator</a>\
     </li>' +
         simulatedExerciseItem +
         '\
@@ -330,6 +361,14 @@ whenWeAreReady(function () {
   });
 
   $('#lhsimexmenuitem > a').mousedown(function () {
+    updateToken();
+  });
+
+  $('#lhiapmenuitem > a').mousedown(function () {
+    updateToken();
+  });
+
+  $('#lhsitrepmenuitem > a').mousedown(function () {
     updateToken();
   });
 

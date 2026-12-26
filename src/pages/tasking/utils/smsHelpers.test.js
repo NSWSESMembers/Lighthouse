@@ -63,7 +63,7 @@ describe('buildSmsPrefillFromJob', () => {
 
   it('joins non-empty fields with spaces and uppercases the result', () => {
     const result = buildSmsPrefillFromJob(job());
-    expect(result.initialText).toBe('RESCUE FR-1 HQ1 14/7570 JANE DOE 1 MAIN ST 0400000000 URGENT TREE DOWN');
+    expect(result.initialText).toBe('TASKED: RESCUE FR-1 HQ1 14/7570 JANE DOE 1 MAIN ST 0400000000 URGENT TREE DOWN');
   });
 
   it('drops empty/falsy fields from the joined text', () => {

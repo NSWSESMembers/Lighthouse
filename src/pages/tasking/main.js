@@ -10,6 +10,7 @@ import { startBeaconSignalRConnection, stopBeaconSignalRConnection, connectionSt
 import { createCatchUpScheduler } from './signalr/catchUp.js';
 import { setPushModeEnabled } from './signalr/pushMode.js';
 import { tabDormancy } from './utils/tabDormancy.js';
+import { createNewIncidentAlerter } from './utils/newIncidentAlert.js';
 import { getSubject } from './signalr/subjects.js';
 
 require('../lib/shared_chrome_code.js'); // side-effect
@@ -95,6 +96,7 @@ import "./bindings/compactBelow.js";  // registers ko.bindingHandlers.compactBel
 import { registerTransportCamerasLayer } from "./mapLayers/transport.js";
 import { registerAircraftLayer } from "./mapLayers/aircraft.js";
 import { registerEnrouteLinesLayer } from "./mapLayers/enrouteLines.js";
+import { registerIncidentPhotosLayer } from "./mapLayers/incidentPhotos.js";
 import { registerUnitBoundaryLayer } from "./mapLayers/geoservices.js";
 import { registerSESZonesGridLayer } from "./mapLayers/geoservices.js";
 import { registerSESClustersLayer } from "./mapLayers/geoservices.js";
@@ -192,6 +194,10 @@ import 'leaflet.polylinemeasure';
 //css order reasons... load this last
 import '../../../styles/pages/tasking.css';
 import '../../../styles/pages/darkmode.css';
+import { dropCostlySiblingRules } from './utils/siblingRules.js';
+
+// Before anything is drawn (see utils/siblingRules.js).
+dropCostlySiblingRules();
 
 
 let token = '';
@@ -698,7 +704,7 @@ function VM() {
 
     self.attachJobStatusConfirmModal = function (job, newStatus) {
         const modalEl = document.getElementById("JobStatusConfirmModal");
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.jobStatusConfirmVM;
         vm.modalInstance = modal;
@@ -717,7 +723,7 @@ function VM() {
     self.attachCallOffModal = function (tasking) {
         if (!tasking) return;
         const modalEl = document.getElementById("CallOffModal");
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.callOffVM;
         vm.modalInstance = modal;
@@ -741,7 +747,7 @@ function VM() {
     self.attachOpsLogResolveModal = function (entry) {
         if (!entry) return;
         const modalEl = document.getElementById("OpsLogResolveModal");
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.opsLogResolveVM;
         vm.modalInstance = modal;
@@ -927,8 +933,17 @@ function VM() {
     };
 
     self.filteredJobsAgainstConfig = ko.pureComputed(() => {
-        return ko.utils.arrayFilter(this.jobs(), jb => self.jobMatchesConfigFilters(jb));
+        return ko.utils.arrayFilter(this.jobs(), jb => !jb.awaitingFullData() && self.jobMatchesConfigFilters(jb));
     }).extend({ trackArrayChanges: true, rateLimit: { timeout: 50, method: 'notifyWhenChangesStop' } });
+
+    // Sound for new incidents, from either polling or live updates. See
+    // utils/newIncidentAlert.js.
+    const incidentAlerter = createNewIncidentAlerter({
+        enabled: () => self.config.incidentAlertSound(),
+        toneFor: (priority) => self.config.incidentAlertToneFor(priority),
+        play: (kind) => self.config.playIncidentTone(kind),
+    });
+    self.filteredJobsAgainstConfig.subscribe((jobs) => incidentAlerter.check(jobs));
 
     // See utils/searchMatching.js for the term-matching logic. The final
     // admitted set is the same regardless of which of these two independent
@@ -1364,6 +1379,7 @@ function VM() {
             },
 
             teamTaskStatusFilter: () => self.config.teamTaskStatusFilter(),
+            teamRowThresholds: () => self.config.teamRowThresholds(),
 
             openSMSTeamModal: (team, tasking) => {
                 self.attachSendSMSModal([], team, tasking);
@@ -1496,7 +1512,7 @@ function VM() {
 
     self.attachJobTimelineModal = function (job) {
         const modalEl = document.getElementById('jobTimelineModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         if (modalEl && !modalEl.__timelineRefreshBound) {
             modalEl.addEventListener('shown.bs.modal', () => {
@@ -1531,7 +1547,7 @@ function VM() {
         }
 
         const modalEl = document.getElementById('SendSMSModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         self.SendSMSModalVM.modalInstance = modal;
 
@@ -1553,7 +1569,7 @@ function VM() {
 
     self.attachNewOpsLogModal = function (job) {
         const modalEl = document.getElementById('CreateOpsLogModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.CreateOpsLogModalVM;
 
@@ -1578,7 +1594,7 @@ function VM() {
         
     self.openBlankOpsLogModal = function() {
         const modalEl = document.getElementById('CreateOpsLogModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.CreateOpsLogModalVM;
 
@@ -1601,7 +1617,7 @@ function VM() {
     // opts: { job, teamCallsign } -- both optional, used to prefill.
     self.openRadioOpsLogModal = function(opts = {}) {
         const modalEl = document.getElementById('CreateOpsLogModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.CreateOpsLogModalVM;
 
@@ -1645,7 +1661,7 @@ function VM() {
         if (modalEl) {
             modalEl.addEventListener('hidden.bs.modal', () => {
                 self.trackableAssetsModalVM.isOpen(false);
-            });
+            }, { once: true });
         }
     }
 
@@ -2126,9 +2142,14 @@ function VM() {
         return true;
     };
 
-    //update spotlight index on team/job filter changes
-    self.filteredTeamsAgainstConfig.subscribe(() => { self.spotlightSearchVM.rebuildIndex?.() }, null, "arrayChange");
-    self.filteredJobsAgainstConfig.subscribe(() => { self.spotlightSearchVM.rebuildIndex?.() }, null, "arrayChange");
+    // Keep the spotlight index current on team/job filter changes, but only
+    // while Spotlight is open: _openSpotlight rebuilds it anyway, and rebuilding
+    // every incident's search text on each live update cost time for nothing.
+    const rebuildSpotlightIfOpen = () => {
+        if (self._spotlightModalEl?.classList.contains('show')) self.spotlightSearchVM.rebuildIndex?.();
+    };
+    self.filteredTeamsAgainstConfig.subscribe(rebuildSpotlightIfOpen, null, "arrayChange");
+    self.filteredJobsAgainstConfig.subscribe(rebuildSpotlightIfOpen, null, "arrayChange");
 
     // --- Marker batching (reduces layout/reflow thrash on burst updates) ---
     // See utils/markerBatcher.js for the batching logic.
@@ -2320,7 +2341,7 @@ function VM() {
 
         // Bootstrap modal
         const modalEl = document.getElementById('confirmTaskingModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
         modal.show();
 
         // Reset and rebind "Yes" button
@@ -2814,6 +2835,9 @@ function VM() {
         // covers that) and combined caller/contact names (see
         // splitLeanContactFields). Search ignores 6 ("Edit") and returns full.
         const url = [...paramsArray, 'ViewModelType=2'].join('&');
+        // What is being asked for, less the dates, which move on every call.
+        const query = [self.config.fetchPeriod(), self.config.fetchForward(), ...paramsArray.slice(2)].join('&');
+        incidentAlerter.fetching(query);
 
         try {
             const allJobs = await BeaconClient.job.searchRaw(url, beaconCtx(t, {
@@ -2845,6 +2869,8 @@ function VM() {
 
             });
 
+
+            incidentAlerter.fetched(query, self.jobs());
 
             myViewModel._markInitialFetchDone();
             myViewModel.jobsLoading(false);
@@ -3194,6 +3220,7 @@ function VM() {
     // --- Polling layers ---
     registerAircraftLayer(self, map, getToken, apiHost, params);
     registerEnrouteLinesLayer(self, map);
+    registerIncidentPhotosLayer(self, map, { getToken, apiHost, userId: params.userId, BeaconClient });
     registerTransportCamerasLayer(self, map, getToken, apiHost, params);
     registerHazardWatchWarningsLayer(self, apiHost);
     registerRfsFiresNearMeLayer(self);
@@ -4680,7 +4707,10 @@ document.addEventListener('DOMContentLoaded', function () {
         // See utils/pushNotificationMapping.js for mapJobNotificationToJobJson
         // and withJobReceivedFallback.
 
-        const admitJobIfInFilter = (notification) => {
+        // holdUntilFetched: the caller is about to refreshData() it, so keep a
+        // newly admitted job out of the filtered set (list, map, alerts) until
+        // that GET fills in the type/sector the filters couldn't check yet.
+        const admitJobIfInFilter = (notification, { holdUntilFetched = false } = {}) => {
             const jobJson = mapJobNotificationToJobJson(notification);
             const alreadyTracked = myViewModel.jobsById.has(jobJson.Id);
             withJobReceivedFallback(jobJson, notification, alreadyTracked);
@@ -4690,6 +4720,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 myViewModel.jobs.remove(job);
                 return null; // evicted -- out of filter, not tracked
             }
+            if (!alreadyTracked && holdUntilFetched) job.awaitingFullData(true);
             return job;
         };
 
@@ -4717,6 +4748,9 @@ document.addEventListener('DOMContentLoaded', function () {
             // would pass unforced anyway, but forcing makes the intent
             // explicit: this fetch must happen to backfill what this
             // notification-derived job is missing (Address/Sector/Tags/...).
+            // Held out of the list/map/alerts until it lands -- see
+            // Job.awaitingFullData.
+            job.awaitingFullData(true);
             job.refreshData({ force: true });
         };
 
@@ -4734,7 +4768,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // trigger, so it shouldn't get swallowed by the cooldown that
         // exists to dedupe redundant timer/click refreshes.
         getSubject('jobUpdated').subscribe((notification) => {
-            const job = admitJobIfInFilter(notification);
+            const job = admitJobIfInFilter(notification, { holdUntilFetched: true });
             job?.refreshData({ force: true });
         });
 

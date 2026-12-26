@@ -4,6 +4,8 @@
   Nothing photographic and nothing real -- each is watermarked "Demo image".
 */
 
+import { phoneTags } from '../../src/pages/tasking/utils/exif.fixture.mjs';
+
 const W = 2400;
 const H = 1600;
 
@@ -95,4 +97,27 @@ export async function renderPhotos(context) {
 export function sceneIndex(name) {
   const m = /_2026100514300000(\d+)\./.exec(name);
   return m ? (Number(m[1]) - 1) % SCENES.length : 0;
+}
+
+/**
+ * Fake EXIF tags for an incident's photo `name`, so the photo viewer has
+ * details to show: photo 1 taken 25 minutes after the incident was received,
+ * about 110 m WNW of it and facing it; photo 2 at 50 minutes, about 70 m E;
+ * the rest have none (as when an app strips them). null for no tags.
+ */
+export function photoExif(job, name) {
+  const n = Number(/(\d)\.\w+$/.exec(name)?.[1]);
+  const spot = { 1: { metres: 110, from: 292, after: 25 }, 2: { metres: 70, from: 90, after: 50 } }[n];
+  const lat0 = job?.Address?.Latitude;
+  const lng0 = job?.Address?.Longitude;
+  if (!spot || !Number.isFinite(lat0) || !Number.isFinite(lng0) || !job.JobReceived) return null;
+  const rad = (spot.from * Math.PI) / 180;
+  const lat = lat0 + (spot.metres * Math.cos(rad)) / 111320;
+  const lng = lng0 + (spot.metres * Math.sin(rad)) / (111320 * Math.cos((lat0 * Math.PI) / 180));
+  // JobReceived is Sydney wall time; the camera records its wall time and offset.
+  const wall = new Date(new Date(`${job.JobReceived}Z`).getTime() + spot.after * 60000);
+  const taken = wall.toISOString().slice(0, 19).replace('T', ' ').replace(/-/g, ':');
+  const offset = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', timeZoneName: 'longOffset' })
+    .formatToParts(wall).find((p) => p.type === 'timeZoneName')?.value.replace('GMT', '') || '+10:00';
+  return phoneTags({ lat, lng, facing: (spot.from + 180) % 360, taken, offset });
 }

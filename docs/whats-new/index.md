@@ -22,6 +22,67 @@ Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## IAP and SITREP Generators
+
+*Development Preview · not yet released*
+
+Two new tools under **Community Projects** in the Lighthouse menu. Both are still in early development, so confirm the information before disseminating it.
+
+### IAP Generator
+
+- Build an Incident Action Plan in SMEACS order from a Storm, Storm + Flood or blank template, then export it as Word, PDF and a data file you can open again later. On the Storm templates, **Generate** writes the current situation from your selected HQ’s incident numbers. See the [IAP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/iap/).
+
+### SITREP Generator
+
+- Write a Situation Report with incident statistics and warnings, export it as Word, PDF and a data file, and start the next issue from that file, with what’s new or changed in red. See the [SITREP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/sitrep/).
+
+## Incident photos on the map
+
+*Development Preview · not yet released*
+
+### Lighthouse Aided Dispatch (LAD)
+
+#### Map
+
+- **New map layer: Incident Photos.** Turn it on under **Markers** in the Layers menu to see a small print of each incident's photos just above its marker, with a count when there's more than one. Hover over one to fan its photos out, and click it to open the photo viewer. Clustered incidents share one print, with the cluster's total number of photos. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).<br>
+  ![An incident's photo print on the LAD map, hovered so its three photos fan out](images/map-incident-photos.png)
+
+#### Incident Register
+
+- **When and where a photo was taken.** The photo viewer now shows when the selected photo was taken, and how far and in which direction from the incident, with a small aerial map of where the photographer stood and which way they faced. It reads the details the phone stored in the photo, so some photos won't have them; the viewer says when they're missing. See [Photo Details](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register.html#photo-details).<br>
+  ![Photo details in the photo viewer: when the photo was taken, how far from the incident, and a small aerial map](images/incident-photo-details.png)
+
+## Smoother LAD
+
+*Development Preview · not yet released*
+
+### Lighthouse Aided Dispatch (LAD)
+
+#### Alerts
+
+- **Hear new incidents arrive.** Turn on **Sound on new incidents** under **Configuration** › **Appearance** and LAD plays a tone when a new incident passes your filters. Choose which priorities play the **General** tone, the **Emergency** tone or nothing, and how loud. It's off unless you turn it on, and plays at most once every 10 seconds, except that an Emergency still sounds after a General. See [Sound on New Incidents](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#sound-on-new-incidents).
+
+#### Team Register
+
+- **New row colours, and you can set when they change.** Teams with no active taskings are now white, 1–2 is green, 3 is yellow and 4 or more is red. Change the numbers with **Team row colours** in the [Appearance settings](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#appearance).
+
+
+#### Performance
+
+- **LAD stays quick after a busy tasking session.** The marching ring on Active incidents, the pulse on New incidents and the glow on the **Unacknowledged incidents** alert are now drawn by your computer's graphics hardware (GPU) instead of its main processor. They look the same, but LAD no longer slows down as more incidents become Active. With a few hundred incidents on the map, these animations used to keep the processor busy for up to a fifth of the time even while you weren't touching LAD. Now they use almost none. The ring around a round marker now marches like the rings on the other shapes, instead of spinning.
+- **Smoother map dragging while live updates arrive.** With long Team and Incident Registers, dragging the map stuttered each time a live update arrived, because LAD laid out every row of both registers again. Now it only lays out a register when something in it changes, so the map keeps moving, and changing incidents' statuses is quicker too.
+- **The New pulse and the alert hold still if you've turned on reduce motion.** If your computer is set to reduce motion (on a Mac, **System Settings** › **Accessibility** › **Display** › **Reduce motion**; in Windows, **Settings** › **Accessibility** › **Visual effects** › **Animation effects** off), the pulse on New incidents and the **Unacknowledged incidents** alert now stay still, as the ring on Active incidents already did.
+
+#### Fixes
+
+- **No more alerts flashing up for incidents outside your filters.** A new incident arriving by live update briefly showed in the registers and the **Unacknowledged incidents** alert before LAD had its type and sector, then disappeared again once it found the incident was outside your filters. LAD now waits for the incident's full details before showing it anywhere, so only incidents that pass your filters appear.
+- **Active FRAOs shows how many FRAOs are on the map.** The Layers menu showed a grey **0** and *Nothing to show right now* for **Active FRAOs** even while it was drawing FRAO areas, because it counted them before their boundaries had loaded. It now shows the layer loading until the boundaries arrive, then the number of FRAOs drawn. See [Overlay Loading Status](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-loading-status).
+- **Active FRAOs draws only the councils in each FRAO.** A FRAO area could include a council that wasn't in the FRAO but had a similar name. Every Metro Zone FRAO that listed Liverpool also shaded Liverpool Plains, near Tamworth. Each FRAO now covers only its own councils. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
+
+### Beacon Create Team, Team Edit and team Incidents pages
+
+- **See who holds each team capability.** Hover over a tag under **Team Capabilities** on the Create Team and Team Edit pages, or beside **Capabilities** under **Team Details** on a team's Incidents page, to see the names of the team members who hold that capability, under its full name and count. While you create or edit a team, the names stay up to date as you add and remove members.
+
 ## Fires Near Me, Varley Lines and movable popups
 
 *17 December 2026 · [v2026.12.17](https://github.com/NSWSESMembers/Lighthouse/releases/tag/v2026.12.17)*
