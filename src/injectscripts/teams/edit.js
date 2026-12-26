@@ -3,6 +3,7 @@
 // background js fiddles with create page to expose same viewmodel as OutageDisplayType
 
 var recentActivations = require('../../lib/teamRecentActivations.js');
+var capabilityHolders = require('../../lib/teamCapabilityHolders.js');
 
 //replace window title with team name if set
 vm.callsign.subscribe(function() {
@@ -17,6 +18,10 @@ if (typeof callsign !== 'undefined' && callsign !== null) {
 // click a name from its responses straight into the team. Shared with the
 // Team Create page - see lib/teamRecentActivations.js.
 recentActivations.initRecentActivationsFieldset(vm);
+
+// ---- Team Capabilities hover ----
+// Lists who holds each capability - see lib/teamCapabilityHolders.js.
+capabilityHolders.initCapabilityHolders(vm);
 
 //when team members change
 vm.members.subscribe(function() {
