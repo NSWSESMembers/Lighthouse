@@ -4783,6 +4783,23 @@
                     <textarea class="modal-textarea-full" id="OpsLogTextInput" rows="8" maxlength="4000"
                         data-bind="textInput: text"></textarea>
 
+                    <!-- Off: the log is stamped with the time Submit is clicked. -->
+                    <div class="mt-3">
+                        <input class="btn-check" type="checkbox" id="OpsLogBackdate" autocomplete="off"
+                            data-bind="checked: backdate">
+                        <label class="btn btn-outline-primary" for="OpsLogBackdate">
+                            <i class="fa fa-history me-2" aria-hidden="true"></i>Backdate Entry
+                        </label>
+                    </div>
+                    <!-- ko if: backdate -->
+                    <div class="row align-items-center mt-2 ops-log-backdate">
+                        <label class="col-3 col-form-label col-form-label-sm">Time Received</label>
+                        <div class="col-9">
+                            <div data-bind="dateTime24: timeLogged, dt24Invalid: backdateTimeInvalid"></div>
+                        </div>
+                    </div>
+                    <!-- /ko -->
+
                     <!-- Team status change details (only for statuses that need them).
                          Nothing is sent until Submit. -->
                     <!-- ko if: showStatusDetails -->
@@ -4792,7 +4809,7 @@
                         <!-- ko if: pendingNeedsTime -->
                         <div class="form-check mb-2">
                             <input class="form-check-input" type="checkbox" id="OpsLogStatusTimeOverride"
-                                data-bind="checked: statusTimeOverride">
+                                data-bind="checked: statusTimeOverrideInput">
                             <label class="form-check-label" for="OpsLogStatusTimeOverride">
                                 Override set time for this status
                             </label>
@@ -4801,7 +4818,7 @@
                         <div class="row align-items-center mb-2">
                             <label class="col-3 col-form-label col-form-label-sm">Time</label>
                             <div class="col-9">
-                                <div data-bind="dateTime24: statusTime"></div>
+                                <div data-bind="dateTime24: statusTimeInput"></div>
                             </div>
                         </div>
                         <!-- /ko -->

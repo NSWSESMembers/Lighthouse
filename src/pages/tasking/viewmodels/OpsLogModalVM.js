@@ -63,7 +63,22 @@ export function CreateOpsLogModalVM(parentVM) {
   self.actionReminder = ko.observable(null);
 
   self.tagIds = ko.observableArray([]);
+  // Null unless "Backdate Entry" is ticked; otherwise the log is stamped with
+  // the time Submit is clicked.
   self.timeLogged = ko.observable(null);
+  self.backdate = ko.observable(false);
+  self.backdateTimeInvalid = ko.observable(false); // unreadable text in the time box
+  self.backdate.subscribe((on) => {
+    self.backdateTimeInvalid(false);
+    self.timeLogged(on ? addMinutesToInputTime(null, 0) : null);
+    if (!on) return;
+    // The picker renders at the bottom of the scrollable body, often below
+    // the fold. Waits a frame for the deferred KO update.
+    requestAnimationFrame(() => {
+      document.querySelector('#CreateOpsLogModal .ops-log-backdate')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  });
 
   // UI
   self.headerLabel = ko.observable("");
@@ -155,7 +170,7 @@ export function CreateOpsLogModalVM(parentVM) {
     });
   }
 
-  self.toPayload = function () {
+  self.toPayload = function (submittedAt = moment()) {
     return {
         EntityId: self.entityId(),
         JobId: self.jobId(),
@@ -175,7 +190,7 @@ export function CreateOpsLogModalVM(parentVM) {
         ActionReminder: self.actionReminder(),
 
         TagIds: self.tagIds(),
-        TimeLogged: self.timeLogged()
+        TimeLogged: moment(self.backdate() ? self.timeLogged() : submittedAt).format()
     };
   };
 
@@ -195,6 +210,21 @@ export function CreateOpsLogModalVM(parentVM) {
           self.errorMessage("Error: You must select at least one tag.");
           self.showError(true);
           return false;
+      }
+
+      if (self.backdate()) {
+          const t = self.timeLogged();
+          let message = "";
+          if (self.backdateTimeInvalid() || !t || !moment(t).isValid()) {
+              message = 'Error: Enter the date and time to backdate to, or untick "Backdate Entry".';
+          } else if (moment(t).isAfter(moment())) {
+              message = "Error: The backdated time can't be in the future.";
+          }
+          if (message) {
+              self.errorMessage(message);
+              self.showError(true);
+              return false;
+          }
       }
 
       return true;
@@ -356,15 +386,49 @@ export function CreateOpsLogModalVM(parentVM) {
     return "Submit";
   });
 
+  // With "Backdate Entry" on, the status time follows the backdated time until
+  // the user sets the status time themselves. The dialog binds to the two
+  // *Input computeds, so a write through them is the user's.
+  let statusTimeTouched = false;
+  let statusTimeFollowing = false;
+  const userStatusTime = (target) => ko.pureComputed({
+    read: target,
+    write: (value) => {
+      statusTimeTouched = true;
+      target(value);
+    },
+  });
+  self.statusTimeOverrideInput = userStatusTime(self.statusTimeOverride);
+  self.statusTimeInput = userStatusTime(self.statusTime);
+
+  function syncStatusTime() {
+    if (statusTimeTouched) return;
+    if (self.backdate() && self.pendingNeedsTime()) {
+      statusTimeFollowing = true;
+      self.statusTimeOverride(true);
+      self.statusTime(self.timeLogged());
+    } else if (statusTimeFollowing) {
+      statusTimeFollowing = false;
+      self.statusTimeOverride(false);
+      self.statusTime(addMinutesToInputTime(null, 0));
+    }
+  }
+
+  function clearEstimates() {
+    self.statusEta(null);
+    self.statusEtc(null);
+    self.statusEtaQuick.value("");
+    self.statusEtcQuick.value("");
+  }
+
   self.clearPendingStatus = function () {
+    statusTimeTouched = false;
+    statusTimeFollowing = false;
     self.pendingStatusKey(null);
     self.statusTimeOverride(false);
     self.statusTime(null);
-    self.statusEta(null);
-    self.statusEtc(null);
     self.statusReason("");
-    self.statusEtaQuick.value("");
-    self.statusEtcQuick.value("");
+    clearEstimates();
   };
 
   self.pickPendingStatus = function (option) {
@@ -372,6 +436,7 @@ export function CreateOpsLogModalVM(parentVM) {
     self.clearPendingStatus();
     self.pendingStatusKey(option.key);
     self.statusTime(addMinutesToInputTime(null, 0)); // prefill the override with now
+    syncStatusTime();
     self._scrollStatusDetailsIntoView();
   };
 
@@ -402,6 +467,14 @@ export function CreateOpsLogModalVM(parentVM) {
   self.statusEtcQuick = { label: etcQuick.label, buttons: etcQuick.buttons, click: etcQuick.click,
     value: etcQuick.custom, invalid: etcQuick.customInvalid, add: etcQuick.addCustom, keydown: etcQuick.customKeydown };
 
+  // An ETA/ETC worked out from another status time would be wrong.
+  self.statusTimeOverride.subscribe(clearEstimates);
+  self.statusTime.subscribe(clearEstimates);
+
+  // After the backdate subscription above, which sets timeLogged.
+  self.backdate.subscribe(syncStatusTime);
+  self.timeLogged.subscribe(syncStatusTime);
+
   self.submitting = ko.observable(false);
 
   // Hide the dialog, then run fn once it has fully closed -- opening another
@@ -427,6 +500,8 @@ export function CreateOpsLogModalVM(parentVM) {
         return;
     }
 
+    // Taken now, before any status change or tasking is awaited.
+    const submittedAt = moment();
     const tasking = self.activeTasking();
     const option = tasking ? self.pendingStatusOption() : null;
     const callsign = tasking ? tasking.teamCallsign() : "";
@@ -502,7 +577,7 @@ export function CreateOpsLogModalVM(parentVM) {
             self.clearPendingStatus();
         }
 
-        const result = await new Promise(resolve => parentVM.createOpsLogEntry(self.toPayload(), resolve));
+        const result = await new Promise(resolve => parentVM.createOpsLogEntry(self.toPayload(submittedAt), resolve));
         if (!result) {
             console.error("Ops Log submit failed");
             let message = "The log entry didn't save. Please try again.";
@@ -544,6 +619,7 @@ export function CreateOpsLogModalVM(parentVM) {
     self.actionRequired(false);
     self.actionReminder(null);
 
+    self.backdate(false);
     self.timeLogged(null);
 
     self.uiTags([]);
