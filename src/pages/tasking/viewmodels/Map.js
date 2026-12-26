@@ -645,6 +645,7 @@ export function MapVM(Lmap, root) {
    *   menuSubgroup?: string,  // sub-heading within the section, e.g. one council system's layers
    *   refreshMs?: number,
    *   visibleByDefault?: boolean,
+   *   stackAbove?: string,  // overlay key, or a STACK_PANES id (e.g. 'pane-tippy-top'), to sit directly above by default
    *   stack?: 'vector'|'tiles'|'ground'|'collab',  // default slot in the layer order (see utils/layerStack.js insertStackId)
    *   defaultOpacity?: number,  // default opacity in the layer order, percent (100 if unset)
    *   countFn?: (bounds?: L.LatLngBounds) => number,  // items for the Layers menu, in bounds if given (default: drawn markers, else shapes)
@@ -737,7 +738,9 @@ export function MapVM(Lmap, root) {
       label: entry.label,
       menuGroup: entry.menuGroup,
       stack: opts.stack || 'vector',
-      stackAbove: opts.stackAbove ? overlayStackId(opts.stackAbove) : null, // overlay key to sit directly above
+      // Overlay key, or one of LAD's own rows (STACK_PANES id), to sit directly above
+      stackAbove: !opts.stackAbove ? null
+        : STACK_PANES.some(p => p.id === opts.stackAbove) ? opts.stackAbove : overlayStackId(opts.stackAbove),
       defaultOpacity: clampOpacityPct(opts.defaultOpacity ?? 100),
       layerGroup,
       visible: ko.observable(!!entry.visibleByDefault),
