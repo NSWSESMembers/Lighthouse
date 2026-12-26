@@ -61,6 +61,7 @@ Click anywhere on a team row (or the **+** at its left) to expand it; click agai
 - [Team Capabilities](#team-capabilities), how many members hold each one
 - [Matched Assets](#matched-assets), the radios and satellite trackers tracked against the team
 - [Team Taskings](#team-taskings), with actions for each tasking
+- [Team History](#team-history), a button under Matched Assets
 
 To collapse every team at once, use the **collapse all** button in the [register controls](interface.md#register-controls).
 
@@ -106,6 +107,12 @@ A team with only one matched asset has no stars, and that asset is always used.
 - An asset can be the chosen default for only one team. Choosing it for another team clears it from the first.
 
 The team's **Zoom to** button flies to the default asset first. Click it again while that asset's popup is open to move on to the team's other matched assets in turn. [In Map View](interface.md#listing-only-whats-in-the-map-view) still uses all of a team's matched assets.
+
+### Team History
+
+Click **Team History**, under Matched Assets, to see everything Beacon has recorded for the team, such as when it was activated, who was added to it and what it was tasked to. Entries are listed newest first, each with the time and who made it. While the dialog is open it checks Beacon for new entries every 30 seconds.
+
+![Team History](images/team-history.png)
 
 ### Team Taskings
 

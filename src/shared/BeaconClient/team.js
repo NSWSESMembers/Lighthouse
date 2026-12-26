@@ -18,17 +18,19 @@ export function getTasking(teamId, ctx = {}) {
 }
 
 /**
- * Team history. Single-page result only (first 20).
+ * Team history. By default a single page of the 20 newest entries; pass
+ * pageSize, and pageLimit 0 for every page.
  *
  * @param {string|number} teamId
- * @param {{host: string, userId?: string, token: string, signal?: AbortSignal}} ctx
+ * @param {{host: string, userId?: string, token: string, signal?: AbortSignal,
+ *          pageSize?: number, pageLimit?: number}} ctx
  * @returns {Promise<{results: object[], totalItems: number}>}
  */
 export function getHistory(teamId, ctx = {}) {
-  const { host, userId = 'notPassed', token, signal } = ctx;
+  const { host, userId = 'notPassed', token, signal, pageSize = 20, pageLimit = 1 } = ctx;
   return requestPaginated(
     host + '/Api/v1/Teams/' + teamId + '/History?LighthouseFunction=GetHistoryfromBeacon&userId=' + userId,
-    { token, signal, pageLimit: 1, pageSize: 20 },
+    { token, signal, pageLimit, pageSize },
   );
 }
 

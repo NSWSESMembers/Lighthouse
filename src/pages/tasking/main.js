@@ -32,6 +32,7 @@ import { attachUnmatchedAssetMarker, detachUnmatchedAssetMarker } from './marker
 import { MapVM } from './viewmodels/Map.js';
 
 import { JobTimeline } from "./viewmodels/JobTimeline.js";
+import { TeamTimeline } from "./viewmodels/TeamTimeline.js";
 
 import { CreateOpsLogModalVM } from "./viewmodels/OpsLogModalVM.js";
 import { SendSMSModalVM } from "./viewmodels/SMSTeamModalVM.js";
@@ -764,6 +765,7 @@ function VM() {
     };
 
     self.jobTimelineVM = new JobTimeline(self);
+    self.teamTimelineVM = new TeamTimeline(self);
 
     // --- TABLE SORTING MAGIC ---
     self.teamSortKey = ko.observable('callsign');
@@ -1378,6 +1380,10 @@ function VM() {
                 self.openRadioOpsLogModal({ teamCallsign: team.callsign() });
             },
 
+            openTeamHistory: (team) => {
+                self.attachTeamTimelineModal(team);
+            },
+
             teamTaskStatusFilter: () => self.config.teamTaskStatusFilter(),
             teamRowThresholds: () => self.config.teamRowThresholds(),
 
@@ -1525,6 +1531,24 @@ function VM() {
         }
 
         self.jobTimelineVM.openForJob(job);
+        modal.show();
+    }
+
+    self.attachTeamTimelineModal = function (team) {
+        const modalEl = document.getElementById('teamTimelineModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+        if (!modalEl.__timelineRefreshBound) {
+            modalEl.addEventListener('shown.bs.modal', () => {
+                self.teamTimelineVM.startAutoRefresh();
+            });
+            modalEl.addEventListener('hidden.bs.modal', () => {
+                self.teamTimelineVM.stopAutoRefresh();
+            });
+            modalEl.__timelineRefreshBound = true;
+        }
+
+        self.teamTimelineVM.openForTeam(team);
         modal.show();
     }
 
@@ -2400,6 +2424,13 @@ function VM() {
             showAlert("Failed to fetch job history. Your session may have expired", "danger", 5000);
             cb([]);
         }
+    }
+
+    // Every page of a team's history. Rejects on failure so the popup can say so.
+    self.fetchHistoryForTeam = async function (teamId) {
+        const t = await getToken();   // blocks here until token is ready
+        const data = await BeaconClient.team.getHistory(teamId, beaconCtx(t, { pageSize: 50, pageLimit: 0 }));
+        return data.results;
     }
 
     self.createOpsLogEntry = async function (payload, cb) {

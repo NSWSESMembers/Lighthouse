@@ -125,6 +125,7 @@ export function Team(data = {}, deps = {}) {
         currentlyOpenMapPopup = () => null,
         openRadioLogModal = () => { },
         openSMSTeamModal = () => { },
+        openTeamHistory = () => { },
         isTeamPinned = () => false,
         toggleTeamPinned = () => false,
         saveTaskingSequence = () => Promise.resolve(),
@@ -672,6 +673,10 @@ export function Team(data = {}, deps = {}) {
 
     self.openRadioLogModal = function () {
         openRadioLogModal(self);
+    };
+
+    self.openHistory = function () {
+        openTeamHistory(self);
     };
 
     //allow the team to call this with no tasking.

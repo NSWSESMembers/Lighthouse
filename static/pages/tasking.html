@@ -545,6 +545,14 @@
                                                                     </div>
                                                                 </fieldset>
                                                                 </div>
+
+                                                                <div class="col-12">
+                                                                    <button type="button"
+                                                                        class="btn btn-sm btn-outline-secondary w-100 team-history-button"
+                                                                        data-bind="click: t.openHistory, clickBubble: false">
+                                                                        <i class="fas fa-history me-1"></i>Team History
+                                                                    </button>
+                                                                </div>
                                                             </div><!-- /col-md-4 -->
                                                         </div>
                                                         <div class="col-12 col-lg-9">
@@ -4177,6 +4185,73 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team History Modal -->
+    <div class="modal fade" id="teamTimelineModal" tabindex="-1" aria-labelledby="teamTimelineModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content" data-bind="with: teamTimelineVM">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title" id="teamTimelineModalLabel">
+                        Team History — <span data-bind="text: callsign"></span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div data-bind="visible: loading" class="text-center my-3">
+                        <div class="spinner-border" role="status"></div>
+                    </div>
+
+                    <div class="alert alert-danger py-2 small" data-bind="visible: failed">
+                        Couldn't load this team's history. Your session may have expired. Close this and try again.
+                    </div>
+
+                    <div class="alert alert-info py-2 small" data-bind="visible: showEmpty">
+                        No history has been recorded for this team yet.
+                    </div>
+
+                    <div class="job-history-timeline" data-bind="foreach: timelineBuckets">
+                        <div class="job-history-row row gx-3 mb-3">
+                            <!-- LEFT: time axis -->
+                            <div class="col-3 col-md-2 d-flex flex-column align-items-center text-center">
+                                <div class="job-history-rail">
+                                    <div class="job-history-dot"></div>
+                                    <div class="job-history-line"></div>
+                                </div>
+                                <div class="small text-muted mt-1" data-bind="text: label"></div>
+                                <div class="small text-muted" data-bind="text: rel"></div>
+                            </div>
+
+                            <!-- RIGHT: entries -->
+                            <div class="col-9 col-md-10" data-bind="foreach: history">
+                                <div class="card shadow-sm job-history-card mb-2 job-history-card-history">
+                                    <div class="card-body p-2">
+                                        <div class="d-flex justify-content-between align-items-start mb-1">
+                                            <div>
+                                                <strong data-bind="text: name"></strong>
+                                            </div>
+                                            <div class="small text-muted ms-2 text-end">
+                                                <i class="fa fa-user me-1"></i>
+                                                <span data-bind="text: createdByDisplay"></span>
+                                            </div>
+                                        </div>
+                                        <div class="small text-muted mb-1">
+                                            <span data-bind="text: timeStamp"></span>
+                                            <span class="mx-1">•</span>
+                                            <span data-bind="text: timeStampAgo"></span>
+                                        </div>
+                                        <div data-bind="text: description"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
