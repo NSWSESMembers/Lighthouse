@@ -278,19 +278,51 @@ const fakePhone = (i) => `0491 570 ${String(100 + i).slice(-3)}`; // ACMA fictio
 // specs repeated, scattered up to ~15 km around the demo addresses by a fixed
 // pseudo-random sequence, so every run gets the same map.
 function benchJobSpecs(count) {
-  let seed = 12345;
-  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const rand = seeded(12345);
   return Array.from({ length: Math.max(0, count - JOB_SPECS.length) }, (_, k) => ({
     spec: JOB_SPECS[k % JOB_SPECS.length],
     offset: [(rand() - 0.5) * 0.27, (rand() - 0.5) * 0.32],
   }));
 }
 
+// A fixed pseudo-random sequence, so scaled scenarios are the same every run.
+function seeded(seed) {
+  return () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+}
+
+// Extra teams for benchmarks (`teamCount` above TEAM_SPECS.length):
+// [callsign, statusKey, memberCount]. Mostly Activated, like a busy HQ; every
+// 10th is Standby and the one before it On Alert, so the team status filter
+// has something to hide.
+function benchTeamSpecs(count) {
+  return Array.from({ length: Math.max(0, count - TEAM_SPECS.length) }, (_, k) => [
+    `DEM${100 + k}`,
+    k % 10 === 9 ? 'Standby' : k % 10 === 8 ? 'OnAlert' : 'Activated',
+    2 + (k % 4),
+  ]);
+}
+
+// Capabilities as the prod radio feed gives them (see components/asset_icon.js);
+// vessels carry their class instead ("Class N"), and some radios have none.
+const BENCH_CAPABILITIES = ['Storm', 'General Purpose', 'Light Rescue', 'Medium Rescue', 'Heavy Rescue',
+  'Command', 'Logistics', 'High Clearance', 'Support', 'Light Storm', 'Community First Responder', null];
+// Invented unit codes for the extra (unmatched) radios, like a statewide feed.
+const BENCH_UNITS = ['QAB', 'QCD', 'QEF', 'QGH', 'QIJ', 'QKL', 'QMN', 'QOP', 'QRS', 'QTU', 'QVW', 'QXY'];
+
 /**
- * `jobCount` scales the incident list up for benchmarks (default: the 14
- * hand-written ones). Teams, taskings and the ops log stay as they are.
+ * Scaling for benchmarks and for reproducing problems at prod size. Each
+ * count is a total, and anything at or below the hand-written fixtures adds
+ * nothing (so screenshots and checks never change):
+ *  - `jobCount`: incidents (14 hand-written).
+ *  - `teamCount`: teams (6 hand-written). Extra Activated teams take taskings
+ *    on the extra Tasked/Active incidents, so they need `jobCount` too.
+ *  - `assetCount`: radio assets (5 hand-written). Some extras carry the extra
+ *    teams' callsigns (matched); the rest are unmatched and spread across the
+ *    region, like the statewide feed (about 2,300 assets in prod). Each feed
+ *    request moves a share of the extras and updates their last-seen time.
+ * The ops log, telematics and aircraft stay as they are.
  */
-export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length } = {}) {
+export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length, teamCount = TEAM_SPECS.length, assetCount = 0 } = {}) {
   const t = (hoursAgo) => beaconTime(now, hoursAgo);
 
   const specs = [
@@ -467,6 +499,26 @@ export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length } 
     IsDeleted: false,
   }));
 
+  // Extra teams: Activated ones (two in three) take up to two of the extra
+  // Tasked/Active incidents each, the first under way, until they run out.
+  const freeJobs = specs.map((x, i) => i).filter((i) => i >= JOB_SPECS.length && ['Tasked', 'Active'].includes(specs[i].spec[0]));
+  const benchTeams = benchTeamSpecs(teamCount).map(([callsign, status, memberCount], k) => {
+    const jobIdx = status === 'Activated' && k % 3 !== 2 ? freeJobs.splice(0, 2) : [];
+    return [callsign, status, memberCount, jobIdx];
+  });
+  benchTeams.forEach(([callsign, status, memberCount, jobIdx], k) => {
+    const i = TEAM_SPECS.length + k;
+    teams.push({
+      ...teams[0],
+      Id: 80000 + i,
+      Callsign: callsign,
+      TeamStatusStartDate: t(1 + (k % 12) * 0.5),
+      TeamStatusType: TEAM_STATUS[status],
+      Members: Array.from({ length: memberCount }, (_, m) => ({ TeamLeader: m === 0, Person: memberPerson(memberSeq++) })),
+      TaskedJobCount: jobIdx.length,
+    });
+  });
+
   // The thin team shape Beacon embeds inside a tasking.
   const taskingTeam = (tm) => ({
     Id: tm.Id,
@@ -532,6 +584,15 @@ export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length } 
       const startH = Math.max(0.15, JOB_SPECS[ji][4] - 0.1);
       const stepTimes = TASKING_STEPS.slice(0, reached).map((_, k) => t(startH - k * 0.05));
       taskings.push(taskingRow(teams[ti], jobs[ji], seq + 1, reached, stepTimes, seq === 0 ? ESTIMATES[ti] : {}));
+    });
+  });
+  benchTeams.forEach(([, , , jobIdx], k) => {
+    const ti = TEAM_SPECS.length + k;
+    jobIdx.forEach((ji, seq) => {
+      const reached = seq === 0 ? (k % 2 === 0 ? 3 : 2) : 1;
+      const startH = Math.max(0.15, specs[ji].spec[4] - 0.1);
+      const stepTimes = TASKING_STEPS.slice(0, reached).map((_, n) => t(startH - n * 0.05));
+      taskings.push(taskingRow(teams[ti], jobs[ji], seq + 1, reached, stepTimes, seq === 0 ? ESTIMATES[k % ESTIMATES.length] : {}));
     });
   });
 
@@ -624,6 +685,81 @@ export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length } 
       },
     });
   }
+
+  // Extra radios (`assetCount`): the extra teams' own radios first (four in
+  // five teams have one, near their first incident or the HQ), then
+  // unmatched ones from other invented units, spread across the region.
+  const fixtureRadio = radio.length;
+  const benchRadio = [];
+  {
+    const rand = seeded(67890);
+    const extraTeams = teams.slice(TEAM_SPECS.length).filter((_, k) => k % 5 !== 4);
+    for (let k = 0; k < assetCount - fixtureRadio; k++) {
+      const tm = extraTeams[k];
+      const jobAt = tm && taskings.find((x) => x.Team.Id === tm.Id)?.Job.Address;
+      const anchor = jobAt || HQ;
+      const [lat, lng] = tm
+        ? [anchor.Latitude + (rand() - 0.5) * 0.02, anchor.Longitude + (rand() - 0.5) * 0.02]
+        : [HQ.Latitude + (rand() - 0.5) * 2.4, HQ.Longitude + (rand() - 0.5) * 3];
+      const resourceType = k % 7 === 3 ? 'Vessel' : k % 11 === 5 ? 'Portable' : 'Vehicle';
+      const capability = resourceType === 'Vessel' ? `Class ${1 + (k % 4)}` : BENCH_CAPABILITIES[k % BENCH_CAPABILITIES.length];
+      // Most reported in the last two hours; one in 15 days ago.
+      const seen = t(k % 15 === 14 ? 30 + (k % 48) : rand() * 2);
+      const id = 7000 + k;
+      const pos = { lat: +lat.toFixed(5), lng: +lng.toFixed(5) };
+      const hasSat = k % 9 === 4;
+      benchRadio.push({
+        type: 'Feature',
+        id,
+        geometry: { type: 'Point', coordinates: [pos.lng, pos.lat] },
+        properties: {
+          type: 'Feature',
+          id,
+          name: tm ? tm.Callsign : `${BENCH_UNITS[k % BENCH_UNITS.length]}${String(10 + (k % 90))}${k >= 90 ? String.fromCharCode(65 + (Math.floor(k / 90) % 26)) : ''}`,
+          capability,
+          entity: tm ? HQ.Name : `Demo Unit ${1 + (k % 40)}`,
+          resourceType,
+          sourceType: 'SAP',
+          licensePlate: resourceType === 'Vehicle' ? `DQ${String(k).padStart(4, '0')}` : null,
+          serialNumber: `000BENCH${String(k).padStart(4, '0')}`,
+          radioId: 9910000 + k,
+          equipmentId: String(99200000 + k),
+          lastSeen: seen,
+          status: 'COMM',
+          direction: null,
+          talkgroup: k % 4 === 0 ? null : `DEMO OPS ${1 + (k % 6)}`,
+          talkgroupLastUpdated: k % 4 === 0 ? null : seen,
+          smartConnect: 'ACTIVE',
+          radioLatitude: pos.lat,
+          radioLongitude: pos.lng,
+          radioLocationLastUpdated: seen,
+          ...(hasSat
+            ? satellite({ n: 100 + k, ...pos, seen, cls: resourceType === 'Vessel' ? capability : 'Class 3 RIB', status: 'ACTIVE', battery: 'Good' })
+            : satellite()),
+        },
+      });
+    }
+    radio.push(...benchRadio);
+  }
+
+  // What GET ResourceLocations/Radio returns: the radios, with a share of the
+  // extra ones (a different third each time) nudged along and reporting now,
+  // like the live feed. The hand-written radios never move.
+  let radioTick = 0;
+  const startedAt = Date.now();
+  const radioFeed = () => {
+    radioTick += 1;
+    const seen = beaconTime(new Date(now.getTime() + (Date.now() - startedAt)), 0);
+    benchRadio.forEach((f, k) => {
+      if ((k + radioTick) % 3) return;
+      const p = f.properties;
+      const lat = +(p.radioLatitude + 0.0004 * Math.sin(k + radioTick)).toFixed(5);
+      const lng = +(p.radioLongitude + 0.0004 * Math.cos(k + radioTick)).toFixed(5);
+      f.geometry.coordinates = [lng, lat];
+      Object.assign(p, { radioLatitude: lat, radioLongitude: lng, lastSeen: seen, radioLocationLastUpdated: seen });
+    });
+    return radio;
+  };
 
   // Vehicle telematics: a FeatureCollection (Beacon's
   // ResourceLocations/Telematics). displayName is "<callsign> <model>",
@@ -726,7 +862,7 @@ export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length } 
   const leanJobs = jobs.map(taskingJob);
 
   return {
-    hq: HQ, jobs, leanJobs, teams, taskings, radio, telematics, aircraft, tagGroups, jobHistory, opsLog, photos, icemsIncidents: ICEMS_INCIDENTS, timezone: TZ,
+    hq: HQ, jobs, leanJobs, teams, taskings, radio, radioFeed, telematics, aircraft, tagGroups, jobHistory, opsLog, photos, icemsIncidents: ICEMS_INCIDENTS, timezone: TZ,
     powerOutages: powerOutages(now),
     councilSystems: councilSystems(now),
     createTasking, createOpsLogEntry,
