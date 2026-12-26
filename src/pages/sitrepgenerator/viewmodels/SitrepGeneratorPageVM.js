@@ -12,6 +12,7 @@ import { CHARTS, breakdown, loadFacts } from '../lib/statistics.js';
 import { drawChart } from '../lib/chartImage.js';
 import { fetchActiveTeams, resourceLines, withResourceLines } from '../lib/resources.js';
 import { BOM_HEADING, hazardHtml } from '../lib/warnings.js';
+import { GAUGE_KEYS, RIVER_STATES, riversIncomplete, timeText, writtenRivers } from '../lib/rivers.js';
 import { bomSource, hazardSource, linkedWarnings, syncLinks, warningsDialog } from './warningsDialog.js';
 
 export const EVENT_NAMES = ['Severe Weather Event'];
@@ -154,6 +155,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
   const statsFailed = ko.observable(''); // why, when the last load failed
   self.statsLoading = ko.observable(false);
   let wanted = '';
+  const opening = ko.observable(false); // a data file is being put on the page
 
   async function loadStatistics(q) {
     wanted = q.key;
@@ -192,6 +194,8 @@ export function SitrepGeneratorPageVM(deps = {}) {
   };
   // Fetch as soon as there is a chart to draw, and again when what it counts changes.
   ko.computed(() => {
+    // Half a file's dates and headquarters are no period to ask Beacon about.
+    if (opening()) return;
     const q = query();
     if (!anyTicked() || !q || !self.token() || q.key === wanted) return;
     ko.ignoreDependencies(() => loadStatistics(q));
@@ -237,7 +241,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
 
   self.fromCarried = ko.pureComputed(() => {
     const end = self.previous()?.details.statsTo;
-    return end && self.details.statsFrom() === end ? 'Set to last end of reporting date for last issued SITREP' : '';
+    return end && self.details.statsFrom() === end ? 'Automatically set to last end of reporting date for imported previous SITREP' : '';
   });
 
   // What the previous issue said in a field. What it left out, it never said.
@@ -306,6 +310,43 @@ export function SitrepGeneratorPageVM(deps = {}) {
       }),
     );
 
+  /* ---- river levels: each river system's gauges, filled by hand -------- */
+
+  self.riverStates = RIVER_STATES;
+  self.rivers = ko.observableArray([]);
+  function gaugeModel(river, values = {}) {
+    const gauge = Object.fromEntries(GAUGE_KEYS.map((key) => [key, ko.observable(values[key] || '')]));
+    gauge.blank = Object.fromEntries(GAUGE_KEYS.map((key) => [key, ko.pureComputed(() => !gauge[key]().trim())]));
+    gauge.timeShown = ko.pureComputed(() => timeText(gauge.time()));
+    // A river system keeps at least one.
+    gauge.remove = () => river.gauges().length > 1 && river.gauges.remove(gauge);
+    return gauge;
+  }
+  function riverModel({ name = '', gauges = [] } = {}) {
+    const river = { name: ko.observable(name), gauges: ko.observableArray([]) };
+    river.gauges((gauges.length ? gauges : [{}]).map((g) => gaugeModel(river, g)));
+    river.noName = ko.pureComputed(() => !river.name().trim());
+    river.onlyGauge = ko.pureComputed(() => river.gauges().length < 2);
+    river.addGauge = () => river.gauges.push(gaugeModel(river));
+    river.remove = () => self.rivers.remove(river);
+    return river;
+  }
+  self.addRiver = () => self.rivers.push(riverModel());
+  // The browser's own picker: a click anywhere on the field opens it.
+  self.pickTime = (gauge, event) => {
+    try {
+      event.target.showPicker?.();
+    } catch {
+      // Not allowed or not supported: the field can still be typed into.
+    }
+    return true;
+  };
+  const riverData = () =>
+    self.rivers().map((r) => ({
+      name: r.name(),
+      gauges: r.gauges().map((g) => Object.fromEntries(GAUGE_KEYS.map((key) => [key, g[key]()]))),
+    }));
+
   /**
    * One field. Fixed ones are known by their title; ones the user adds have a
    * heading of their own to type and can be removed.
@@ -334,11 +375,18 @@ export function SitrepGeneratorPageVM(deps = {}) {
     };
     block.problem = isStats
       ? self.statsProblem
-      : ko.pureComputed(() => (required && !written(html()) ? needed(title) : ''));
+      : ko.pureComputed(() => {
+          if (required && !written(html())) return needed(title);
+          // Only what will print has to be complete.
+          if (isWarnings && block.include() && riversIncomplete(riverData())) {
+            return 'Each river system needs a name, and each gauge a location, time, level and state.';
+          }
+          return '';
+        });
     block.off = ko.pureComputed(() => !block.include());
     // Writing in a field ticks Include; emptying it again unticks it.
     if (!required) {
-      const filled = () => written(html()) || (isWarnings && (written(self.bom()) || self.hazards().length > 0));
+      const filled = () => written(html()) || (isWarnings && (written(self.bom()) || self.hazards().length > 0 || self.rivers().length > 0));
       ko.pureComputed(filled).subscribe(block.include);
     }
     block.group = { fields: [block] };
@@ -464,6 +512,8 @@ export function SitrepGeneratorPageVM(deps = {}) {
       bom: mark(self.bomSince(), self.bom()),
       hazards: self.hazards(),
       previousHazards: prior && (prior.include[b.title] === false ? [] : prior.hazards),
+      rivers: writtenRivers(riverData()),
+      previousRivers: prior && (prior.include[b.title] === false ? [] : prior.rivers || []),
     };
   }
 
@@ -501,6 +551,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
       [BOM_HEADING]: self.bom(),
     },
     hazards: self.hazards(),
+    rivers: riverData(),
     include: Object.fromEntries(blocks().filter((b) => b.optional).map((b) => [b.title, b.include()])),
     added: self.sections.flatMap((s) =>
       s.added().map((b) => ({ section: s.name, title: b.heading(), html: b.html(), include: b.include() })),
@@ -510,10 +561,10 @@ export function SitrepGeneratorPageVM(deps = {}) {
   });
   // What closing the page would lose. The date and time alone are not work.
   const snapshot = () => {
-    const { details, hqs, charts, fields, hazards, include, added, previous, fresh } = dataFile();
+    const { details, hqs, charts, fields, hazards, rivers, include, added, previous, fresh } = dataFile();
     const defaulted = ['date', 'time', 'nextDate', 'statsFrom', 'statsTo'];
     const typed = Object.entries(details).filter(([key]) => !defaulted.includes(key));
-    return JSON.stringify([typed, hqs.map((hq) => hq.id), charts, fields, hazards, include, added, previous, fresh]);
+    return JSON.stringify([typed, hqs.map((hq) => hq.id), charts, fields, hazards, rivers, include, added, previous, fresh]);
   };
   const savedAs = ko.observable(snapshot());
   self.savedText = ko.observable('');
@@ -526,7 +577,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
     self.savedText(`Draft downloaded ${moment().format('HH:mm')}`);
   };
 
-  function show({ details, hqs, charts, fields, hazards, include, added, previous, fresh }) {
+  function show({ details, hqs, charts, fields, hazards, rivers = [], include, added, previous, fresh }) {
     self.previous(previous);
     self.fresh(fresh);
     Object.entries(self.details).forEach(([key, observable]) => {
@@ -539,6 +590,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
     blocks().forEach((b) => b.html(fields[b.title] || ''));
     self.bom(fields[BOM_HEADING] || '');
     self.hazards(hazards);
+    self.rivers(rivers.map(riverModel));
     // After the text, which ticks Include by itself.
     blocks().forEach((b) => b.optional && b.title in include && b.include(include[b.title]));
     self.sections.forEach((s) => {
@@ -561,8 +613,8 @@ export function SitrepGeneratorPageVM(deps = {}) {
    * Turns the SITREP just loaded into the one after it: the next number, dated
    * now, reporting from where the last one’s period ended.
    */
-  function startNextIssue({ details, fields, hazards, include, added }) {
-    self.previous({ details, fields, hazards, include, added });
+  function startNextIssue({ details, fields, hazards, rivers, include, added }) {
+    self.previous({ details, fields, hazards, rivers, include, added });
     self.fresh([]);
     // Red put on by hand goes black with the rest.
     [...blocks(), ...self.sections.flatMap((s) => s.added())]
@@ -586,8 +638,14 @@ export function SitrepGeneratorPageVM(deps = {}) {
     if (!file) return;
     const saved = readDataFile(await file.text());
     if (saved && self.unsaved() && deps.confirm && !deps.confirm('Replace what you’ve written with this file?')) return;
-    if (saved) show(saved);
-    if (saved && next) startNextIssue(saved);
+    if (saved) {
+      opening(true);
+      show(saved);
+      if (next) startNextIssue(saved);
+      // Then count the period as it now stands, afresh even if it hasn't moved.
+      wanted = '';
+      opening(false);
+    }
     self.savedText(saved ? `Loaded ${file.name}` : 'That isn’t a SITREP data file');
   };
 

@@ -10,6 +10,7 @@ import { richParagraphs } from '../../iapgenerator/lib/docx.js';
 import { nextReportText, printedBlocks, whenText } from './document.js';
 import { CHART_HEIGHT, CHART_WIDTH } from './chartImage.js';
 import { BOM_HEADING, HAZARDS_HEADING, HAZARDWATCH, WARNINGS_NOTE, hazardSummary } from './warnings.js';
+import { RIVERS_TITLE, RIVER_COLUMNS, riverRows } from './rivers.js';
 
 const xml = (text) =>
   String(text)
@@ -104,14 +105,51 @@ function writer() {
         );
       }),
     );
-    const borders = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
-      .map((side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`)
-      .join('');
     return (
-      `<w:tbl><w:tblPr><w:tblW w:w="${COLUMNS.reduce((a, b) => a + b)}" w:type="dxa"/><w:tblBorders>${borders}</w:tblBorders>` +
+      `<w:tbl><w:tblPr><w:tblW w:w="${COLUMNS.reduce((a, b) => a + b)}" w:type="dxa"/><w:tblBorders>${BORDERS}</w:tblBorders>` +
       '<w:tblLayout w:type="fixed"/></w:tblPr>' +
       `<w:tblGrid>${COLUMNS.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows.join('')}</w:tbl>` +
       // A paragraph must follow a table.
+      paragraph()
+    );
+  }
+
+  const BORDERS = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
+    .map((side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`)
+    .join('');
+
+  function rivers(list, previous) {
+    const rows = riverRows(list, previous);
+    if (!rows.length) return '';
+    const widths = [2475, 2475, 2475, 2475];
+    const width = widths.reduce((a, b) => a + b);
+    const cell = (content, { span = 1, fill } = {}) =>
+      `<w:tc><w:tcPr><w:tcW w:w="${(width / 4) * span}" w:type="dxa"/>` +
+      (span > 1 ? `<w:gridSpan w:val="${span}"/>` : '') +
+      (fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>` : '') +
+      `</w:tcPr>${content}</w:tc>`;
+    const row = (cells) => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${cells}</w:tr>`;
+    const words = ({ text, isNew }, extra = {}) =>
+      paragraph([{ text, fresh: isNew }], { tight: true, keepNext: true, ...extra });
+    return (
+      `<w:tbl><w:tblPr><w:tblW w:w="${width}" w:type="dxa"/><w:tblBorders>${BORDERS}</w:tblBorders>` +
+      '<w:tblLayout w:type="fixed"/></w:tblPr>' +
+      `<w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>` +
+      row(
+        cell(paragraph([{ text: RIVERS_TITLE, b: true, colour: 'FFFFFF' }], { tight: true, centre: true, keepNext: true }), {
+          span: 4,
+          fill: '1F497D',
+        }),
+      ) +
+      row(RIVER_COLUMNS.map((text) => cell(words({ text }))).join('')) +
+      rows
+        .map(
+          (river) =>
+            row(cell(words(river.name, { centre: true }), { span: 4 })) +
+            river.gauges.map((cells) => row(cells.map((c) => cell(words(c))).join(''))).join(''),
+        )
+        .join('') +
+      '</w:tbl>' +
       paragraph()
     );
   }
@@ -169,6 +207,7 @@ function writer() {
     rich,
     charts,
     hazards,
+    rivers,
     pictures: () => pictures,
     numbering: () => restarted.join(''),
     relationships: () =>
@@ -248,7 +287,7 @@ export async function buildDocx(shell, report) {
   const headings = (await read('lighthouse/headings.xml')).split('\n');
   ['info', 'auth', 'next', 'headings'].forEach((name) => zip.remove(`lighthouse/${name}.xml`));
 
-  const { paragraph, rich, charts, hazards, pictures, numbering, relationships } = writer();
+  const { paragraph, rich, charts, hazards, rivers, pictures, numbering, relationships } = writer();
   const sections = report.sections.map(
     (section, i) =>
       headings[i] +
@@ -261,6 +300,7 @@ export async function buildDocx(shell, report) {
             (b.hazards.length
               ? paragraph([{ text: HAZARDS_HEADING, b: true }], { keepNext: true }) + hazards(b.hazards, b.previousHazards)
               : '') +
+            rivers(b.rivers, b.previousRivers) +
             charts(b.images),
         )
         .join('') +

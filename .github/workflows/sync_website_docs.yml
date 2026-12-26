@@ -60,6 +60,12 @@ jobs:
           rsync -a --delete lighthouse/docs/teams/ "website/${PREFIX}guides/teams/"
           rsync -a --delete lighthouse/docs/whats-new/ "website/${PREFIX}whats-new/"
           rsync -a --delete lighthouse/docs/privacy/ "website/${PREFIX}privacy/"
+          # The generator guides are Development Preview only for now.
+          if [ "$PREFIX" = "preview/" ]; then
+            mkdir -p website/preview/guides/iap website/preview/guides/sitrep
+            rsync -a --delete lighthouse/docs/iap/ website/preview/guides/iap/
+            rsync -a --delete lighthouse/docs/sitrep/ website/preview/guides/sitrep/
+          fi
 
       # The docs link to each other with absolute https://lighthouse.ses.nsw.gov.au/...
       # URLs (What's New -> guide sections). Point the preview copy's links at
@@ -67,8 +73,8 @@ jobs:
       - name: Point preview links at preview pages
         if: steps.target.outputs.prefix == 'preview/'
         run: |
-          find website/preview/guides/lad website/preview/guides/stats website/preview/guides/summary website/preview/guides/export website/preview/guides/nitc website/preview/guides/teams website/preview/whats-new website/preview/privacy -name '*.md' -exec \
-            sed -i -E 's#https://lighthouse\.ses\.nsw\.gov\.au/(guides/lad|guides/stats|guides/summary|guides/export|guides/nitc|guides/teams|whats-new)/#/preview/\1/#g' {} +
+          find website/preview/guides/lad website/preview/guides/stats website/preview/guides/summary website/preview/guides/export website/preview/guides/nitc website/preview/guides/teams website/preview/guides/iap website/preview/guides/sitrep website/preview/whats-new website/preview/privacy -name '*.md' -exec \
+            sed -i -E 's#https://lighthouse\.ses\.nsw\.gov\.au/(guides/lad|guides/stats|guides/summary|guides/export|guides/nitc|guides/teams|guides/iap|guides/sitrep|whats-new)/#/preview/\1/#g' {} +
 
       # Same format as the extension's version_name in webpack.prod.js,
       # so the guide footer matches what users see in chrome://extensions.
@@ -93,6 +99,7 @@ jobs:
           STAMP: ${{ steps.target.outputs.stamp }}
         run: |
           git add -A "${PREFIX}guides/lad" "${PREFIX}guides/stats" "${PREFIX}guides/summary" "${PREFIX}guides/export" "${PREFIX}guides/nitc" "${PREFIX}guides/teams" "${PREFIX}whats-new" "${PREFIX}privacy" "_data/${STAMP}.yml"
+          if [ "$PREFIX" = "preview/" ]; then git add -A preview/guides/iap preview/guides/sitrep; fi
           if git diff --cached --quiet; then
             echo "Website docs already up to date"
             exit 0

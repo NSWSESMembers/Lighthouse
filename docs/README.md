@@ -10,6 +10,8 @@ These folders are published to <https://lighthouse.ses.nsw.gov.au>:
 | `docs/export/` | [/guides/export/](https://lighthouse.ses.nsw.gov.au/guides/export/), the Incident Export guide |
 | `docs/nitc/` | [/guides/nitc/](https://lighthouse.ses.nsw.gov.au/guides/nitc/), the NITC Export guide |
 | `docs/teams/` | [/guides/teams/](https://lighthouse.ses.nsw.gov.au/guides/teams/), the Team Summary guide |
+| `docs/iap/` | [/preview/guides/iap/](https://lighthouse.ses.nsw.gov.au/preview/guides/iap/), the IAP Generator guide (Development Preview only for now) |
+| `docs/sitrep/` | [/preview/guides/sitrep/](https://lighthouse.ses.nsw.gov.au/preview/guides/sitrep/), the SITREP Generator guide (Development Preview only for now) |
 | `docs/whats-new/` | [/whats-new/](https://lighthouse.ses.nsw.gov.au/whats-new/), changes in each release (the home page shows the latest three) |
 | `docs/privacy/` | [/privacy/](https://lighthouse.ses.nsw.gov.au/privacy/), the privacy policy linked from the Chrome Web Store listing |
 

@@ -237,7 +237,7 @@
   width: 1rem;
   height: 5px;
   margin: 0 auto;
-  background: linear-gradient(90deg, #000 50%, #fff 50%);
+  background: linear-gradient(90deg, #000 50%, #c00000 50%);
   border: 1px solid #888;
 }
 
@@ -769,4 +769,82 @@
   .sr-document .sr-gap {
     display: none;
   }
+}
+
+/* River Levels: the form's rows, then the table as it prints. */
+.sr-river {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  padding: .5rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+}
+
+.sr-gauge {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, 1fr) 1rem;
+  gap: .35rem;
+  align-items: center;
+}
+
+.sr-gauge-head {
+  font-size: .75rem;
+  color: var(--bs-secondary-color);
+}
+
+/* The date picker lies unseen over the text that shows what was picked. */
+.sr-time {
+  position: relative;
+}
+
+.sr-time span {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.sr-time input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sr-time:focus-within span {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25);
+}
+
+.sr-time-empty {
+  color: var(--bs-secondary-color);
+}
+
+.sr-gauge .btn-close {
+  font-size: .7rem;
+}
+
+.sr-document .sr-rivers {
+  margin: .25rem 0 .75rem;
+  table-layout: fixed;
+}
+
+.sr-document .sr-rivers th,
+.sr-document .sr-rivers td {
+  padding: .15rem .4rem;
+  border: 1px solid #000;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.sr-document .sr-rivers th {
+  text-align: center;
+  color: #fff;
+  background: #1f497d;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sr-document .sr-rivers td[data-river] {
+  text-align: center;
 }

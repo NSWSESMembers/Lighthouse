@@ -8,6 +8,7 @@
 */
 
 import { sanitise } from '../../iapgenerator/lib/richText.js';
+import { readRivers } from './rivers.js';
 
 const APP = 'lighthouse-sitrep';
 const KEEP = { colour: true }; // the boxes' red and black text
@@ -16,11 +17,11 @@ const KEEP = { colour: true }; // the boxes' red and black text
  * The incidents themselves aren't kept: the statistics are fetched again.
  *
  * @param {{details: object, hqs: object[], charts: string[], fields: Record<string, string>,
- *          hazards: object[], include: Record<string, boolean>,
+ *          hazards: object[], rivers: object[], include: Record<string, boolean>,
  *          added: {section: string, title: string, html: string, include: boolean}[],
  *          previous: object|null, fresh: string[]}} report
  *   charts: the ticked statistics; fields: rich text by the field's title;
- *   hazards: the warnings the HazardsNearMe table counts;
+ *   hazards: the warnings the HazardsNearMe table counts; rivers: the River Levels table's;
  *   include: the optional fields' ticks; added: the user's own blocks;
  *   previous: what the SITREP before this one said, and fresh: the lines
  *   generated since (both decide what prints in red)
@@ -42,6 +43,7 @@ function content(data) {
       action: String(w.action || ''),
       url: String(w.url),
     })),
+    rivers: readRivers(data.rivers),
     include: renamed(Object.fromEntries(Object.entries(data.include || {}).map(([title, on]) => [title, !!on]))),
     added: (data.added || []).map((b) => ({
       section: String(b.section),

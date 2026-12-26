@@ -5,6 +5,7 @@
 
 import { escapeHtml as esc } from '../../iapgenerator/lib/richText.js';
 import { BOM_HEADING, HAZARDS_HEADING, hazardHtml } from './warnings.js';
+import { riverHtml } from './rivers.js';
 
 export const TITLE = 'Situation Report';
 export const FORM_NAME = 'Incident Management Form 4.02 Situation Report';
@@ -50,7 +51,7 @@ export function printedBlocks(section) {
   const named = !section.untitled && section.blocks.filter((b) => !b.custom).length > 1;
   return section.blocks
     .filter((b) => b.include !== false)
-    .filter((b) => written(b.html) || written(b.bom) || b.images?.length || b.hazards?.length)
+    .filter((b) => written(b.html) || written(b.bom) || b.images?.length || b.hazards?.length || b.rivers?.length)
     .map((block) => ({
       title: block.custom || named ? block.title : '',
       titleNew: !!block.titleNew,
@@ -59,6 +60,8 @@ export function printedBlocks(section) {
       bom: written(block.bom) ? block.bom : '',
       hazards: block.hazards || [],
       previousHazards: block.previousHazards || null,
+      rivers: block.rivers || [],
+      previousRivers: block.previousRivers || null,
     }));
 }
 
@@ -67,9 +70,10 @@ const imagesHtml = (images) =>
     ? `<div class="sr-charts">${images.map((i) => `<img src="${esc(i.src)}" alt="${esc(i.title)}">`).join('')}</div>`
     : '';
 
-const warningsHtml = ({ bom, hazards, previousHazards }) =>
+const warningsHtml = ({ bom, hazards, previousHazards, rivers, previousRivers }) =>
   (bom ? `<p><b>${BOM_HEADING}</b></p><div>${bom}</div>` : '') +
-  (hazards.length ? `<p><b>${HAZARDS_HEADING}</b></p>${hazardHtml(hazards, previousHazards)}` : '');
+  (hazards.length ? `<p><b>${HAZARDS_HEADING}</b></p>${hazardHtml(hazards, previousHazards)}` : '') +
+  riverHtml(rivers, previousRivers);
 
 /**
  * The preview and the printed page, laid out like the Word template.

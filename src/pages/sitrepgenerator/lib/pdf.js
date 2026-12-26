@@ -9,6 +9,7 @@ import { richParagraphs } from '../../iapgenerator/lib/docx.js';
 import { PDF_FONT_FILES } from '../../iapgenerator/lib/pdf.js';
 import { FORM_NAME, FORM_VERSION, TITLE, nextReportText, printedBlocks, whenText } from './document.js';
 import { BOM_HEADING, HAZARDS_HEADING, HAZARDWATCH, WARNINGS_NOTE, hazardSummary } from './warnings.js';
+import { RIVERS_TITLE, RIVER_COLUMNS, riverRows } from './rivers.js';
 
 export { PDF_FONT_FILES };
 
@@ -131,11 +132,32 @@ function hazardTable(warnings, icons, previous) {
   };
 }
 
-const warningsContent = ({ bom, hazards, previousHazards }, icons) => [
+function riverTable(rivers, previous) {
+  const rows = riverRows(rivers, previous);
+  if (!rows.length) return [];
+  const words = ({ text, isNew }) => ({ text, ...tint(isNew) });
+  const wide = (cell) => [{ ...cell, colSpan: 4, alignment: 'center' }, {}, {}, {}];
+  const body = [
+    wide({ text: RIVERS_TITLE, bold: true, color: '#FFFFFF', fillColor: NAVY }),
+    RIVER_COLUMNS.map((text) => ({ text })),
+    ...rows.flatMap((river) => [wide(words(river.name)), ...river.gauges.map((cells) => cells.map(words))]),
+  ];
+  return [
+    {
+      table: { widths: ['*', '*', '*', '*'], body, headerRows: 2, dontBreakRows: true },
+      layout: { hLineWidth: () => 0.5, vLineWidth: () => 0.5 },
+      fontSize: 10,
+      margin: [0, 2, 0, 6],
+    },
+  ];
+}
+
+const warningsContent = ({ bom, hazards, previousHazards, rivers, previousRivers }, icons) => [
   ...(bom ? [{ text: BOM_HEADING, bold: true, margin: [0, 4, 0, 2] }, ...richContent(bom)] : []),
   ...(hazards.length
     ? [{ text: HAZARDS_HEADING, bold: true, margin: [0, 4, 0, 2] }, hazardTable(hazards, icons, previousHazards)]
     : []),
+  ...riverTable(rivers, previousRivers),
 ];
 
 function sectionContent(section, icons) {

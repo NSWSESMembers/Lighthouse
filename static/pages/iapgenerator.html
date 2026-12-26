@@ -17,9 +17,12 @@
                 <div class="small text-body-secondary" data-bind="text: subtitle"></div>
             </div>
             <a class="btn btn-sm guide-link" target="_blank" rel="noopener"
-                href="https://lighthouse.ses.nsw.gov.au/guides.html">
+                href="https://lighthouse.ses.nsw.gov.au/preview/guides/iap/">
                 <i class="fa-regular fa-circle-question me-1" aria-hidden="true"></i>Guide
             </a>
+            <button type="button" class="btn btn-sm guide-link" id="lh-support-open">
+                <i class="fa-regular fa-life-ring me-1" aria-hidden="true"></i>Get Support
+            </button>
         </div>
     </header>
 
@@ -397,6 +400,11 @@
                 <button type="button" class="btn-close" aria-label="Close"
                     data-bind="click: $root.closeExported"></button>
             </div>
+            <div class="alert alert-warning mb-0" role="alert">
+                <b class="d-block">DISCLAIMER:</b>
+                The IAP Generator is still in early stages of development. There may be errors or mistakes - confirm
+                the information before disseminating.
+            </div>
             <p class="mb-0">Your Word and PDF copies have been downloaded:</p>
             <ul class="mb-0 text-break">
                 <li data-bind="text: word"></li>
@@ -428,9 +436,23 @@
         <a href="https://github.com/NSWSESMembers/Lighthouse" target="_blank" rel="noopener">Lighthouse</a>
         is distributed under an
         <a href="https://github.com/NSWSESMembers/Lighthouse/blob/master/LICENSE.md" rel="license noopener" target="_blank">MIT Licence</a>.
-        <div>The IAP Generator is a community add-on to Lighthouse, developed and maintained by Rowan Macdonald -
+        <div>The IAP Generator is a community add-on to Lighthouse. It is developed and maintained by Rowan Macdonald -
             <a href="mailto:Rowan.Macdonald@member.ses.nsw.gov.au">Rowan.Macdonald@member.ses.nsw.gov.au</a></div>
     </footer>
+
+    <!-- "Get Support": the footer's credit, where it can't be missed. -->
+    <dialog class="lh-support" id="lh-support" aria-labelledby="lh-support-title">
+        <form method="dialog" class="d-flex flex-column gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 me-auto" id="lh-support-title">Get Support</h2>
+                <button class="btn-close" aria-label="Close"></button>
+            </div>
+            <p class="mb-0">The IAP Generator is a community add-on to Lighthouse. It is developed and maintained by
+                Rowan Macdonald -
+                <a href="mailto:Rowan.Macdonald@member.ses.nsw.gov.au">Rowan.Macdonald@member.ses.nsw.gov.au</a></p>
+            <button class="btn btn-sm btn-primary align-self-end">OK</button>
+        </form>
+    </dialog>
 
     <script type="text/html" id="iap-step">
         <button type="button" class="iap-step" data-bind="click: select, disable: disabled,

@@ -28,7 +28,7 @@ describe('Next Issue from previous file', () => {
     const vm = new SitrepGeneratorPageVM({ now: new Date(2026, 9, 15, 10, 0) });
     await vm.openFile(file(await saved()), { next: true });
     expect([vm.details.sitrepNumber(), vm.autoNumbered()]).toEqual(['4', 'Auto incremented from 3.']);
-    expect(vm.fromCarried()).toBe('Set to last end of reporting date for last issued SITREP');
+    expect(vm.fromCarried()).toBe('Automatically set to last end of reporting date for imported previous SITREP');
     expect(vm.sections[0].blocks[0].since()).toEqual({ before: '<p>The demo creek is rising.</p>', fresh: [] });
     expect([vm.details.statsFrom(), vm.details.statsTo()]).toEqual(['2026-10-14T06:00', '2026-10-15T10:00']);
 
@@ -96,5 +96,58 @@ describe('Next Issue from previous file', () => {
     const plain = new SitrepGeneratorPageVM();
     await plain.openFile(file(await saved()));
     expect([plain.details.sitrepNumber(), plain.autoNumbered(), red(documentHtml(plain.report()))]).toEqual(['3', '', []]);
+  });
+});
+
+describe('River levels and statistics from a previous file', () => {
+  const issueWithRiver = async () => {
+    let text = '';
+    const vm = new SitrepGeneratorPageVM({ download: (_, content) => (text = content), now: new Date(2026, 9, 14, 9, 30) });
+    vm.addRiver();
+    const river = vm.rivers()[0];
+    river.name('Demo River');
+    river.gauges()[0].gauge('Demo Bridge');
+    river.gauges()[0].level('2.6');
+    vm.hqs.add({ Id: '7', Name: 'Demo City' });
+    vm.save();
+    return text;
+  };
+
+  it('keeps the rivers, ticks Include and reddens only the changed reading', async () => {
+    const vm = new SitrepGeneratorPageVM({ now: new Date(2026, 9, 15, 10, 0) });
+    await vm.openFile(file(await issueWithRiver()), { next: true });
+    expect(vm.sections[0].blocks[1].include()).toBe(true);
+    vm.rivers()[0].gauges()[0].level('3.1');
+    const table = new DOMParser().parseFromString(documentHtml(vm.report()), 'text/html').querySelector('.sr-rivers');
+    expect(table.textContent).toContain('Demo Bridge');
+    expect([...table.querySelectorAll('.sr-new')].map((el) => el.textContent)).toEqual(['3.1']);
+  });
+
+  it('holds up the export until a river and its gauge are complete', () => {
+    const vm = new SitrepGeneratorPageVM({});
+    const warnings = vm.sections[0].blocks[1];
+    vm.addRiver();
+    const [river] = vm.rivers();
+    expect([warnings.include(), !!warnings.problem()]).toEqual([true, true]);
+    river.gauges()[0].remove(); // the only one stays
+    expect(river.gauges()).toHaveLength(1);
+    river.name('Demo River');
+    Object.entries({ gauge: 'Demo Bridge', time: '2026-12-25T12:00', level: '2.6', state: 'steady' }).forEach(
+      ([key, value]) => river.gauges()[0][key](value),
+    );
+    expect(warnings.problem()).toBe('');
+  });
+
+  it('asks Beacon once, for the reporting period as set', async () => {
+    const asked = [];
+    const client = { job: { search: async (unit, start, end) => (asked.push([start, end]), { results: [] }) } };
+    const vm = new SitrepGeneratorPageVM({ drawChart: () => '', client, params: { host: 'h', userId: 'u' }, now: new Date(2026, 9, 15, 10, 0) });
+    vm.setToken('t');
+    await vm.openFile(file(await issueWithRiver()), { next: true });
+    expect(asked).toEqual([[new Date(2026, 9, 14, 9, 30), new Date(2026, 9, 15, 10, 0)]]);
+    // The same file again: the period hasn't moved, and it is still fetched afresh.
+    await vm.openFile(file(await issueWithRiver()), { next: true });
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toEqual(asked[0]);
   });
 });

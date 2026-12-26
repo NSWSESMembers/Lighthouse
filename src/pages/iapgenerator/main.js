@@ -98,8 +98,12 @@ document.addEventListener('DOMContentLoaded', function () {
       picker.value = ''; // so the same file can be chosen again
     });
     vm.step.subscribe(() => window.scrollTo(0, 0));
+    document
+      .getElementById('lh-support-open')
+      .addEventListener('click', () => document.getElementById('lh-support').showModal());
     window.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
+      // Escape closes the support window by itself, and nothing behind it.
+      if (e.key !== 'Escape' || document.getElementById('lh-support').open) return;
       if (vm.exported()) vm.closeExported();
       else if (vm.generator() || vm.warnings()) vm.closeGenerator();
       else if (vm.previewFull()) vm.halfPreview();
