@@ -40,9 +40,9 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 - **Active FRAOs shows how many FRAOs are on the map.** The Layers menu showed a grey **0** and *Nothing to show right now* for **Active FRAOs** even while it was drawing FRAO areas, because it counted them before their boundaries had loaded. It now shows the layer loading until the boundaries arrive, then the number of FRAOs drawn. See [Overlay Loading Status](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-loading-status).
 - **Active FRAOs draws only the councils in each FRAO.** A FRAO area could include a council that wasn't in the FRAO but had a similar name. Every Metro Zone FRAO that listed Liverpool also shaded Liverpool Plains, near Tamworth. Each FRAO now covers only its own councils. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
 
-### Beacon Create Team and Team Edit pages
+### Beacon Create Team, Team Edit and team Incidents pages
 
-- **See who holds each team capability.** Hover over a tag under **Team Capabilities** to see the names of the team members who hold that capability, under its full name and count. The names stay up to date as you add and remove members.
+- **See who holds each team capability.** Hover over a tag under **Team Capabilities** on the Create Team and Team Edit pages, or beside **Capabilities** under **Team Details** on a team's Incidents page, to see the names of the team members who hold that capability, under its full name and count. While you create or edit a team, the names stay up to date as you add and remove members.
 
 ## Fires Near Me, Varley Lines and movable popups
 

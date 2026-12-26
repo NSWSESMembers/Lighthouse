@@ -86,7 +86,7 @@ recentActivations.initRecentActivationsFieldset(teamViewModel);
 
 // ---- Team Capabilities hover ----
 // Lists who holds each capability - see lib/teamCapabilityHolders.js.
-capabilityHolders.initCapabilityHolders(teamViewModel);
+capabilityHolders.initCapabilityHolders(function () { return teamViewModel.members.peek(); });
 
 //when team members change
 teamViewModel.members.subscribe(function() {

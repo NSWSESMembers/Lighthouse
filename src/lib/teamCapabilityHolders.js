@@ -1,12 +1,12 @@
 /* global $, ko */
 // Adds the names of the members who hold each capability to the hover text of
-// the Team Capabilities tags on the Team Create and Team Edit pages.
+// the team's capability tags on the Team Create, Team Edit and team Incidents
+// (/Teams/{id}/Jobs) pages.
 //
-// Both pages expose the same Beacon team-form knockout viewmodel - the Team
-// Create inject script calls it `teamViewModel`, the Team Edit inject script
-// calls it `vm` - so the caller passes whichever one in.
+// Beacon's markup for the tags is the same on all three, but each page keeps
+// its members somewhere different, so the caller passes in how to get them.
 
-// Scoped to the Team Capabilities section: the people list and the member
+// Scoped to the team's own capabilities: the people list and the member
 // rows use .tag-member-capability too, and those must stay as they are.
 var CAPABILITY_TAG_SELECTOR = '[data-bind="foreach: teamCapabilities"] > .tag-member-capability';
 
@@ -31,7 +31,8 @@ function capabilityHoverText(capability, members) {
 
 // The text is built on hover, so it's always current and it survives
 // Knockout re-rendering the tags when the members change.
-function initCapabilityHolders(teamViewModel) {
+// getMembers is called with the hovered tag's element and returns the members.
+function initCapabilityHolders(getMembers) {
   $(document)
     .off('mouseenter.lighthouseCapabilityHolders', CAPABILITY_TAG_SELECTOR)
     .on('mouseenter.lighthouseCapabilityHolders', CAPABILITY_TAG_SELECTOR, function () {
@@ -39,7 +40,7 @@ function initCapabilityHolders(teamViewModel) {
       var capability = ko.dataFor(this);
       if (!capability || !capability.tag) return;
 
-      var text = capabilityHoverText(capability, teamViewModel.members.peek());
+      var text = capabilityHoverText(capability, getMembers(this));
       // On the whole tag as well as its text, so hovering the icon works too.
       $(this).attr('title', text).find('.tag-text').attr('title', text);
     });
