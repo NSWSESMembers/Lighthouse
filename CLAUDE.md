@@ -53,8 +53,14 @@ await browser.close();
 ```
 
 `launchLad` options: `headless`, `viewport`, `now`, `config` (pre-seeded
-`lh-taskingConfig`), `remoteTab`, `verbose`, `scale`, `jobCount` (scale the
-fake incidents up, for benchmarks).
+`lh-taskingConfig`), `remoteTab`, `verbose`, `scale`, and `jobCount` /
+`teamCount` / `assetCount` (totals that scale the fake incidents, teams and
+radio assets up to prod size; prod has about 2,300 assets). The hand-written
+data is tiny, so check performance and DOM-size work at prod scale:
+`pageFootprint(page)` reports elements, elements inside closed modals, the
+biggest regions and map panes, and Chrome's node/listener counters, and
+`npm run lad:demo -- --jobs 1000 --teams 60 --assets 2300 --footprint` prints
+it every 30 s while you click around.
 
 Benchmark code changes against their base with `npm run lad:bench` (details
 and the base-worktree recipe in `scripts/lad-docs/README.md`).
