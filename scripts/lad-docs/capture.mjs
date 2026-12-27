@@ -358,6 +358,17 @@ const SHOTS = {
     target: (page) => page.locator('#paneTop'),
   },
 
+  'team-history': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.locator('tr.team-row').first().locator('[data-bind*="toggleAndExpand"]').first().click();
+      await settle(page, 800);
+      await page.locator('.team-history-button').first().click();
+      await settle(page, 1200);
+    },
+    target: (page) => page.locator('#teamTimelineModal .modal-content'),
+  },
+
   'incident-expanded': {
     // Taller, so the whole expanded panel fits in the incident pane.
     launch: { viewport: { width: 1600, height: 1300 } },

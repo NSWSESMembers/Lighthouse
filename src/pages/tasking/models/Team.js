@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-this-alias */
 import ko from "knockout";
+import moment from "moment";
 
 import { Entity } from "./Entity.js";
 import { Sector } from "./Sector.js";
@@ -38,6 +39,11 @@ const _defaultAssetTick = ko.observable(0);
 
 // Team status (Enum.TeamStatusType Name) -> short form for a narrow Team Register.
 const STATUS_SHORT = { Standby: 'Stby', OnAlert: 'Alert', Activated: 'Act', Rest: 'Rest', StoodDown: 'Down' };
+
+// Hours Activated at which the time-in-status pill turns yellow, then red
+// (the same limits as Team Summary).
+const ACTIVATED_WARN_HOURS = 10;
+const ACTIVATED_LATE_HOURS = 12;
 
 /** Allow main.js to force re-evaluation after a shared-defaults fetch. */
 export function bumpDefaultAssetTick() {
@@ -125,6 +131,8 @@ export function Team(data = {}, deps = {}) {
         currentlyOpenMapPopup = () => null,
         openRadioLogModal = () => { },
         openSMSTeamModal = () => { },
+        openTeamHistory = () => { },
+        relativeUpdateTick = () => 0,
         isTeamPinned = () => false,
         toggleTeamPinned = () => false,
         saveTaskingSequence = () => Promise.resolve(),
@@ -187,6 +195,30 @@ export function Team(data = {}, deps = {}) {
     self.capabilityCounts = ko.pureComputed(() => teamCapabilityCounts(ko.unwrap(self.members)));
 
     self.statusDate = ko.observable((data.TeamStatusStartDate) ? new Date(data.TeamStatusStartDate) : null);
+
+    // Whole hours in the current status, null if Beacon sent no date. The
+    // computeds built on it are strings, so the page only changes when they do.
+    const statusHours = ko.pureComputed(() => {
+        relativeUpdateTick();
+        const since = self.statusDate();
+        return since ? Math.max(0, Math.floor((Date.now() - since.getTime()) / 3600000)) : null;
+    });
+    self.statusAgeLabel = ko.pureComputed(() => {
+        const hours = statusHours();
+        if (hours === null) return '';
+        return hours < 1 ? '<1h' : `${hours}h`;
+    });
+    self.statusAgeClass = ko.pureComputed(() => {
+        const hours = statusHours();
+        if (self.teamStatusType()?.Name !== 'Activated' || hours === null) return '';
+        if (hours >= ACTIVATED_LATE_HOURS) return 'eta-chip--late';
+        return hours >= ACTIVATED_WARN_HOURS ? 'eta-chip--soon' : '';
+    });
+    self.statusAgeTitle = ko.pureComputed(() => {
+        const since = self.statusDate();
+        const name = self.teamStatusType()?.Name || 'In this status';
+        return since ? `${name} since ${moment(since).format('DD/MM/YYYY HH:mm')}` : '';
+    });
 
     self.popUpIsOpen = ko.observable(false);
     self.rowHasFocus = ko.observable(false);
@@ -674,6 +706,10 @@ export function Team(data = {}, deps = {}) {
         openRadioLogModal(self);
     };
 
+    self.openHistory = function () {
+        openTeamHistory(self);
+    };
+
     //allow the team to call this with no tasking.
     self.sendSMS = function () {
         openSMSTeamModal(self);
@@ -733,9 +769,8 @@ export function Team(data = {}, deps = {}) {
         }
         if (d.statusId !== undefined) this.updateStatusById(d.statusId);
         if (d.TeamStatusStartDate !== undefined) {
-            const newDate = new Date(d.TeamStatusStartDate);
-            const cur = this.statusDate();
-            if (!cur || cur.getTime() !== newDate.getTime()) this.statusDate(newDate);
+            const newDate = d.TeamStatusStartDate ? new Date(d.TeamStatusStartDate) : null;
+            if (this.statusDate()?.getTime() !== newDate?.getTime()) this.statusDate(newDate);
         }
     }
 }

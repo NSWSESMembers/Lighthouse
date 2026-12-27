@@ -482,7 +482,8 @@ export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length, t
     Callsign: callsign,
     VehicleType: null,
     VehicleRegistration: null,
-    TeamStatusStartDate: t(3 + i * 0.5),
+    // Spread so the time-in-status pill shows blue, yellow (10h) and red (12h).
+    TeamStatusStartDate: t([3, 4, 10.5, 13, 0.5, 14][i]),
     ReadyToReTask: t(-1),
     CreatedAt: { ...HQ },
     AssignedTo: { ...HQ },
@@ -854,6 +855,27 @@ export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length, t
     }));
   };
 
+  // Team history shape (Teams/{id}/History), newest first: activation, the
+  // members added, then each tasking's steps.
+  const teamHistory = (teamId) => {
+    const team = teams.find((x) => x.Id === teamId);
+    if (!team) return [];
+    const entry = (Name, at, Description = '') => ({ Name, Description, TimeLogged: at, TimeStamp: at, CreatedBy: OPERATOR });
+    const from = Date.parse(team.TeamStatusStartDate);
+    const after = (seconds) => new Date(from + seconds * 1000).toISOString();
+    const members = team.Members.map((m) => {
+      const name = `${m.Person.FirstName} ${m.Person.LastName}`;
+      return entry(`${name} added to team${m.TeamLeader ? ' as team leader' : ''}`, after(3));
+    });
+    const steps = taskings.filter((x) => x.Team.Id === teamId).flatMap((x) =>
+      x.JobTeamStatusTypeHistory.map((h) => entry(`${team.Callsign} ${h.Name} on incident ${x.Job.Identifier}`, h.TimeLogged)));
+    return [
+      entry('Team set as Activated', after(0), `${team.Callsign} set as Activated by ${OPERATOR.FullName}`),
+      ...members,
+      ...steps,
+    ].sort((a, b) => Date.parse(b.TimeStamp) - Date.parse(a.TimeStamp));
+  };
+
   // Image/IncidentThumbnails per job.
   const photos = new Map(Object.entries(PHOTO_COUNTS).map(([ji, n]) => [jobs[ji].Id, photoList(jobs[ji].Id, n)]));
 
@@ -862,7 +884,7 @@ export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length, t
   const leanJobs = jobs.map(taskingJob);
 
   return {
-    hq: HQ, jobs, leanJobs, teams, taskings, radio, radioFeed, telematics, aircraft, tagGroups, jobHistory, opsLog, photos, icemsIncidents: ICEMS_INCIDENTS, timezone: TZ,
+    hq: HQ, jobs, leanJobs, teams, taskings, radio, radioFeed, telematics, aircraft, tagGroups, jobHistory, teamHistory, opsLog, photos, icemsIncidents: ICEMS_INCIDENTS, timezone: TZ,
     powerOutages: powerOutages(now),
     councilSystems: councilSystems(now),
     createTasking, createOpsLogEntry,
