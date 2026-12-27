@@ -39,13 +39,13 @@ If you select a zone, you can expand it to include all units under the zone. Thi
 
 ![Zone expand button](images/hq-expand-zone.png)
 
-#### Clearing Headquarters
+#### Resetting Headquarters
 
-To remove a headquarters from a filter, click the cross next to it. To remove all headquarters, click the **Clear** button above the list of selected headquarters.
+To remove a headquarters from a filter, click the cross next to it. To remove all headquarters, click the **Reset** button above the list of selected headquarters.
 
-On Production Beacon, each filter needs at least one headquarters, so LAD doesn't load every unit. If a filter is empty, including after you click **Clear**, LAD uses your Beacon focus unit. On Train and Dev Beacon you can leave a filter empty to load all units.
+On Production Beacon, each filter needs at least one headquarters, so LAD doesn't load every unit. If a filter is empty, including after you click **Reset**, LAD uses your Beacon focus unit. On Train and Dev Beacon you can leave a filter empty to load all units.
 
-![Clear button](images/hq-clear.png)
+![Reset button](images/hq-clear.png)
 
 ### Full Refresh Interval
 

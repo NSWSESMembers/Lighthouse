@@ -68,7 +68,7 @@ Ops log entries for an incident are shown in its [Incident Timeline](incident-re
 
 Clicking an **SMS** button opens the Send SMS dialog, listing every team member and their SMS number from their Beacon contact details. You can also open it for a team from Spotlight with the [`msg` command](spotlight.md#sms-team-command--msg).
 
-Choose recipients with the checkbox next to each member, then click **Send**. Setting **Operational** to *Yes* marks it as an operational SMS in the Beacon message register.
+Choose recipients with the checkbox next to each member, then click **Send**. A message can be up to 500 characters, counted under the box; a longer pre-filled message is cut to fit, so read it before sending. Setting **Operational** to *Yes* marks it as an operational SMS in the Beacon message register.
 
 ![Send SMS dialog](images/send-sms.png)
 

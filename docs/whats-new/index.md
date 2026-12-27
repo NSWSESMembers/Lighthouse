@@ -28,10 +28,18 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ### Lighthouse Aided Dispatch (LAD)
 
+#### Incident Register
+
+- **Hover over Situation to read all of it.** The hint shows the whole situation text and, for ICEMS incidents, the other agencies involved (not NSWSES) with a coloured dot for each one's status.
+- **The HQ filter Clear buttons are now Reset** on the Configuration screen. They work as before.
+
 #### Spotlight
 
 - **Update tasking statuses from the keyboard.** New `enroute`, `onsite`, `offsite` and `complete` commands join `calloff`. Each takes a team and an incident, in either order, and only offers what the tasking's status allows. En route, On site and Off site are sent to Beacon when you press Enter; going back a status asks you to press Enter twice. See [Status commands](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#status-commands).
   <br>![Spotlight ready to set a team On site with an ETC](images/spotlight-status.png)
+- **Several teams at once.** Separate them with commas: `task PAR14,PAR21 8824,8830` tasks both teams to both incidents, and `enroute PAR14,PAR21 8824` sets both En route. `calloff PAR14,PAR21 8824` calls both off with one reason. Names picked from the results go in quotes. If the teams' tasking statuses differ, **Mixed statuses** shows each one. See [Tasking several at once](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#tasking-several-at-once).
+- **Task from the keyboard.** `task` no longer opens a confirmation. Press Enter on **Task** to task straight away, or pick **Task & SMS** to task and then message the team. With several teams or incidents, one message goes to everyone just tasked. Incidents a chosen team is already on are no longer listed.
+- **SMS messages stop at 500 characters.** The Send SMS box now counts against the limit, instead of letting you write a message that fails to send.
 - **Set an ETA or ETC as you go.** Add the number of minutes after the team and incident, e.g. `enroute PAR14 8824 20`.
 - **Log the radio call straight after.** Finish `task` or a status command with `? radio` to open a radio log for the same team and incident. See [Opening a radio log afterwards](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#opening-a-radio-log-afterwards---radio).
 - **Radio log against just a team or just an incident.** `radio` no longer needs both. See [Radio Log command](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#radio-log-command--radio).
@@ -265,7 +273,7 @@ Two new tools under **Community Projects** in the Lighthouse menu. Both are stil
 
 #### On Production Beacon
 
-- **LAD always loads at least one headquarters on Production Beacon.** An empty Teams or Incidents filter, including after **Clear**, now uses your Beacon focus unit instead of loading every unit. Train and Dev Beacon can still load all units. See [Clearing Headquarters](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#clearing-headquarters).
+- **LAD always loads at least one headquarters on Production Beacon.** An empty Teams or Incidents filter, including after **Clear**, now uses your Beacon focus unit instead of loading every unit. Train and Dev Beacon can still load all units. See [Resetting Headquarters](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#resetting-headquarters).
 - **Each Beacon keeps its own LAD Configuration.** Changes on Train or Dev Beacon no longer carry over to Production Beacon, or the other way around. Train and Dev go back to the default settings the first time you open them after this update.
 
 ### Lighthouse map in Beacon

@@ -1122,7 +1122,7 @@
                                             </div>
 
                                             <!-- 6. Situation -->
-                                            <div class="job-cell job-cell--situation">
+                                            <div class="job-cell job-cell--situation" data-bind="situationTooltip: j">
                                                 <span data-bind="text: j.situationOnScene, flashTextOnChange: j.situationOnScene"></span>
                                             </div>
 
@@ -1970,7 +1970,7 @@
                                                                 <span class="badge bg-primary me-2"
                                                                     data-bind="text: config.teamFilters().length"></span>
                                                                 <button id="clearTeams" class="btn btn-sm btn-outline-secondary"
-                                                                    data-bind="click: config.clearTeams, holdToConfirm: { action: config.allUnitsTeams }, enable: config.teamsClearEnabled">Clear</button>
+                                                                    data-bind="click: config.clearTeams, holdToConfirm: { action: config.allUnitsTeams }, enable: config.teamsClearEnabled">Reset</button>
                                                             </div>
                                                         </div>
                                                         <div data-bind="if: config.teamFilters().length === 0">
@@ -2006,7 +2006,7 @@
                                                                 <span class="badge bg-success me-2"
                                                                     data-bind="text: config.incidentFilters().length"></span>
                                                                 <button id="clearIncidents" class="btn btn-sm btn-outline-secondary"
-                                                                    data-bind="click: config.clearIncidents, holdToConfirm: { action: config.allUnitsIncidents }, enable: config.incidentsClearEnabled">Clear</button>
+                                                                    data-bind="click: config.clearIncidents, holdToConfirm: { action: config.allUnitsIncidents }, enable: config.incidentsClearEnabled">Reset</button>
                                                             </div>
                                                         </div>
                                                         <div data-bind="if: config.incidentFilters().length === 0">
@@ -4631,7 +4631,7 @@
                     <!-- Message body -->
                     <div class="mb-3">
                         <label for="SMSMessageInput" class="form-label fw-semibold">Message</label>
-                        <textarea class="modal-textarea-full" id="SMSMessageInput" rows="6" maxlength="4000"
+                        <textarea class="modal-textarea-full" id="SMSMessageInput" rows="6" maxlength="500"
                             data-bind="textInput: text"></textarea>
                         <div class="small text-muted mt-1" data-bind="text: messageLengthInfo"></div>
                     </div>
@@ -5261,6 +5261,9 @@
                                 <div class="me-2 text-start">
                                     <div class="fw-semibold" data-bind="html: primaryHtml"></div>
                                     <div class="small text-muted spotlight-secondary" data-bind="html: secondaryHtml"></div>
+                                    <div class="d-flex flex-wrap gap-1 mt-1" data-bind="visible: pills.length, foreach: pills">
+                                        <span class="badge" data-bind="text: text, css: css"></span>
+                                    </div>
                                 </div>
                                 <span class="badge" data-bind="text: (badge || kind), css: badgeClass"></span>
                             </button>

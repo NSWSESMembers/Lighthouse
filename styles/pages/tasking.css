@@ -5091,6 +5091,29 @@ body.dark-mode .ops-log-status-details {
 .dark-mode .fast-tooltip-bubble {
   background: #555;
 }
+/* The Situation hint looks like the map's incident hover, not the dark bubble */
+.fast-tooltip-bubble--card {
+  width: max-content;
+  max-width: 360px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: normal;
+  background: #fff;
+  color: #222;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.dark-mode .fast-tooltip-bubble--card {
+  background: #2d2d2d;
+  color: #e0e0e0;
+  border-color: rgba(255, 255, 255, 0.15);
+}
+.situation-hint__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 /* Incident status hint: teams under a pill for each tasking status */
 .fast-tooltip-bubble--rich {
   text-align: left;
@@ -6723,6 +6746,14 @@ input[type='search']::-ms-clear {
 }
 
 /* a field the command doesn't need: dashed and unfilled until typed */
+/* Teams that differ: orange, as yellow already means On site. Black on it
+   reads in both themes. */
+.badge.spotlight-badge-mixed,
+.dark-mode .badge.spotlight-badge-mixed {
+  background-color: #fd7e14;
+  color: #000;
+}
+
 .badge.spotlight-chip-optional {
   border: 1px dashed currentColor;
   color: var(--bs-body-color);

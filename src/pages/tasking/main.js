@@ -70,7 +70,7 @@ import { createMarkerBatcher } from './utils/markerBatcher.js';
 import { subscribeMembership } from './utils/arrayChanges.js';
 import { selectJobsToDrop } from './utils/jobSweep.js';
 import { mapJobNotificationToJobJson, withJobReceivedFallback } from './utils/pushNotificationMapping.js';
-import { buildSmsRecipientsFromTeam, buildSmsPrefillFromTasking, buildSmsPrefillFromJob } from './utils/smsHelpers.js';
+import { buildSmsRecipientsFromTeam, buildSmsPrefillFromTasking, buildSmsPrefillFromJob, buildSmsPrefillFromJobs } from './utils/smsHelpers.js';
 import { decodeJwtSub } from './utils/jwt.js';
 import { debounce } from './utils/debounce.js';
 import { parseSearchParams } from './utils/urlParams.js';
@@ -733,7 +733,8 @@ function VM() {
     };
 
     // send(reason): submit through the caller instead of the status menu path
-    self.attachCallOffModal = function (tasking, { send = null } = {}) {
+    // teams: names for the title when the reason covers more than one team
+    self.attachCallOffModal = function (tasking, { send = null, teams = "" } = {}) {
         if (!tasking) return;
         const modalEl = document.getElementById("CallOffModal");
         const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -741,7 +742,7 @@ function VM() {
         const vm = self.callOffVM;
         vm.modalInstance = modal;
 
-        vm.open(tasking, send);
+        vm.open(tasking, send, teams);
         modal.show();
 
         modalEl.addEventListener('shown.bs.modal', function () {
@@ -1563,7 +1564,7 @@ function VM() {
     }
 
     // See utils/smsHelpers.js for the recipient/prefill-text building.
-    self.attachSendSMSModal = function (recipients, team = null, tasking = null, job = null) {
+    self.attachSendSMSModal = function (recipients, team = null, tasking = null, job = null, prefill = null) {
         var msgRecipients = team ? buildSmsRecipientsFromTeam(team) : recipients;
 
         var taskId = null;
@@ -1579,6 +1580,8 @@ function VM() {
         if (job) {
             ({ taskId, headerLabel, initialText } = buildSmsPrefillFromJob(job));
         }
+
+        if (prefill) ({ taskId, headerLabel, initialText } = prefill);
 
         const modalEl = document.getElementById('SendSMSModal');
         const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -2380,9 +2383,7 @@ function VM() {
         });
     });
 
-    // onTasked: runs after Beacon creates the tasking (and after the SMS dialog,
-    // for "Yes + SMS")
-    self.showConfirmTaskingModal = function (jobVm, teamVm, { onTasked = null } = {}) {
+    self.showConfirmTaskingModal = function (jobVm, teamVm) {
         if (!jobVm || !teamVm) return;
 
         // Fill modal text
@@ -2399,13 +2400,12 @@ function VM() {
         // Reset and rebind "Yes" button
         const oldBtn = document.getElementById('confirmTaskingYes');
         if (!oldBtn) return;
-        const tasked = (r) => { if (onTasked && r && r.length > 0) onTasked(); };
         oldBtn.replaceWith(oldBtn.cloneNode(true));
         const yesBtn = document.getElementById('confirmTaskingYes');
 
         yesBtn.addEventListener('click', () => {
             modal.hide();
-            self.assignJobToTeam(teamVm, jobVm, tasked);
+            self.assignJobToTeam(teamVm, jobVm);
         });
 
         const oldSMSBtn = document.getElementById('confirmTaskingYesSMS');
@@ -2418,21 +2418,45 @@ function VM() {
             self.assignJobToTeam(teamVm, jobVm, (r) => {
                 if (r && r.length > 0) {
                     self.attachSendSMSModal([], teamVm, null, jobVm);
-                    if (onTasked) {
-                        document.getElementById('SendSMSModal')
-                            .addEventListener('hidden.bs.modal', () => self.afterModalsHidden(onTasked), { once: true });
-                    }
                 }
             });
         });
 
         installModalHotkeys({
             modalEl,
-            onSave: () => { self.assignJobToTeam(teamVm, jobVm, tasked), modal.hide(); },
+            onSave: () => { self.assignJobToTeam(teamVm, jobVm), modal.hide(); },
             onClose: () => modal.hide(),
             allowInInputs: true
         });
 
+    };
+
+    // Spotlight's `task`: no confirm dialog. With sms, one message dialog to the
+    // members of every team just tasked, listing the incidents. onTasked runs
+    // once Beacon has a tasking (and after the message dialog).
+    self.taskTeams = async function (pairs, { sms = false, onTasked = null } = {}) {
+        const tasked = [];
+        for (const { team, job } of pairs) {
+            try {
+                await self.assignJobToTeam(team, job, (r) => { if (r && r.length > 0) tasked.push({ team, job }); });
+            } catch (err) {
+                console.error('Failed to task team:', err);
+                showAlert(`Failed to assign incident ${job.identifier()} to team ${team.callsign()}.`, 'danger', 5000);
+            }
+        }
+        if (!tasked.length) return;
+        if (!sms) { onTasked?.(); return; }
+
+        const members = [...new Set(tasked.map(p => p.team))].flatMap(buildSmsRecipientsFromTeam);
+        const recipients = [...new Map(members.map(m => [m.id, m])).values()];
+        const prefill = buildSmsPrefillFromJobs([...new Set(tasked.map(p => p.job))]);
+        self.afterModalsHidden(() => {
+            self.attachSendSMSModal(recipients, null, null, null, prefill);
+            if (onTasked) {
+                document.getElementById('SendSMSModal')
+                    .addEventListener('hidden.bs.modal', () => self.afterModalsHidden(onTasked), { once: true });
+            }
+        });
     };
 
     self.fetchOpsLogForJob = async function (jobId, cb) {

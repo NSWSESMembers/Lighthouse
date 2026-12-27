@@ -50,7 +50,15 @@ Tasks a team to an incident. You need to provide a team and an incident, in eith
 
    ![Team and incident matched](images/spotlight-task-3.png)
 
-4. Press <kbd>Enter</kbd> to open the [tasking menu](tasking.md#tasking-the-team).
+4. Press <kbd>Enter</kbd> to task the team straight away. To task and then message the team, press <kbd>↓</kbd> to the **Task & SMS** row first: LAD tasks the team and opens the [Send SMS](logs-and-messages.md#send-sms) dialog with the incident details filled in.
+
+Once you have chosen a team, incidents it is already tasked to aren't listed, and the same goes for teams once you have chosen an incident. With several chosen, anything any of them is already on is left out.
+
+#### Tasking several at once
+
+Separate teams, or incidents, with commas: `task PAR14,PAR21 8824,8830` tasks both teams to both incidents. Spaces after the commas are fine. Picking from the results puts each name in quotes; typed names only need quotes if they contain a space or a comma.
+
+Every team is tasked to every incident, so with two of each, both teams go to both incidents. The **Task** and **Task & SMS** rows work the same way. **Task & SMS** opens a single message to the members of every team just tasked, starting `TASKED:` and listing each incident. If that would pass 500 characters, it reads `TASKED: MULTIPLE INCIDENTS TASKED TO TEAM - CHECK BEACON` instead. `? radio` works with one team and one incident only.
 
 ### Radio Log command — `radio`
 
@@ -119,7 +127,9 @@ The minutes are optional: after the team and incident, type just the number (1 t
 
 - **En route, On site and Off site are sent to Beacon as soon as you press <kbd>Enter</kbd>.** Check the highlighted row first: it names the team, the incident and the new status.
 - To change only the ETA of a team that is already En route, run `enroute` again with the minutes. The same goes for `onsite` and the ETC. The time the team reached the status is kept.
-- You can go back a status (On site or Off site to En route, Off site to On site). The row shows which status times will be removed, and you press <kbd>Enter</kbd> **twice**. The earlier status keeps the time it was first set.
+- You can go back a status (On site or Off site to En route, Off site to On site). The row shows the status you're setting, later status times are removed, and you press <kbd>Enter</kbd> **twice**. The earlier status keeps the time it was first set.
+
+`enroute`, `onsite`, `offsite` and `calloff` also take several teams on **one** incident, separated by commas: `enroute PAR14,PAR21 8824 20`. While you pick the incident, each one shows the teams’ tasking status, or **Mixed statuses** with each team’s status underneath. The minutes apply to all of them, and if any of those teams can't be set to that status, nothing is sent. A team already in that status doesn't stop the others: without minutes it is left as it is. If any of them is going back a status, press <kbd>Enter</kbd> twice. `calloff` opens one **Call off** dialog, and the reason you type applies to every team. `complete` and `? radio` take one team and one incident at a time.
 
 ### Opening a radio log afterwards — `? radio`
 
@@ -132,7 +142,7 @@ Finish `task`, `enroute`, `onsite`, `offsite`, `complete` or `calloff` with `? r
 | `enroute`, `onsite`, `offsite` | After Beacon accepts the new status |
 | `complete` | As the completion screen opens in Beacon |
 | `calloff` | After you submit the **Call off** dialog and Beacon accepts it |
-| `task` | After you confirm the tasking (and, with **Yes + SMS**, close the SMS dialog) |
+| `task` | After Beacon accepts the tasking (and, with **Task & SMS**, you close the SMS dialog) |
 
 If Beacon refuses the change, or you cancel the dialog, no radio log opens.
 

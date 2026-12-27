@@ -76,7 +76,7 @@ describe('Spotlight status commands', () => {
         job.taskings.push(tasking);
         rootVm = {
             _closeSpotlight: vi.fn(), attachCallOffModal: vi.fn(),
-            openRadioOpsLogModal: vi.fn(), showConfirmTaskingModal: vi.fn(),
+            openRadioOpsLogModal: vi.fn(), taskTeams: vi.fn(),
             applyTaskingStatusChange: vi.fn(async () => ({})), reloadJobTaskings: vi.fn(async () => true),
         };
         spotlight = new SpotlightSearchVM({ rootVm, getTeams: () => [team], getJobs: () => [job] });
@@ -166,6 +166,16 @@ describe('Spotlight status commands', () => {
         expect(sent()[2].overrideFutureStatuses).toBe(5);
     });
 
+    it.each([
+        ['enroute dem14 2610-1210', /^Setting to En route$/],
+        ['enroute dem14 2610-1210 15 ? radio', /^Setting to En route · ETA \d\d:\d\d \(\+15m\) · then radio log$/],
+    ])('says what going back a status will set ("%s")', (query, text) => {
+        setup({ CurrentStatus: 'Onsite' });
+        spotlight.query(query);
+        spotlight.rebuildIndex();
+        expect(spotlight.results()[0].secondary).toMatch(text);
+    });
+
     it('cancels the confirmation when the text changes', () => {
         setup({ CurrentStatus: 'Onsite' });
         run('enroute dem14 2610-1210');
@@ -233,10 +243,10 @@ describe('Spotlight status commands', () => {
             expect(radio()).toEqual(both());
         });
 
-        it('opens the log only once the tasking is confirmed', () => {
+        it('opens the log only once the team is tasked', () => {
             setup({ CurrentStatus: 'CalledOff' });
             run('task dem14 2610-1210 ? radio');
-            const [, , options] = rootVm.showConfirmTaskingModal.mock.calls[0];
+            const [, options] = rootVm.taskTeams.mock.calls[0];
             expect(radio()).toBeUndefined();
             options.onTasked();
             expect(radio()).toEqual(both());
@@ -251,7 +261,7 @@ describe('Spotlight status commands', () => {
             setup({ CurrentStatus: 'Tasked' });
             run(query);
             expect(rootVm.applyTaskingStatusChange).not.toHaveBeenCalled();
-            expect(rootVm.showConfirmTaskingModal).not.toHaveBeenCalled();
+            expect(rootVm.taskTeams).not.toHaveBeenCalled();
             expect(spotlight.commandStage()).toBe('error');
         });
 
@@ -259,7 +269,7 @@ describe('Spotlight status commands', () => {
             setup({ CurrentStatus: 'Tasked' });
             spotlight.query('onsite dem14 ? radio');
             spotlight.rebuildIndex();
-            expect(spotlight.results()[0].applyText).toMatch(/2610-1210 \? radio$/);
+            expect(spotlight.results()[0].applyText).toMatch(/"2610-1210" \? radio$/);
         });
     });
 
@@ -283,5 +293,190 @@ describe('Spotlight status commands', () => {
             expect(rootVm.openRadioOpsLogModal).not.toHaveBeenCalled();
             expect(spotlight.query()).toContain('2610-1210');
         });
+    });
+});
+
+describe('Spotlight comma lists', () => {
+    let rootVm, teams, jobs, spotlight;
+
+    function setup(statuses = ['Tasked', 'Tasked']) {
+        const team = (id, callsign) => ({
+            id: ko.observable(id), callsign: ko.observable(callsign), statusName: ko.observable('Activated'),
+            assignedTo: ko.observable({ code: ko.observable('DEM'), name: ko.observable('Demo') }),
+            members: ko.observableArray([]), taskings: ko.observableArray([]),
+        });
+        const job = (id, identifier) => ({
+            id: ko.observable(id), identifier: ko.observable(identifier), statusName: ko.observable('Tasked'),
+            typeShort: ko.observable('Storm'), categoriesNameNumberDash: ko.observable(''),
+            entityAssignedTo: { code: ko.observable('DEM'), name: ko.observable('Demo') },
+            taskings: ko.observableArray([]),
+        });
+        teams = [team(1, 'DEM14'), team(2, 'DEM15')];
+        jobs = [job(10, '2610-1210'), job(11, '2610-1211')];
+        statuses.forEach((status, i) => {
+            const tasking = new Tasking({ Id: i + 1, CurrentStatus: status });
+            tasking.team = teams[i];
+            tasking.job = ko.observable(jobs[0]);
+            tasking.job.id = jobs[0].id;
+            teams[i].taskings.push(tasking);
+            jobs[0].taskings.push(tasking);
+        });
+        rootVm = {
+            _closeSpotlight: vi.fn(), taskTeams: vi.fn(),
+            applyTaskingStatusChange: vi.fn(async () => ({})),
+        };
+        spotlight = new SpotlightSearchVM({ rootVm, getTeams: () => teams, getJobs: () => jobs });
+    }
+
+    const enter = () => spotlight.onInputKeyDown(null, { key: 'Enter', preventDefault() {} });
+    const run = (query) => { spotlight.query(query); enter(); };
+
+    it('tasks every team to every incident, in either order', () => {
+        for (const query of ['task dem14,dem15 2610-1210, 2610-1211', 'task 2610-1210,2610-1211 dem14,dem15']) {
+            setup([]);
+            run(query);
+            const [pairs, options] = rootVm.taskTeams.mock.calls[0];
+            expect(options).toEqual({ sms: false });
+            expect(pairs.map(p => `${p.job.identifier()} ${p.team.callsign()}`)).toEqual([
+                '2610-1210 DEM14', '2610-1210 DEM15', '2610-1211 DEM14', '2610-1211 DEM15',
+            ]);
+        }
+    });
+
+    it('tasks and messages from the second row, staying on it when data arrives', () => {
+        setup();
+        spotlight.query('task dem14 2610-1211');
+        spotlight.rebuildIndex();
+        expect(spotlight.results().map(r => r.badge)).toEqual(['Task', 'Task & SMS']);
+        spotlight.onInputKeyDown(null, { key: 'ArrowDown', preventDefault() {} });
+        spotlight.rebuildIndex();
+        enter();
+        expect(rootVm.taskTeams.mock.calls[0][1]).toEqual({ sms: true });
+    });
+
+    it('leaves out incidents any chosen team is already on, and refuses one typed in', () => {
+        setup(['Tasked']);
+        spotlight.query('task dem14,dem15 ');
+        spotlight.rebuildIndex();
+        expect(spotlight.results().map(r => r.ref)).toEqual([jobs[1]]);
+        run('task dem14,dem15 2610-1210');
+        expect(rootVm.taskTeams).not.toHaveBeenCalled();
+        expect(spotlight.commandHint()).toBe('DEM14 is already tasked to 2610-1210.');
+    });
+
+    it('does the same before any comma is typed', () => {
+        setup(['Tasked']);
+        spotlight.query('task dem14 ');
+        spotlight.rebuildIndex();
+        expect(spotlight.results().map(r => r.ref)).toEqual([jobs[1]]);
+        run('task dem14 2610-1210');
+        expect(rootVm.taskTeams).not.toHaveBeenCalled();
+        expect(spotlight.commandHint()).toBe('DEM14 is already tasked to 2610-1210.');
+    });
+
+    it('allows a team back on an incident it was called off', () => {
+        setup(['CalledOff']);
+        run('task dem14,dem15 2610-1210');
+        expect(rootVm.taskTeams).toHaveBeenCalled();
+    });
+
+    it('completes the item being typed, keeping the rest', () => {
+        setup();
+        run('task dem14,dem');
+        expect(spotlight.query()).toBe('task "dem14","DEM15" ');
+    });
+
+    it('sets several teams on one incident', async () => {
+        setup();
+        run('enroute dem14,dem15 2610-1210 20');
+        await vi.waitFor(() => expect(rootVm.applyTaskingStatusChange).toHaveBeenCalledTimes(2));
+        expect(rootVm.applyTaskingStatusChange.mock.calls.map(c => c[1])).toEqual(['Enroute', 'Enroute']);
+    });
+
+    it.each([
+        [['Tasked', 'Tasked'], 'Tasked', []],
+        [['Tasked', 'Enroute'], 'Mixed statuses', ['DEM14 - Tasked', 'DEM15 - En route']],
+    ])('badges an incident with the status of the chosen teams (%s)', (statuses, badge, pills) => {
+        setup(statuses);
+        spotlight.query('offsite dem14,dem15 ');
+        spotlight.rebuildIndex();
+        const [row] = spotlight.results();
+        expect([row.badge, row.pills.map(p => p.text)]).toEqual([badge, pills]);
+    });
+
+    it.each([
+        ['enroute', 'Enroute'],
+        ['offsite', 'Offsite'],
+    ])('leaves a team already %s as it is and sets the other', async (name, status) => {
+        setup(['Tasked', status]);
+        run(`${name} dem14,dem15 2610-1210`);
+        await vi.waitFor(() => expect(rootVm.applyTaskingStatusChange).toHaveBeenCalledTimes(1));
+        expect(rootVm.applyTaskingStatusChange.mock.calls[0][0].team).toBe(teams[0]);
+    });
+
+    it('gives a team already there the new ETA too, keeping its status time', async () => {
+        setup(['Tasked', 'Enroute']);
+        run('enroute dem14,dem15 2610-1210 20');
+        await vi.waitFor(() => expect(rootVm.applyTaskingStatusChange).toHaveBeenCalledTimes(2));
+        expect(rootVm.applyTaskingStatusChange.mock.calls.map(c => c[0].team)).toEqual(teams);
+    });
+
+    it('sends nothing when every team is already there', () => {
+        setup(['Enroute', 'Enroute']);
+        run('enroute dem14,dem15 2610-1210');
+        expect(rootVm.applyTaskingStatusChange).not.toHaveBeenCalled();
+        expect(spotlight.commandHint()).toContain('Type the minutes');
+    });
+
+    it.each([
+        'complete dem14,dem15 2610-1210',
+        'complete 2610-1210 dem14,dem15',
+        'complete "DEM14","DEM15" "2610-1210"',
+        'complete dem14 2610-1210,2610-1211',
+        'complete dem14, 2610-1210',
+        'complete dem14 dem15 2610-1210',
+        'complete "DEM14" "DEM15" "2610-1210"',
+        'complete dem14 2610-1210 2610-1211',
+    ])('completes nothing for %s', (query) => {
+        setup(['Onsite', 'Onsite']);
+        const opened = teams.map((t) => {
+            const tasking = t.taskings()[0];
+            tasking.openCompletionInBeacon = vi.fn();
+            return tasking.openCompletionInBeacon;
+        });
+        run(query);
+        run(query);
+        for (const open of opened) expect(open).not.toHaveBeenCalled();
+        expect(rootVm.applyTaskingStatusChange).not.toHaveBeenCalled();
+    });
+
+    it('calls several teams off one incident with one reason', async () => {
+        setup(['Tasked', 'Enroute']);
+        rootVm.attachCallOffModal = vi.fn();
+        run('calloff dem14,dem15 2610-1210');
+        expect(rootVm.attachCallOffModal).toHaveBeenCalledTimes(1);
+        const [, { teams: title, send }] = rootVm.attachCallOffModal.mock.calls[0];
+        expect(title).toBe('DEM14, DEM15');
+        expect(rootVm.applyTaskingStatusChange).not.toHaveBeenCalled();
+        await send('No longer needed');
+        expect(rootVm.applyTaskingStatusChange.mock.calls.map(c => c[0].team)).toEqual(teams);
+    });
+
+    it('needs a second Enter when any team is going back a status', async () => {
+        setup(['Onsite', 'Tasked']);
+        run('enroute dem14,dem15 2610-1210');
+        expect(rootVm.applyTaskingStatusChange).not.toHaveBeenCalled();
+        enter();
+        await vi.waitFor(() => expect(rootVm.applyTaskingStatusChange).toHaveBeenCalledTimes(2));
+    });
+
+    it.each([
+        'enroute dem14,dem15 2610-1210,2610-1211',
+        'onsite dem14,dem15 2610-1210 ? radio',
+    ])('does not send "%s"', (query) => {
+        setup();
+        run(query);
+        expect(rootVm.applyTaskingStatusChange).not.toHaveBeenCalled();
+        expect(spotlight.commandStage()).toBe('error');
     });
 });

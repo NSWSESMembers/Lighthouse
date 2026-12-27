@@ -12,7 +12,10 @@ export function CallOffModalVM() {
     self.tasking = ko.observable(null);
     self.reason = ko.observable("");
 
+    self.severalTeams = ko.observable("");
+
     self.teamLabel = ko.pureComputed(() => {
+        if (self.severalTeams()) return self.severalTeams();
         const ts = self.tasking();
         return ts ? (ko.unwrap(ts.team)?.callsign?.() || "") : "";
     });
@@ -30,7 +33,8 @@ export function CallOffModalVM() {
     let sent = false;
 
     // send(reason): replaces the tasking's own status update (see submit)
-    self.open = function (tasking, send = null) {
+    self.open = function (tasking, send = null, teams = "") {
+        self.severalTeams(teams);
         sendInstead = send;
         sent = false;
         self.tasking(tasking || null);

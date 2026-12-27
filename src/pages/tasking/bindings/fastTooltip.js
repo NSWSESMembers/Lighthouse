@@ -11,6 +11,7 @@
  */
 import ko from 'knockout';
 import { taskingHintGroups } from '../utils/taskingHintGroups.js';
+import { buildSituationHintHtml } from '../components/job_tooltip.js';
 
 
 let bubble = null;
@@ -30,6 +31,7 @@ function showTip(el, content) {
     const b = getBubble();
     const rich = content instanceof Node;
     b.classList.toggle('fast-tooltip-bubble--rich', rich);
+    b.classList.toggle('fast-tooltip-bubble--card', rich && content.classList.contains('situation-hint'));
     if (rich) b.replaceChildren(content);
     else b.textContent = content;
     b.classList.remove('show');
@@ -139,5 +141,35 @@ ko.bindingHandlers.taskingsTooltip = {
         element.addEventListener('mouseleave', hideTip);
         element.addEventListener('click', hideTip);
         ko.utils.domNodeDisposal.addDisposeCallback(element, hideTip);
+    }
+};
+
+function situationHint(job) {
+    const html = buildSituationHintHtml(job);
+    if (!html) return null;
+    const hint = document.createElement('div');
+    hint.className = 'situation-hint';
+    hint.innerHTML = html; // every value is escaped by the builder
+    return hint;
+}
+
+// Mouse and pen only: a tap on the row opens the incident, which shows it all.
+ko.bindingHandlers.situationTooltip = {
+    init: function (element, valueAccessor) {
+        let hovering = false;
+        const hide = () => { hovering = false; hideTip(); };
+        element.addEventListener('mouseenter', function () {
+            if (lastPointerWasTouch) return;
+            const job = valueAccessor();
+            hovering = true;
+            showTip(element, situationHint(job));
+            // agencies may not be loaded for a row that was never opened
+            job.refreshIcemsIncident?.().then(() => {
+                if (hovering) showTip(element, situationHint(job));
+            });
+        });
+        element.addEventListener('mouseleave', hide);
+        element.addEventListener('click', hide);
+        ko.utils.domNodeDisposal.addDisposeCallback(element, hide);
     }
 };
