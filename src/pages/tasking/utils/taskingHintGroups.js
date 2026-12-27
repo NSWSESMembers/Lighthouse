@@ -1,6 +1,6 @@
 import { TASKING_STEPS, formatTimeAgo, statusColorClass } from "../models/Tasking.js";
 
-const STATUS_ORDER = [
+export const STATUS_ORDER = [
     ...TASKING_STEPS,
     { key: "CalledOff", label: "Called off" },
     { key: "Untasked", label: "Untasked" },

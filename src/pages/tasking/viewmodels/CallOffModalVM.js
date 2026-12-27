@@ -26,13 +26,26 @@ export function CallOffModalVM() {
         !!self.tasking()?.canCalloff?.() && (self.reason() || "").trim().length > 0
     );
 
-    self.open = function (tasking) {
+    let sendInstead = null;
+    let sent = false;
+
+    // send(reason): replaces the tasking's own status update (see submit)
+    self.open = function (tasking, send = null) {
+        sendInstead = send;
+        sent = false;
         self.tasking(tasking || null);
         self.reason("");
     };
 
     self.submit = function () {
         if (!self.canSubmit()) return;
+        if (sendInstead) {
+            if (sent) return;
+            sent = true;
+            self.modalInstance?.hide();
+            sendInstead(self.reason().trim());
+            return;
+        }
         const ts = self.tasking();
         const option = ts.statusOptions().find(o => o.key === "CallOff");
 

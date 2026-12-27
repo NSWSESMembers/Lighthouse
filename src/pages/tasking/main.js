@@ -721,7 +721,15 @@ function VM() {
         });
     };
 
-    self.attachCallOffModal = function (tasking) {
+    // Runs fn once no dialog is on screen, for one that follows another.
+    self.afterModalsHidden = function (fn) {
+        const open = [...document.querySelectorAll('.modal')].find(el => el.style.display === 'block');
+        if (!open) { fn(); return; }
+        open.addEventListener('hidden.bs.modal', () => self.afterModalsHidden(fn), { once: true });
+    };
+
+    // send(reason): submit through the caller instead of the status menu path
+    self.attachCallOffModal = function (tasking, { send = null } = {}) {
         if (!tasking) return;
         const modalEl = document.getElementById("CallOffModal");
         const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -729,7 +737,7 @@ function VM() {
         const vm = self.callOffVM;
         vm.modalInstance = modal;
 
-        vm.open(tasking);
+        vm.open(tasking, send);
         modal.show();
 
         modalEl.addEventListener('shown.bs.modal', function () {
@@ -2356,7 +2364,9 @@ function VM() {
         });
     });
 
-    self.showConfirmTaskingModal = function (jobVm, teamVm) {
+    // onTasked: runs after Beacon creates the tasking (and after the SMS dialog,
+    // for "Yes + SMS")
+    self.showConfirmTaskingModal = function (jobVm, teamVm, { onTasked = null } = {}) {
         if (!jobVm || !teamVm) return;
 
         // Fill modal text
@@ -2373,12 +2383,13 @@ function VM() {
         // Reset and rebind "Yes" button
         const oldBtn = document.getElementById('confirmTaskingYes');
         if (!oldBtn) return;
+        const tasked = (r) => { if (onTasked && r && r.length > 0) onTasked(); };
         oldBtn.replaceWith(oldBtn.cloneNode(true));
         const yesBtn = document.getElementById('confirmTaskingYes');
 
         yesBtn.addEventListener('click', () => {
             modal.hide();
-            self.assignJobToTeam(teamVm, jobVm);
+            self.assignJobToTeam(teamVm, jobVm, tasked);
         });
 
         const oldSMSBtn = document.getElementById('confirmTaskingYesSMS');
@@ -2391,13 +2402,17 @@ function VM() {
             self.assignJobToTeam(teamVm, jobVm, (r) => {
                 if (r && r.length > 0) {
                     self.attachSendSMSModal([], teamVm, null, jobVm);
+                    if (onTasked) {
+                        document.getElementById('SendSMSModal')
+                            .addEventListener('hidden.bs.modal', () => self.afterModalsHidden(onTasked), { once: true });
+                    }
                 }
             });
         });
 
         installModalHotkeys({
             modalEl,
-            onSave: () => { self.assignJobToTeam(teamVm, jobVm), modal.hide(); },
+            onSave: () => { self.assignJobToTeam(teamVm, jobVm, tasked), modal.hide(); },
             onClose: () => modal.hide(),
             allowInInputs: true
         });

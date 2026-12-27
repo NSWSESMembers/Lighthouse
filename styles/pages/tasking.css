@@ -6723,6 +6723,54 @@ input[type='search']::-ms-clear {
   justify-self: start;
 }
 
+/* a field the command doesn't need: dashed and unfilled until typed */
+.badge.spotlight-chip-optional {
+  border: 1px dashed currentColor;
+  color: var(--bs-body-color);
+  font-weight: 500;
+  opacity: 0.75;
+}
+.dark-mode .badge.spotlight-chip-optional {
+  color: #e0e0e0;
+}
+/* a team or incident still to be picked */
+.badge.spotlight-chip-pending {
+  border: 1px solid currentColor;
+  color: var(--bs-body-color);
+  font-weight: 500;
+}
+.dark-mode .badge.spotlight-chip-pending {
+  background-color: transparent;
+  color: #e0e0e0;
+}
+/* status colours: dark text on the light blue and yellow, in both themes */
+#SpotlightSearchModal .badge.bg-info,
+#SpotlightSearchModal .badge.bg-warning {
+  color: #000;
+}
+/* Result rows: a blue tint for the selected one rather than solid blue, so
+   text and status colours stand out; a fainter one on hover */
+#SpotlightSearchModal .list-group-item-action:hover {
+  background-color: rgba(13, 110, 253, 0.07);
+  color: var(--bs-body-color);
+}
+#SpotlightSearchModal .list-group-item.active {
+  background-color: rgba(13, 110, 253, 0.16);
+  border-color: #0d6efd;
+  color: var(--bs-body-color);
+}
+.dark-mode #SpotlightSearchModal .list-group-item-action:hover {
+  background-color: #383838;
+  color: #e0e0e0;
+}
+.dark-mode #SpotlightSearchModal .list-group-item.active {
+  background-color: rgba(13, 110, 253, 0.28);
+  border-color: #4d94ff;
+  color: #e0e0e0;
+}
+.dark-mode #SpotlightSearchModal .list-group-item.active .spotlight-secondary {
+  color: #fff !important;
+}
 .spotlight-secondary {
   display: -webkit-box;
   -webkit-line-clamp: 2;      /* 1 or 2 */

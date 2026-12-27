@@ -1,6 +1,11 @@
 /* eslint-disable @typescript-eslint/no-this-alias */
 import ko from "knockout";
 import { assetCapabilityName, assetCapabilityCode } from "./asset_icon.js";
+import { showAlert } from "./windowAlert.js";
+import { STATUS_ORDER } from "../utils/taskingHintGroups.js";
+import { statusColorClass } from "../models/Tasking.js";
+import { describeBeaconError, isUncertainFailure } from "../utils/beaconError.js";
+import { STATUS_COMMANDS, parseMinutes, splitFollowUp, planStatusChange, estimatePreview, statusDraft } from "../utils/spotlightStatusCommand.js";
 
 function safeStr(v) {
     if (v == null) return "";
@@ -75,6 +80,7 @@ function decorateResults(items, tokens) {
     const toks = (tokens || []).map(t => t.toLowerCase()).filter(Boolean);
     return items.map((r) => ({
         ...r,
+        badgeClass: r.badgeClass || "bg-secondary",
         primaryHtml: highlightMatch(r.primary || '', toks),
         secondaryHtml: highlightMatch(r.secondary || '', toks),
         isActive: ko.observable(false),
@@ -171,10 +177,10 @@ function getTaskedTeamsForJob(jobVm) {
 
 
 /**
- * The team's tasking on the incident that can still be called off (Tasked or
- * En route), or null. Taskings live on both the team and the incident.
+ * The team's first tasking on the incident that passes `accepts`, or null.
+ * Taskings live on both the team and the incident.
  */
-export function findCallOffTasking(teamVm, jobVm) {
+export function findTasking(teamVm, jobVm, accepts) {
     const teamId = safeId(teamVm);
     const jobId = safeId(jobVm);
     if (!teamId || !jobId) return null;
@@ -183,9 +189,24 @@ export function findCallOffTasking(teamVm, jobVm) {
         try {
             return safeId(ko.unwrap(ts?.team)) === teamId
                 && safeId(ko.unwrap(ts?.job)) === jobId
-                && ts.canCalloff?.();
+                && accepts(ts);
         } catch { return false; }
     }) || null;
+}
+
+/** The status of the team's tasking on the incident, as a suggestion's badge. */
+function taskingStatusBadge(teamVm, jobVm) {
+    const tasking = findTasking(teamVm, jobVm, t => !t.cannotUpdateStatus())
+        || findTasking(teamVm, jobVm, () => true);
+    const status = tasking ? safeStr(tasking.currentStatus) : "";
+    return {
+        badge: STATUS_ORDER.find(s => s.key === status)?.label || status || "Tasked",
+        badgeClass: statusColorClass(status || "Tasked"),
+    };
+}
+
+function escapeHtml(v) {
+    return safeStr(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 /**
@@ -213,10 +234,10 @@ export function findAssetsByCallsign(assets, query, limit = 20) {
  */
 export const SPOTLIGHT_COMMANDS = [
     { name: "task", syntax: "task <team> <incident>", description: "Task a team to an incident (either order)" },
-    { name: "radio", syntax: "radio <team> <incident>", description: "Create a radio log for a team on an incident (either order)" },
+    { name: "radio", syntax: "radio <team|incident> [incident|team]", description: "Create a radio log for a team, an incident, or both" },
     { name: "log", syntax: "log <incident>", description: "Create an ops log entry against an incident" },
     { name: "msg", syntax: "msg <team>", description: "Send an SMS to a team" },
-    { name: "calloff", syntax: "calloff <team> <incident>", description: "Call a team off an incident (either order)" },
+    ...STATUS_COMMANDS.map(({ name, syntax, description }) => ({ name, syntax, description: `${description} (either order)` })),
     { name: "find", syntax: "find <callsign>", description: "Find any asset by callsign, PSN ID or satellite ID and zoom to it" },
 ];
 
@@ -250,6 +271,11 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
     self.commandHint = ko.observable("");
     self.matchedTeam = ko.observable(null);
     self.matchedJob = ko.observable(null);
+    // the chip after the incident for commands that take optional minutes
+    self.minutesChip = ko.observable("");
+    self.minutesChipCss = ko.observable("");
+    // the side radio can do without ("team"/"incident")
+    self.optionalSide = ko.observable("");
 
     self.matchedTeamText = ko.pureComputed(() => {
         const t = self.matchedTeam();
@@ -408,7 +434,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
 
     self.isOrderlessCommand = ko.pureComputed(() => {
         const c = (self.commandName() || "").toLowerCase();
-        return c === "task" || c === "radio" || c === "calloff";
+        return c === "task" || c === "radio" || STATUS_COMMANDS.some(s => s.name === c);
     });
 
     self.commandNeedsOnlyJob = ko.pureComputed(() => {
@@ -459,15 +485,30 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
     }
 
     function commandResultsForTask(raw) {
+        const all = parseTokens(raw);
+        if ((all[0] || "").toLowerCase() !== "task") return null;
 
-        let tokens = parseTokens(raw);
-        const cmd = (tokens[0] || "").toLowerCase();
-
-        if (cmd === "task" || cmd === "radio") {
-            tokens = foldTeamTokens(tokens);
+        const followUp = splitFollowUp(all);
+        const rows = taskResults(followUp.tokens);
+        if (followUp.error && rows.some(r => r.kind === "Execute")) {
+            setCommandState({ name: "task", stage: "error", hint: followUp.error, team: self.matchedTeam(), job: self.matchedJob() });
+            return [];
         }
+        return rows.map((r) => {
+            if (r.kind !== "Execute") {
+                return followUp.suffix && r.applyText
+                    ? { ...r, applyText: `${r.applyText.trimEnd()} ${followUp.suffix}` }
+                    : r;
+            }
+            if (!followUp.radio) return r;
+            const note = " · then radio log";
+            return { ...r, secondary: r.secondary + note, secondaryHtml: r.secondaryHtml + note, ref: { ...r.ref, radio: true } };
+        });
+    }
 
-        if (cmd !== "task") return null;
+    function taskResults(typed) {
+
+        const tokens = foldTeamTokens(typed);
 
         const aTok = (tokens[1] || "").toLowerCase();
         const bTok = (tokens[2] || "").toLowerCase();
@@ -605,7 +646,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
 
             const execRow = [{
                 kind: "Execute",
-                ref: { team: order2.team, job: order2.job },
+                ref: { cmd: "task", team: order2.team, job: order2.job },
                 primary: `Task ${safeStr(order2.job.identifier)} → ${safeStr(order2.team.callsign)}`,
                 secondary: "Open confirm tasking modal",
                 badge: "Task Team",
@@ -627,14 +668,14 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
 
             const rows = [{
                 kind: "Execute",
-                ref: { team: order1.team, job: order1.job },
+                ref: { cmd: "task", team: order1.team, job: order1.job },
                 primary: `Task ${safeStr(order1.job.identifier)} → ${safeStr(order1.team.callsign)}`,
                 secondary: "a=team, b=incident",
                 badge: "Task Team",
                 applyText: null
             }, {
                 kind: "Execute",
-                ref: { team: order2.team, job: order2.job },
+                ref: { cmd: "task", team: order2.team, job: order2.job },
                 primary: `Task ${safeStr(order2.job.identifier)} → ${safeStr(order2.team.callsign)}`,
                 secondary: "a=incident, b=team",
                 badge: "Task Team",
@@ -865,7 +906,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
      * `noTaskedHint` explains an empty onlyTasked list; `blockedHint(team, job)`
      * returns a reason the pair can't run, or null.
      */
-    function teamJobCommand(name, { readyHint, executeRow, jobsForTeam, teamsForJob, onlyTasked = false, noTaskedHint = () => "", blockedHint = () => null }) {
+    function teamJobCommand(name, { readyHint, executeRow, jobsForTeam, teamsForJob, onlyTasked = false, noTaskedHint = () => "", blockedHint = () => null, estimate = null, takesMinutes = false, followsUp = false, singleRow = null, usage = `${name} <team> <incident>` }) {
         // Tasked-first ordering; with onlyTasked the untasked rest is dropped
         const split = (items, preferred) => {
             const pref = [];
@@ -886,7 +927,21 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
             let tokens = parseTokens(raw);
             const cmd = (tokens[0] || "").toLowerCase();
             if (cmd !== name) return null;
-            tokens = foldTeamTokens(tokens);
+            const followUp = followsUp ? splitFollowUp(tokens) : { tokens, suffix: "" };
+            tokens = foldTeamTokens(followUp.tokens);
+            // anything after the team and incident (the optional minutes)
+            const extra = takesMinutes ? parseMinutes(tokens.slice(3)) : { suffix: "" };
+            const suffix = [extra.suffix, followUp.suffix].filter(Boolean).join(" ");
+            if (estimate) {
+                const label = estimate.toUpperCase();
+                self.minutesChip(extra.minutes ? `${label} ${estimatePreview(extra.minutes)}` : `${label} mins (optional)`);
+                self.minutesChipCss(extra.minutes ? "bg-success" : "spotlight-chip-optional");
+            }
+            // keep them when a suggestion rewrites the query
+            const withSuffix = (rows) => rows.map((r) => r.applyText && suffix
+                ? { ...r, applyText: `${r.applyText.trimEnd()} ${suffix}` }
+                : r);
+            const decorate = (rows) => _decorateResults(withSuffix(rows));
 
             const aTok = (tokens[1] || "").toLowerCase();
             const bTok = (tokens[2] || "").toLowerCase();
@@ -896,13 +951,13 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                 setCommandState({
                     name,
                     stage: "team",
-                    hint: `${name} <team> <incident> (either order) — select first argument`,
+                    hint: `${usage} (either order) — select first argument`,
                     team: null,
                     job: null
                 });
 
                 const { teamMatches } = topMatchesForToken("");
-                return _decorateResults(
+                return decorate(
                     teamMatches.slice(0, 15).map(({ item: t }) => ({
                         kind: "Team",
                         ref: t.ref,
@@ -915,6 +970,19 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
             }
 
             const A = topMatchesForToken(aTok);
+
+            // the command can run with just this side: offer that first
+            const oneSide = (team, job) => {
+                self.optionalSide(team ? "incident" : "team");
+                setCommandState({
+                    name,
+                    stage: "ready",
+                    hint: `${readyHint} Or pick ${team ? "an incident" : "a team"}.`,
+                    team,
+                    job
+                });
+                return { kind: "Execute", ...singleRow(team, job), ref: { cmd: name, team, job }, applyText: null };
+            };
 
             // one arg only -> decide likely side and show other-side suggestions with tasking-first ordering
             if (!tokens[2]) {
@@ -932,22 +1000,22 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                         job: null
                     });
 
-                    const preferred = new Set(jobsForTeam(team).map(j => safeId(j)));
+                    const preferred = new Set(jobsForTeam(team, extra).map(j => safeId(j)));
                     const { jobMatches } = topMatchesForToken(""); // allow anything
 
                     const ordered = split(jobMatches.map(({ item }) => item), preferred);
-                    if (!ordered.length) { noTaskedState(team, null); return []; }
+                    if (!ordered.length && !singleRow) { noTaskedState(team, null); return []; }
 
                     const rows = ordered.slice(0, 20).map((j) => ({
                         kind: "Incident",
                         ref: j.ref,
                         primary: j.primary,
                         secondary: j.secondary,
-                        badge: preferred.has(safeId(j.ref)) ? "Active Tasking" : "Incident",
+                        ...(preferred.has(safeId(j.ref)) ? taskingStatusBadge(team, j.ref) : { badge: "Incident" }),
                         applyText: `${name} ${quoteIfNeeded(team.callsign)} ${quoteIfNeeded(j.identifier)}`
                     }));
 
-                    return _decorateResults(rows);
+                    return decorate(singleRow ? [oneSide(team, null), ...rows] : rows);
                 }
 
                 if (aIsJob) {
@@ -960,22 +1028,22 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                         job: A.uniqueJob
                     });
 
-                    const preferred = new Set(teamsForJob(A.uniqueJob).map(t => safeId(t)));
+                    const preferred = new Set(teamsForJob(A.uniqueJob, extra).map(t => safeId(t)));
                     const { teamMatches } = topMatchesForToken(""); // allow anything
 
                     const ordered = split(teamMatches.map(({ item }) => item), preferred);
-                    if (!ordered.length) { noTaskedState(null, A.uniqueJob); return []; }
+                    if (!ordered.length && !singleRow) { noTaskedState(null, A.uniqueJob); return []; }
 
                     const rows = ordered.slice(0, 20).map((t) => ({
                         kind: "Team",
                         ref: t.ref,
                         primary: t.primary,
                         secondary: t.secondary,
-                        badge: preferred.has(safeId(t.ref)) ? "Active Tasking" : "Team",
+                        ...(preferred.has(safeId(t.ref)) ? taskingStatusBadge(t.ref, A.uniqueJob) : { badge: "Team" }),
                         applyText: `${name} ${quoteIfNeeded(A.uniqueJob.identifier)} ${quoteIfNeeded(t.callsign)}`
                     }));
 
-                    return _decorateResults(rows);
+                    return decorate(singleRow ? [oneSide(null, A.uniqueJob), ...rows] : rows);
                 }
 
                 // ambiguous first token -> show both lists (no special ordering yet)
@@ -1007,7 +1075,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
 
                 }));
 
-                return _decorateResults(teamRows.concat(jobRows));
+                return decorate(teamRows.concat(jobRows));
             }
 
             // two args -> resolve either order like task, execute when both unique
@@ -1017,7 +1085,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
             const job = A.uniqueJob || B.uniqueJob || null;
 
             if (team && job) {
-                const blocked = blockedHint(team, job);
+                const blocked = blockedHint(team, job, extra) || followUp.error;
                 if (blocked) {
                     setCommandState({ name, stage: "error", hint: blocked, team, job });
                     return [];
@@ -1026,15 +1094,17 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                 setCommandState({
                     name,
                     stage: "ready",
-                    hint: readyHint,
+                    hint: typeof readyHint === "function" ? readyHint(team, job, extra) : readyHint,
                     team,
                     job
                 });
 
-                return _decorateResults([{
+                const row = executeRow(team, job, extra);
+                return decorate([{
                     kind: "Execute",
-                    ref: { cmd: name, team, job },
-                    ...executeRow(team, job),
+                    ...row,
+                    secondary: followUp.radio ? `${row.secondary} · then radio log` : row.secondary,
+                    ref: { cmd: name, team, job, ...row.ref, ...(followUp.radio ? { radio: true } : {}) },
                     applyText: null
                 }]);
             }
@@ -1049,16 +1119,16 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                     job: null
                 });
 
-                const preferred = new Set(jobsForTeam(team).map(j => safeId(j)));
+                const preferred = new Set(jobsForTeam(team, extra).map(j => safeId(j)));
                 const { jobMatches } = topMatchesForToken(bTok);
 
-                return _decorateResults(
+                return decorate(
                     split(jobMatches.map(({ item }) => item), preferred).slice(0, 20).map((j) => ({
                         kind: "Incident",
                         ref: j.ref,
                         primary: j.primary,
                         secondary: j.secondary,
-                        badge: preferred.has(safeId(j.ref)) ? "Tasked" : "Incident",
+                        ...(preferred.has(safeId(j.ref)) ? taskingStatusBadge(team, j.ref) : { badge: "Incident" }),
                         applyText: `${name} ${quoteIfNeeded(team.callsign)} ${quoteIfNeeded(j.identifier)}`
                     }))
                 );
@@ -1073,16 +1143,16 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                     job
                 });
 
-                const preferred = new Set(teamsForJob(job).map(t => safeId(t)));
+                const preferred = new Set(teamsForJob(job, extra).map(t => safeId(t)));
                 const { teamMatches } = topMatchesForToken(bTok);
 
-                return _decorateResults(
+                return decorate(
                     split(teamMatches.map(({ item }) => item), preferred).slice(0, 20).map((t) => ({
                         kind: "Team",
                         ref: t.ref,
                         primary: t.primary,
                         secondary: t.secondary,
-                        badge: preferred.has(safeId(t.ref)) ? "Tasked" : "Team",
+                        ...(preferred.has(safeId(t.ref)) ? taskingStatusBadge(t.ref, job) : { badge: "Team" }),
                         applyText: `${name} ${quoteIfNeeded(job.identifier)} ${quoteIfNeeded(t.callsign)}`
                     }))
                 );
@@ -1115,12 +1185,17 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                 applyText: `${name} ${quoteIfNeeded(j.identifier)} ${tokens[2] || ""}`.trimEnd() + (tokens[2] ? "" : " ")
             }));
 
-            return _decorateResults(teamRows.concat(jobRows));
+            return decorate(teamRows.concat(jobRows));
         };
     }
 
     const commandResultsForRadio = teamJobCommand("radio", {
         readyHint: "Press Enter to open Radio Log.",
+        singleRow: (team, job) => ({
+            primary: `Radio Log — ${safeStr(team ? team.callsign : job.identifier)}`,
+            secondary: team ? "No incident" : "No team",
+            badge: "Create Log"
+        }),
         executeRow: (team, job) => ({
             primary: `Radio Log — ${safeStr(team.callsign)} / ${safeStr(job.identifier)}`,
             secondary: "Open radio log modal",
@@ -1130,24 +1205,65 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
         teamsForJob: getTaskedTeamsForJob
     });
 
-    const commandResultsForCallOff = teamJobCommand("calloff", {
-        readyHint: "Press Enter to call off the team.",
-        executeRow: (team, job) => ({
-            primary: `Call off — ${safeStr(team.callsign)} / ${safeStr(job.identifier)}`,
-            secondary: "Open call off dialog",
-            badge: "Call Off"
-        }),
-        jobsForTeam: (team) => getTaskedJobsForTeam(team).filter(j => findCallOffTasking(team, j)),
-        teamsForJob: (job) => getTaskedTeamsForJob(job).filter(t => findCallOffTasking(t, job)),
-        onlyTasked: true,
-        noTaskedHint: (team, job) => team
-            ? `${safeStr(team.callsign)} has no tasking that can be called off.`
-            : `${safeStr(job.identifier)} has no team that can be called off.`,
-        blockedHint: (team, job) => findCallOffTasking(team, job)
-            ? null
-            : `${safeStr(team.callsign)} has no tasking on ${safeStr(job.identifier)} that can be called off.`
-    });
+    function statusCommand(command) {
+        const { name, label, estimate } = command;
+        const actionable = (ts) => !!planStatusChange(ts, command);
+        const planFor = (team, job) => {
+            const tasking = findTasking(team, job, actionable);
+            return tasking ? { tasking, plan: planStatusChange(tasking, command) } : null;
+        };
 
+        return teamJobCommand(name, {
+            estimate,
+            takesMinutes: true,
+            followsUp: true,
+            usage: `${name} <team> <incident>${estimate ? " [minutes]" : ""}`,
+            onlyTasked: true,
+            jobsForTeam: (team) => getTaskedJobsForTeam(team).filter(j => findTasking(team, j, actionable)),
+            teamsForJob: (job) => getTaskedTeamsForJob(job).filter(t => findTasking(t, job, actionable)),
+            noTaskedHint: (team, job) => team
+                ? `${safeStr(team.callsign)} has no tasking that can be set ${label}.`
+                : `${safeStr(job.identifier)} has no team that can be set ${label}.`,
+            blockedHint: (team, job, extra) => {
+                if (extra.suffix && !estimate) return `${name} only takes a team and an incident.`;
+                if (extra.error) return extra.error;
+                const found = planFor(team, job);
+                if (!found) return `${safeStr(team.callsign)} has no tasking on ${safeStr(job.identifier)} that can be set ${label}.`;
+                if (found.plan.kind === "estimate" && !extra.minutes) {
+                    return `${safeStr(team.callsign)} is already ${label}. Type the minutes to change the ${estimate.toUpperCase()}.`;
+                }
+                return null;
+            },
+            readyHint: (team, job) => {
+                const kind = planFor(team, job)?.plan.kind;
+                if (kind === "calloff") return "Press Enter to call off the team.";
+                if (kind === "complete") return "Press Enter to complete the tasking in Beacon.";
+                if (kind === "correction") return "Going back a status: press Enter twice to confirm.";
+                return "Press Enter to send to Beacon.";
+            },
+            executeRow: (team, job, extra) => {
+                const { plan } = planFor(team, job);
+                const eta = extra.minutes ? `${estimate.toUpperCase()} ${estimatePreview(extra.minutes)}` : "";
+                let secondary;
+                if (plan.kind === "calloff") secondary = "Open call off dialog";
+                else if (plan.kind === "complete") secondary = "Open completion in Beacon";
+                else if (plan.kind === "estimate") secondary = `Change ${eta}`;
+                else if (plan.kind === "correction") {
+                    secondary = [`Removes ${plan.correction.removes}`, eta,
+                        plan.correction.stillNoCallOff ? "call off stays unavailable" : ""].filter(Boolean).join(" · ");
+                } else secondary = eta || (estimate ? `No ${estimate.toUpperCase()}` : "Set now");
+                return {
+                    primary: `${label} — ${safeStr(team.callsign)} / ${safeStr(job.identifier)}`,
+                    secondary,
+                    badge: `> ${label}`,
+                    badgeClass: statusColorClass(command.key),
+                    ref: { kind: plan.kind, minutes: extra.minutes }
+                };
+            }
+        });
+    }
+
+    const statusCommandResults = STATUS_COMMANDS.map(statusCommand);
 
 
     function commandResultsForFind(raw) {
@@ -1204,8 +1320,18 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
         }), parseTokens(query));
     }
 
+    // the query the results on screen were built from, and the one waiting on a
+    // second Enter to confirm going back a status
+    let searchedQuery = null;
+    let confirmQuery = null;
+
     function runSearch() {
         const raw = (self.query() || "");
+        clearTimeout(timer); // a pending debounce would only undo a confirm
+        searchedQuery = raw;
+        self.minutesChip("");
+        self.optionalSide("");
+        confirmQuery = null;
 
 
         // Autocomplete for partial command keywords
@@ -1233,7 +1359,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
             commandResultsForTask(raw) ||
             commandResultsForLog(raw) ||
             commandResultsForRadio(raw) ||
-            commandResultsForCallOff(raw) ||
+            statusCommandResults.reduce((found, results) => found || results(raw), null) ||
             commandResultsForFind(raw) ||
             commandResultsForMsg(raw);
 
@@ -1292,11 +1418,25 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
 
     self.query.subscribe(scheduleSearch);
 
-    function executeTask(teamVm, jobVm) {
+    // The Ops/Radio Log dialog, for a team, an incident or both. It finds the
+    // tasking from the two, so the status change / Task Team options work too.
+    function openRadio(teamVm, jobVm) {
+        rootVm.openRadioOpsLogModal?.({ job: jobVm || null, teamCallsign: teamVm ? safeStr(teamVm.callsign) : "" });
+    }
+
+    // for a "? radio" that follows something with its own dialog or request
+    function openRadioNext(teamVm, jobVm) {
+        const open = () => openRadio(teamVm, jobVm);
+        if (rootVm.afterModalsHidden) rootVm.afterModalsHidden(open);
+        else open();
+    }
+
+    function executeTask(teamVm, jobVm, radio) {
         if (!teamVm || !jobVm) return;
         rootVm._closeSpotlight?.();
         // NOTE: signature is (jobVm, teamVm)
-        rootVm.showConfirmTaskingModal?.(jobVm, teamVm);
+        rootVm.showConfirmTaskingModal?.(jobVm, teamVm,
+            radio ? { onTasked: () => openRadioNext(teamVm, jobVm) } : {});
     }
 
     function executeLog(jobVm) {
@@ -1317,19 +1457,69 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
         rootVm.attachSendSMSModal?.([], teamVm);
     }
 
-    function executeCallOff(teamVm, jobVm) {
-        const tasking = findCallOffTasking(teamVm, jobVm);
-        if (!tasking) return;
+    // resolves true once the change is in Beacon
+    async function sendStatus(command, tasking, plan, draft) {
+        const team = tasking.team;
+        const job = ko.unwrap(tasking.job);
+        const who = `${escapeHtml(team.callsign)} on ${escapeHtml(job.identifier)}`;
+        const { action, payload } = tasking.buildStatusChange(draft);
+        const done = () => showAlert(plan.kind === "estimate"
+            ? `${command.estimate.toUpperCase()} updated for ${who}.`
+            : `${who} set ${command.label}.`, "success", 4000);
+
+        try {
+            await rootVm.applyTaskingStatusChange(tasking, action, payload);
+            done();
+            return true;
+        } catch (err) {
+            console.error("Spotlight status change failed:", err);
+            // an estimate-only change leaves the status as it was, so a reload can't confirm it
+            if (isUncertainFailure(err) && await rootVm.reloadJobTaskings?.(job)) {
+                ko.tasks.runEarly();
+                // Beacon's status name for a call off isn't the action's name
+                const now = command.key === "CallOff" ? "CalledOff" : command.key;
+                if (plan.kind !== "estimate" && tasking.currentStatus() === now) { done(); return true; }
+            }
+            showAlert(`Failed to set ${command.label} for ${who}: ${escapeHtml(describeBeaconError(err))}`, "danger", 8000);
+            return false;
+        }
+    }
+
+    function executeStatus({ cmd, team, job, kind, minutes, radio }) {
+        const command = STATUS_COMMANDS.find(c => c.name === cmd);
+        // checked again here: the team may have moved on since the row was shown
+        const tasking = findTasking(team, job, ts => !!planStatusChange(ts, command));
+        const plan = tasking && planStatusChange(tasking, command);
+        if (!plan || plan.kind !== kind) {
+            runSearch();
+            return;
+        }
+
+        if (plan.kind === "correction" && confirmQuery !== self.query()) {
+            confirmQuery = self.query();
+            self.commandHint(`Press Enter again to set ${command.label}. This removes ${plan.correction.removes}.`);
+            return;
+        }
+
         rootVm._closeSpotlight?.();
-        rootVm.attachCallOffModal?.(tasking);
+        const thenRadio = (ok) => { if (ok && radio) openRadioNext(team, job); };
+
+        if (plan.kind === "calloff") {
+            // with a follow-up, send from here so we know whether it landed
+            const send = async (reason) => thenRadio(await sendStatus(command, tasking, plan, { newStatus: "CallOff", reason }));
+            rootVm.attachCallOffModal?.(tasking, radio ? { send } : {});
+        } else if (plan.kind === "complete") {
+            tasking.openCompletionInBeacon();
+            thenRadio(true);
+        } else {
+            sendStatus(command, tasking, plan, statusDraft(tasking, command, plan, minutes)).then(thenRadio);
+        }
     }
 
     function executeRadio(teamVm, jobVm) {
-        if (!teamVm || !jobVm) return;
+        if (!teamVm && !jobVm) return;
         rootVm._closeSpotlight?.();
-        // The Ops/Radio Log dialog finds the tasking from the incident + team,
-        // so the status change / Task Team options work from here too.
-        rootVm.openRadioOpsLogModal?.({ job: jobVm, teamCallsign: safeStr(teamVm.callsign) });
+        openRadio(teamVm, jobVm);
     }
 
     self.openResult = (r) => {
@@ -1348,9 +1538,9 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                 if (r.ref?.cmd === "log" && r.ref?.job) { executeLog(r.ref.job); return; }
                 if (r.ref?.cmd === "find" && r.ref?.asset) { executeFind(r.ref.asset); return; }
                 if (r.ref?.cmd === "msg" && r.ref?.team) { executeMsg(r.ref.team); return; }
-                if (r.ref?.cmd === "radio" && r.ref?.team && r.ref?.job) { executeRadio(r.ref.team, r.ref.job); return; }
-                if (r.ref?.cmd === "calloff" && r.ref?.team && r.ref?.job) { executeCallOff(r.ref.team, r.ref.job); return; }
-                if (r.ref?.cmd === "task" && r.ref?.team && r.ref?.job) { executeTask(r.ref.team, r.ref.job); return; }
+                if (r.ref?.cmd === "radio") { executeRadio(r.ref.team, r.ref.job); return; }
+                if (STATUS_COMMANDS.some(c => c.name === r.ref?.cmd)) { executeStatus(r.ref); return; }
+                if (r.ref?.cmd === "task" && r.ref?.team && r.ref?.job) { executeTask(r.ref.team, r.ref.job, r.ref.radio); return; }
             }
 
             if (r.applyText) {
@@ -1418,30 +1608,20 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
         if (key === "Enter") {
             e.preventDefault();
 
+            // Enter can beat the debounced search; never act on stale results
+            if ((self.query() || "") !== searchedQuery) runSearch();
+
             if (self.isCommandMode() && self.commandStage() === "ready") {
                 const cmd = (self.commandName() || "").toLowerCase();
-
-                if (cmd === "task") {
-                    const t = self.matchedTeam();
-                    const j = self.matchedJob();
-                    if (t && j) { executeTask(t, j); return true; }
-                }
 
                 if (cmd === "log") {
                     const j = self.matchedJob();
                     if (j) { executeLog(j); return true; }
                 }
 
-                if (cmd === "radio") {
-                    const t = self.matchedTeam();
-                    const j = self.matchedJob();
-                    if (t && j) { executeRadio(t, j); return true; }
-                }
-
-                if (cmd === "calloff") {
-                    const t = self.matchedTeam();
-                    const j = self.matchedJob();
-                    if (t && j) { executeCallOff(t, j); return true; }
+                if (STATUS_COMMANDS.some(c => c.name === cmd)) {
+                    const row = self.results().find(r => r.kind === "Execute");
+                    if (row) { executeStatus(row.ref); return true; }
                 }
 
                 if (cmd === "msg") {

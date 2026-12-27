@@ -5233,19 +5233,23 @@
                         </span>
                         <!-- Unmatched badges after -->
                         <!-- TEAM badge (show for orderless or single input commands) -->
-                        <span data-bind="visible: !matchedTeamText()">
+                        <span data-bind="visible: !matchedTeamText() && optionalSide() !== 'team'">
                             <span class="badge bg-secondary"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyTeam()) && commandStage() === 'team'">team…</span>
-                            <span class="badge bg-light text-dark border"
+                            <span class="badge spotlight-chip-pending"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyTeam()) && commandStage() !== 'team'">team</span>
                         </span>
                         <!-- INCIDENT badge (show for orderless or single input commands) -->
-                        <span data-bind="visible: !matchedJobText()">
+                        <span data-bind="visible: !matchedJobText() && optionalSide() !== 'incident'">
                             <span class="badge bg-secondary"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyJob()) && commandStage() === 'incident'">incident…</span>
-                            <span class="badge bg-light text-dark border"
+                            <span class="badge spotlight-chip-pending"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyJob()) && commandStage() !== 'incident'">incident</span>
                         </span>
+
+                        <span class="badge spotlight-chip-optional"
+                            data-bind="visible: optionalSide, text: optionalSide() + ' (optional)'"></span>
+                        <span class="badge" data-bind="visible: minutesChip, text: minutesChip, css: minutesChipCss"></span>
 
                         <span class="text-muted small ms-1" data-bind="text: commandHint"></span>
                     </div>
@@ -5258,7 +5262,7 @@
                                     <div class="fw-semibold" data-bind="html: primaryHtml"></div>
                                     <div class="small text-muted spotlight-secondary" data-bind="html: secondaryHtml"></div>
                                 </div>
-                                <span class="badge bg-secondary" data-bind="text: (badge || kind)"></span>
+                                <span class="badge" data-bind="text: (badge || kind), css: badgeClass"></span>
                             </button>
                         </div>
                     </div>
@@ -5294,6 +5298,9 @@
                     <p class="small mt-2 mb-0">
                         After a command, type part of a team's callsign or an incident's ID or address until its badge
                         turns green, or pick it from the list. Callsigns with spaces can be put in quotes.
+                        Finish <code>task</code>, <code>enroute</code>, <code>onsite</code>, <code>offsite</code>,
+                        <code>complete</code> or <code>calloff</code> with <code>? radio</code> to open a radio log
+                        for the same team and incident afterwards.
                     </p>
 
                     <div class="row mt-4 g-4">

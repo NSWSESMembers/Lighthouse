@@ -1018,6 +1018,25 @@ const SHOTS = {
     target: spotlightBox,
   },
 
+  'spotlight-radio-2': {
+    run: async (page) => {
+      await openSpotlight(page, 'radio dem02');
+    },
+    target: spotlightBox,
+  },
+
+  'spotlight-status': {
+    run: async (page) => {
+      await openSpotlight(page, 'onsite dem02');
+      await page.locator('#spotlightResults button').first().click(); // the team's tasked incident
+      await settle(page, 600);
+      await page.locator('#spotlightSearchInput').press('End');
+      await page.locator('#spotlightSearchInput').pressSequentially(' 45');
+      await settle(page, 600);
+    },
+    target: spotlightBox,
+  },
+
   'spotlight-calloff': {
     run: async (page) => {
       await openSpotlight(page, 'calloff dem02');

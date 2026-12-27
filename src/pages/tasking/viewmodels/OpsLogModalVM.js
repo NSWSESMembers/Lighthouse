@@ -2,7 +2,7 @@
 import ko from "knockout";
 import moment from "moment";
 import { addMinutesToInputTime, statusColorClass, quickAdd, etaClockNow } from "../models/Tasking.js";
-import { beaconErrorMessage } from "../utils/beaconError.js";
+import { beaconErrorMessage, isUncertainFailure } from "../utils/beaconError.js";
 
 // The banner text for a failed status change or tasking (BeaconApiError,
 // network error, or an error carrying a userMessage): Beacon's own message
@@ -28,16 +28,6 @@ function logSubmitFailure(what, err) {
   } else {
     console.error(`${what}:`, err);
   }
-}
-
-// A 5xx or a network error doesn't mean the change didn't happen -- Beacon's
-// tasking endpoints have been known to 500 after applying it -- so the caller
-// re-checks before reporting a failure. A 4xx, or our own error with a
-// userMessage, is a real "no".
-function isUncertainFailure(err) {
-  if (!err || err.userMessage || err.name === "AbortError") return false;
-  if (err.name === "BeaconApiError") return err.status >= 500;
-  return true;
 }
 
 // Tasking.currentStatus once each status action has gone through.

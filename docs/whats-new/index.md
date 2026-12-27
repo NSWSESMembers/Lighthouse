@@ -22,13 +22,15 @@ Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
 
-## Teams at a glance on incidents
+## Teams at a glance and Spotlight statuses
 
 *Development Preview · not yet released*
 
 ### Lighthouse Aided Dispatch (LAD)
 
 - Hover over an incident's status in the Incident Register to see its teams, grouped by tasking status, with how long ago each status was set. See [Incident Register](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register/).
+- Update tasking statuses from Spotlight with `enroute`, `onsite`, `offsite`, `complete` and `calloff`, for example `enroute PAR14 8824 20`, where the last number is an optional ETA in minutes. En route, On site and Off site are sent to Beacon when you press Enter. See [Status commands](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#status-commands).
+- Add `? radio` to the end of `task` or a status command to open a radio log for the same team and incident afterwards. The `radio` command also works with just a team or just an incident.
 
 ## Team History and time in status
 
