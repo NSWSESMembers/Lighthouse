@@ -21,13 +21,21 @@ Spotlight only searches the incidents and teams in your LAD filters.
 | Type | To | Example |
 | --- | --- | --- |
 | `task` *team* *incident* | Task a team | `task DEM01 1206` |
-| `radio` *team* *incident* | Create a radio log | `radio DEM01 1206` |
+| `radio` *team and/or incident* | Create a radio log | `radio DEM01` |
 | `log` *incident* | Create an ops log | `log 1206` |
 | `msg` *team* | Send an SMS to a team | `msg DEM01` |
+| `enroute` *team* *incident* *mins* | Set En route, with optional ETA | `enroute DEM01 1206 20` |
+| `onsite` *team* *incident* *mins* | Set On site, with optional ETC | `onsite DEM01 1206 45` |
+| `offsite` *team* *incident* | Set Off site | `offsite DEM01 1206` |
+| `complete` *team* *incident* | Complete the tasking in Beacon | `complete DEM01 1206` |
 | `calloff` *team* *incident* | Call off a team that is Tasked or En route | `calloff DEM01 1206` |
 | `find` *asset* | Zoom to any asset by callsign, PSN ID or satellite ID | `find DEM01` |
 
-Team and incident can go in either order. Each one turns green when it's matched. Press <kbd>Enter</kbd> once everything is green to open the form. Nothing is sent until you confirm it there.
+Team and incident can go in either order. Each one turns green when it's matched, then press <kbd>Enter</kbd>.
+
+- **`enroute`, `onsite` and `offsite` are sent to Beacon straight away**, so check the highlighted row first. Going back a status takes <kbd>Enter</kbd> twice.
+- Every other command opens a form or Beacon screen for you to finish.
+- **Radio log afterwards:** end `task` or a status command with `? radio`, such as `enroute DEM01 1206 20 ? radio`.
 
 ![Spotlight with the team and incident both matched in green](../lad/images/spotlight-task-3.png)
 
