@@ -1380,6 +1380,8 @@ function VM() {
                 self.openRadioOpsLogModal({ teamCallsign: team.callsign() });
             },
 
+            relativeUpdateTick: self.relativeUpdateTick30s,
+
             openTeamHistory: (team) => {
                 self.attachTeamTimelineModal(team);
             },

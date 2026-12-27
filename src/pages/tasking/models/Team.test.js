@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ko from 'knockout';
 
 vi.mock('../utils/chromeRunTime.js', () => ({ openURLInBeacon: vi.fn() }));
@@ -34,36 +34,6 @@ describe('teamLeader / membersSorted', () => {
   it('returns "-" when no member is flagged as leader', () => {
     const t = new Team({ Members: [{ Person: { FirstName: 'A', LastName: 'One' }, TeamLeader: false }] });
     expect(t.teamLeader()).toBe('-');
-  });
-
-  it('membersSummary is the leader plus how many others', () => {
-    const t = new Team({
-      Members: [
-        { Person: { FirstName: 'A', LastName: 'One' }, TeamLeader: false },
-        { Person: { FirstName: 'B', LastName: 'Two' }, TeamLeader: true },
-        { Person: { FirstName: 'C', LastName: 'Three' }, TeamLeader: false },
-      ],
-    });
-    expect(t.membersSummary()).toBe('B Two + 2');
-  });
-
-  it('membersSummary is just the name for a team of one', () => {
-    const t = new Team({ Members: [{ Person: { FirstName: 'A', LastName: 'One' }, TeamLeader: true }] });
-    expect(t.membersSummary()).toBe('A One');
-  });
-
-  it('membersSummary starts with the first member when there is no leader', () => {
-    const t = new Team({
-      Members: [
-        { Person: { FirstName: 'A', LastName: 'One' }, TeamLeader: false },
-        { Person: { FirstName: 'B', LastName: 'Two' }, TeamLeader: false },
-      ],
-    });
-    expect(t.membersSummary()).toBe('A One + 1');
-  });
-
-  it('membersSummary is "-" for a team with no members', () => {
-    expect(new Team({ Members: [] }).membersSummary()).toBe('-');
   });
 
   it('membersSorted puts the leader first', () => {
@@ -691,5 +661,53 @@ describe('updateFromJson', () => {
     t.updateFromJson({ TeamStatusStartDate: '2026-01-02T00:00:00.000Z' });
     expect(t.statusDate()).not.toBe(before);
     expect(t.statusDate().toISOString()).toBe('2026-01-02T00:00:00.000Z');
+  });
+});
+
+describe('time in status', () => {
+  const HOUR = 3600000;
+  const team = (hoursAgo, status = 'Activated', deps) => new Team({
+    TeamStatusStartDate: new Date(Date.now() - hoursAgo * HOUR).toISOString(),
+    TeamStatusType: { Id: 3, Name: status },
+  }, deps);
+
+  beforeEach(() => vi.useFakeTimers({ now: new Date('2026-10-15T10:00:00') }));
+  afterEach(() => vi.useRealTimers());
+
+  it('counts whole hours, rounded down', () => {
+    expect(team(0.9).statusAgeLabel()).toBe('<1h');
+    expect(team(2.9).statusAgeLabel()).toBe('2h');
+    expect(team(50).statusAgeLabel()).toBe('50h');
+  });
+
+  it('turns an Activated team yellow at 10h and red at 12h', () => {
+    expect(team(9.9).statusAgeClass()).toBe('');
+    expect(team(10).statusAgeClass()).toBe('eta-chip--soon');
+    expect(team(11.9).statusAgeClass()).toBe('eta-chip--soon');
+    expect(team(12).statusAgeClass()).toBe('eta-chip--late');
+    expect(team(30, 'Standby').statusAgeClass()).toBe('');
+  });
+
+  it('says since when', () => {
+    expect(team(2).statusAgeTitle()).toBe('Activated since 15/10/2026 08:00');
+  });
+
+  it('has nothing to show without a date, including one a push clears', () => {
+    expect(new Team({}).statusAgeLabel()).toBe('');
+    const t = team(2);
+    t.updateFromJson({ TeamStatusStartDate: null });
+    expect(t.statusDate()).toBe(null);
+    expect(t.statusAgeLabel()).toBe('');
+  });
+
+  it('moves on with the shared tick', () => {
+    const tick = ko.observable(0);
+    const t = team(0.5, 'Activated', { relativeUpdateTick: tick });
+    const seen = [];
+    t.statusAgeLabel.subscribe((v) => seen.push(v));
+    expect(t.statusAgeLabel()).toBe('<1h');
+    vi.advanceTimersByTime(HOUR);
+    tick(1);
+    expect(seen).toEqual(['1h']);
   });
 });

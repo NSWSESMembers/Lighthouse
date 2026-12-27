@@ -22,7 +22,7 @@ Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
 
-## Team History
+## Team History and time in status
 
 *Development Preview · not yet released*
 
@@ -30,6 +30,8 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 - **See a team's history without leaving LAD.** Expand a team and click **Team History** to see when it was activated, who was added to it and what it was tasked to, newest first. See [Team History](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#team-history).<br>
   ![Team History](images/team-history.png)
+- **See how long each team has been in its status.** The Team Register shows the hours beside the status. For Activated teams it turns yellow at 10 hours and red at 12. See [Team Register](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html).
+- **The Members column has gone from the Team Register.** Expand a team to see its leader and members.
 
 ## IAP and SITREP Generators
 

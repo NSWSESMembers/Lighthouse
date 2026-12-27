@@ -482,7 +482,8 @@ export function buildScenario(now = new Date(), { jobCount = JOB_SPECS.length, t
     Callsign: callsign,
     VehicleType: null,
     VehicleRegistration: null,
-    TeamStatusStartDate: t(3 + i * 0.5),
+    // Spread so the time-in-status pill shows blue, yellow (10h) and red (12h).
+    TeamStatusStartDate: t([3, 4, 10.5, 13, 0.5, 14][i]),
     ReadyToReTask: t(-1),
     CreatedAt: { ...HQ },
     AssignedTo: { ...HQ },

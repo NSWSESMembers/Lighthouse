@@ -288,7 +288,6 @@
                                     data-bind="event: { click: setTeamSortFromElement }">
                                     <span class="th-label">Tasking</span> <i class="fa sort-icon fa-sort"></i>
                                 </th>
-                                <th class="not-sortable" scope="col">Members</th>
                                 <th class="not-sortable" scope="col">Actions</th>
                             </tr>
                         </thead>
@@ -296,7 +295,7 @@
                             <tr class="team-row" data-bind="css:{expanded: t.expanded()},
                    droppableRow: { team: t, onDrop: $root.showConfirmTaskingModal },
                    attr:{'aria-expanded': t.expanded}, attr: { 'data-team-id': t.id }">
-                                <td colspan="8">
+                                <td colspan="7">
                                     <div class="team-card"
                                         data-bind="css:{'team-card--expanded': t.expanded()}, attr:{ 'aria-expanded': t.expanded }">
 
@@ -328,10 +327,13 @@
                                                 <span data-bind="text: t.callsign"></span>
                                             </div>
 
-                                            <!-- 3. Status -->
-                                            <div class="team-cell" data-bind="flashTextOnChange: t.statusName, attr: { title: t.statusName }">
-                                                <span class="team-status-full" data-bind="text: t.statusName"></span>
-                                                <span class="team-status-short" data-bind="text: t.statusShort"></span>
+                                            <!-- 3. Status (+ time in it) -->
+                                            <div class="team-cell team-cell--status">
+                                                <span data-bind="flashTextOnChange: t.statusName, attr: { title: t.statusName }">
+                                                    <span class="team-status-full" data-bind="text: t.statusName"></span>
+                                                    <span class="team-status-short" data-bind="text: t.statusShort"></span>
+                                                </span>
+                                                <span class="eta-chip" data-bind="visible: t.statusAgeLabel, css: t.statusAgeClass, fastTooltip: t.statusAgeTitle"><i class="fa fa-clock"></i><span data-bind="text: t.statusAgeLabel"></span></span>
                                             </div>
 
                                             <!-- 4. HQ -->
@@ -346,11 +348,7 @@
                                                 <!-- /ko -->
                                             </div>
 
-                                            <!-- 6. Members -->
-                                            <div class="team-cell team-cell--leader" data-bind="text: t.membersSummary, flashTextOnChange: t.membersSummary">
-                                            </div>
-
-                                            <!-- 7. Actions -->
+                                            <!-- 6. Actions -->
                                             <div class="team-cell">
                                                 <div class="btn-group btn-group-sm" role="group"
                                                     aria-label="Tasking actions"

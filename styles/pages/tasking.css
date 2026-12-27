@@ -2811,9 +2811,8 @@ body.dark-mode .hq-coverage-watermark.is-visible {
      true fixed widths since they hold buttons, not text. Callsign is the
      one field that matters most, so it keeps a floor of its own: without
      one, the other tracks' floors leave it nothing on a phone. */
-  --team-cols: 30px /* chevron */ 30px /* pin */ minmax(80px, 1fr) /* callsign */ minmax(64px, 78px)
-    /* status: fits "Stood down" */ minmax(40px, 56px) /* HQ: fits the heading and sort arrow */ minmax(96px, 100px) /* tasking: fits the "ETA +59m" chip */ minmax(110px, 170px)
-    /* members */ 140px; /* actions (fixed) */
+  --team-cols: 30px /* chevron */ 30px /* pin */ minmax(80px, 1fr) /* callsign */ minmax(78px, 150px)
+    /* status: fits "Stood down", the time pill beside or under it */ minmax(40px, 56px) /* HQ: fits the heading and sort arrow */ minmax(96px, 100px) /* tasking: fits the "ETA +59m" chip */ 140px; /* actions (fixed) */
 }
 
 /* header */
@@ -2840,8 +2839,8 @@ body.dark-mode .hq-coverage-watermark.is-visible {
 /* Narrow list (compactBelow binding): short status and task count, and the actions
    collapse into one menu button. */
 .team-table-container.is-compact .teams {
-  --team-cols: 30px /* chevron */ 30px /* pin */ minmax(80px, 1.35fr) /* callsign */ minmax(40px, 48px)
-    /* status */ minmax(40px, 56px) /* HQ */ minmax(36px, 64px) /* task count */ minmax(60px, 1fr) /* members */ 44px; /* actions */
+  --team-cols: 30px /* chevron */ 30px /* pin */ minmax(80px, 1fr) /* callsign */ minmax(44px, 56px)
+    /* status */ minmax(40px, 56px) /* HQ */ minmax(36px, 64px) /* task count */ 44px; /* actions */
 }
 .team-status-short,
 .team-count-short,
@@ -2892,8 +2891,7 @@ body.dark-mode .hq-coverage-watermark.is-visible {
 }
 
 /* Allow long values to wrap onto multiple lines */
-.team-cell--callsign,
-.team-cell--leader {
+.team-cell--callsign {
   white-space: normal;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -2924,6 +2922,27 @@ body.dark-mode .hq-coverage-watermark.is-visible {
   color: tomato;
   background: var(--bs-body-bg, #fff);
   border-radius: 50%;
+}
+
+/* Status cell: the time-in-status pill wraps under the name when narrow */
+.team-cell--status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
+  white-space: normal;
+  line-height: 1.3;
+}
+.team-cell--status .eta-chip {
+  gap: 3px;
+  padding: 0 6px;
+}
+.is-compact .team-cell--status .eta-chip {
+  gap: 0;
+  padding: 0 4px;
+}
+.is-compact .team-cell--status .eta-chip .fa {
+  display: none;
 }
 
 /* Task Count cell: the ETA/ETC chip sits on a second line */
