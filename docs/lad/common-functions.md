@@ -7,7 +7,7 @@ sitemap: false
 
 The topics that were on this page now have their own pages:
 
-- [Spotlight](spotlight.md): the Spotlight menu and the `task`, `radio`, `log` and `find` commands
+- [Spotlight](spotlight.md): the Spotlight menu and its commands: `task`, `radio`, `log`, `msg`, `find` and the tasking status commands
 - [Logs & Messages](logs-and-messages.md): New Radio Log, New Ops Log and Send SMS
 - [Tasking Teams](tasking.md): Instant Task, suggestions and drag & drop tasking
 - [Interface Overview](interface.md): starring, listing only what's in the map view, and keyboard shortcuts

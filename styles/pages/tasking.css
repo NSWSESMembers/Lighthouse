@@ -5093,8 +5093,11 @@ body.dark-mode .ops-log-status-details {
 }
 /* Incident status hint: teams under a pill for each tasking status */
 .fast-tooltip-bubble--rich {
-  min-width: 150px;
   text-align: left;
+}
+/* room between callsign and age; a bare status title stays snug */
+.fast-tooltip-bubble--rich:has(.taskings-hint__row) {
+  min-width: 150px;
 }
 .taskings-hint__title {
   font-weight: 700;

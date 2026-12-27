@@ -194,7 +194,7 @@ describe('Spotlight status commands', () => {
         rootVm.applyTaskingStatusChange.mockRejectedValue({ name: 'BeaconApiError', status: 400, body: '"No <b>"' });
         run('offsite dem14 2610-1210');
         await vi.waitFor(() => expect(showAlert).toHaveBeenCalled());
-        expect(vi.mocked(showAlert).mock.calls[0]).toEqual([expect.stringContaining('No &#60;b&#62;'), 'danger', 8000]);
+        expect(vi.mocked(showAlert).mock.calls[0]).toEqual([expect.stringContaining('No &lt;b&gt;'), 'danger', 8000]);
         expect(rootVm.reloadJobTaskings).not.toHaveBeenCalled();
     });
 

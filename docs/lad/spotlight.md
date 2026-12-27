@@ -21,7 +21,7 @@ Spotlight searches incidents and teams within your LAD filters. Selecting a resu
 
 ## Spotlight Commands
 
-Spotlight also accepts commands. Type the command name (e.g. `task`) and then provide the information it asks for. The command instructions appear under the search box once the command name is recognised.
+Spotlight also accepts commands. Type the command name (e.g. `task`) and then provide the information it asks for. The command instructions appear under the search box once the command name is recognised. The highlighted row is what <kbd>Enter</kbd> acts on; use <kbd>↑</kbd> and <kbd>↓</kbd> to move it.
 
 | Command | What it does |
 | --- | --- |
@@ -103,7 +103,7 @@ Finds any trackable asset, including ones not matched to a team, and zooms the m
 
 ### Status commands
 
-`enroute`, `onsite`, `offsite`, `complete` and `calloff` change a team's tasking. Like `task`, give the team and the incident in either order. Only teams and incidents the command can act on are listed, following the same rules as the [tasking status menu](tasking.md#updating-tasking-status).
+`enroute`, `onsite`, `offsite`, `complete` and `calloff` change a team's tasking. Like `task`, give the team and the incident in either order. Only teams and incidents the command can act on are listed, each with a badge showing the tasking's current status in its usual colour. They follow the same rules as the [tasking status menu](tasking.md#updating-tasking-status).
 
 | Command | What <kbd>Enter</kbd> does |
 | --- | --- |

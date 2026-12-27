@@ -22,15 +22,29 @@ Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
 
-## Teams at a glance and Spotlight statuses
+## Spotlight enhancements
+
+*Development Preview · not yet released*
+
+### Lighthouse Aided Dispatch (LAD)
+
+#### Spotlight
+
+- **Update tasking statuses from the keyboard.** `enroute`, `onsite`, `offsite`, `complete` and `calloff` take a team and an incident, in either order, and only offer what the tasking's status allows. En route, On site and Off site are sent to Beacon when you press Enter; going back a status asks you to press Enter twice. See [Status commands](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#status-commands).
+  <br>![Spotlight ready to set a team On site with an ETC](images/spotlight-status.png)
+- **Set an ETA or ETC as you go.** Add the number of minutes after the team and incident, e.g. `enroute PAR14 8824 20`.
+- **Log the radio call straight after.** Finish `task` or a status command with `? radio` to open a radio log for the same team and incident. See [Opening a radio log afterwards](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#opening-a-radio-log-afterwards---radio).
+- **Radio log against just a team or just an incident.** `radio` no longer needs both. See [Radio Log command](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#radio-log-command--radio).
+- **Easier to read.** Suggestions show each tasking's status in its usual colour, and the highlighted and hovered rows are clearer, including in dark mode.
+- **Zooming to a radio asset moves the map once.** `find`, picking a team and Zoom to now leave room for the asset's popup, instead of jumping again when the popup opens.
+
+## Teams at a glance on incidents
 
 *Development Preview · not yet released*
 
 ### Lighthouse Aided Dispatch (LAD)
 
 - Hover over an incident's status in the Incident Register to see its teams, grouped by tasking status, with how long ago each status was set. See [Incident Register](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register/).
-- Update tasking statuses from Spotlight with `enroute`, `onsite`, `offsite`, `complete` and `calloff`, for example `enroute PAR14 8824 20`, where the last number is an optional ETA in minutes. En route, On site and Off site are sent to Beacon when you press Enter. See [Status commands](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#status-commands).
-- Add `? radio` to the end of `task` or a status command to open a radio log for the same team and incident afterwards. The `radio` command also works with just a team or just an incident.
 
 ## Team History and time in status
 

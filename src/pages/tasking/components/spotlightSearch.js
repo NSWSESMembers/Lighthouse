@@ -2,6 +2,7 @@
 import ko from "knockout";
 import { assetCapabilityName, assetCapabilityCode } from "./asset_icon.js";
 import { showAlert } from "./windowAlert.js";
+import { escapeHtml } from "../../../shared/feedHtml.js";
 import { STATUS_ORDER } from "../utils/taskingHintGroups.js";
 import { statusColorClass } from "../models/Tasking.js";
 import { describeBeaconError, isUncertainFailure } from "../utils/beaconError.js";
@@ -203,10 +204,6 @@ function taskingStatusBadge(teamVm, jobVm) {
         badge: STATUS_ORDER.find(s => s.key === status)?.label || status || "Tasked",
         badgeClass: statusColorClass(status || "Tasked"),
     };
-}
-
-function escapeHtml(v) {
-    return safeStr(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 /**
@@ -507,7 +504,6 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
     }
 
     function taskResults(typed) {
-
         const tokens = foldTeamTokens(typed);
 
         const aTok = (tokens[1] || "").toLowerCase();
@@ -901,12 +897,15 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
 
     /**
      * Shared parser for commands that take a team and an incident in either
-     * order (radio, calloff). `jobsForTeam`/`teamsForJob` give the other side's
-     * tasked matches, listed first; with `onlyTasked` nothing else is offered.
-     * `noTaskedHint` explains an empty onlyTasked list; `blockedHint(team, job)`
-     * returns a reason the pair can't run, or null.
+     * order (radio and the status commands). `jobsForTeam`/`teamsForJob` give
+     * the other side's tasked matches, listed first; with `onlyTasked` nothing
+     * else is offered. `noTaskedHint` explains an empty onlyTasked list;
+     * `blockedHint(team, job)` returns a reason the pair can't run, or null.
+     * `suffixes` allows what a status command takes after the pair (minutes,
+     * "? radio"), and `estimate` ("eta"/"etc") names what the minutes set.
+     * With `singleRow`, one side is enough to run the command.
      */
-    function teamJobCommand(name, { readyHint, executeRow, jobsForTeam, teamsForJob, onlyTasked = false, noTaskedHint = () => "", blockedHint = () => null, estimate = null, takesMinutes = false, followsUp = false, singleRow = null, usage = `${name} <team> <incident>` }) {
+    function teamJobCommand(name, { readyHint, executeRow, jobsForTeam, teamsForJob, onlyTasked = false, noTaskedHint = () => "", blockedHint = () => null, estimate = null, suffixes = false, singleRow = null, usage = `${name} <team> <incident>` }) {
         // Tasked-first ordering; with onlyTasked the untasked rest is dropped
         const split = (items, preferred) => {
             const pref = [];
@@ -927,10 +926,10 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
             let tokens = parseTokens(raw);
             const cmd = (tokens[0] || "").toLowerCase();
             if (cmd !== name) return null;
-            const followUp = followsUp ? splitFollowUp(tokens) : { tokens, suffix: "" };
+            const followUp = suffixes ? splitFollowUp(tokens) : { tokens, suffix: "" };
             tokens = foldTeamTokens(followUp.tokens);
             // anything after the team and incident (the optional minutes)
-            const extra = takesMinutes ? parseMinutes(tokens.slice(3)) : { suffix: "" };
+            const extra = suffixes ? parseMinutes(tokens.slice(3)) : { suffix: "" };
             const suffix = [extra.suffix, followUp.suffix].filter(Boolean).join(" ");
             if (estimate) {
                 const label = estimate.toUpperCase();
@@ -1172,7 +1171,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                 ref: t.ref,
                 primary: t.primary,
                 secondary: t.secondary,
-                badge: "team",
+                badge: "Team",
                 applyText: `${name} ${quoteIfNeeded(t.callsign)} ${tokens[2] || ""}`.trimEnd() + (tokens[2] ? "" : " ")
             }));
 
@@ -1215,8 +1214,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
 
         return teamJobCommand(name, {
             estimate,
-            takesMinutes: true,
-            followsUp: true,
+            suffixes: true,
             usage: `${name} <team> <incident>${estimate ? " [minutes]" : ""}`,
             onlyTasked: true,
             jobsForTeam: (team) => getTaskedJobsForTeam(team).filter(j => findTasking(team, j, actionable)),
@@ -1264,7 +1262,6 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
     }
 
     const statusCommandResults = STATUS_COMMANDS.map(statusCommand);
-
 
     function commandResultsForFind(raw) {
         const tokens = parseTokens(raw);
@@ -1332,7 +1329,6 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
         self.minutesChip("");
         self.optionalSide("");
         confirmQuery = null;
-
 
         // Autocomplete for partial command keywords
         const commandKeywords = SPOTLIGHT_COMMANDS.map(c => c.name);
@@ -1461,7 +1457,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
     async function sendStatus(command, tasking, plan, draft) {
         const team = tasking.team;
         const job = ko.unwrap(tasking.job);
-        const who = `${escapeHtml(team.callsign)} on ${escapeHtml(job.identifier)}`;
+        const who = escapeHtml(`${safeStr(team.callsign)} on ${safeStr(job.identifier)}`);
         const { action, payload } = tasking.buildStatusChange(draft);
         const done = () => showAlert(plan.kind === "estimate"
             ? `${command.estimate.toUpperCase()} updated for ${who}.`
