@@ -171,6 +171,7 @@ export function registerEnrouteLinesLayer(vm, map) {
   vm.mapVM.registerPollingLayer(ENROUTE_LINES_KEY, {
     label: "Enroute Team Lines (Varley Lines)",
     menuGroup: "Markers",
+    menuSubgroup: "Teams and Assets",
     // Local data, so no polling: it redraws when the teams change (below),
     // and once more when a line's position goes stale.
     refreshMs: 0,

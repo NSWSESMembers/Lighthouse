@@ -3521,14 +3521,30 @@ function VM() {
                 const body = document.createElement("div");
                 body.className = "ld-group-body";
 
+                const addSubHeader = (name) => {
+                    const subHeader = document.createElement("div");
+                    subHeader.className = "ld-subgroup-header";
+                    subHeader.dataset.subgroup = name;
+                    subHeader.textContent = name;
+                    body.appendChild(subHeader);
+                };
+                let subgroup = null;
+
                 // If this is the Markers group, add Incidents toggle first
                 if (groupKey === 'Markers') {
+                    subgroup = "Incidents";
+                    addSubHeader(subgroup);
+                    // Its layers register in draw order, so bring the rest of
+                    // the Incidents sub-group up to follow the toggle.
+                    defs.sort((a, b) => (b.subgroup === "Incidents") - (a.subgroup === "Incidents"));
+
                     const incidentsBtn = document.createElement("button");
                     incidentsBtn.type = "button";
                     const isIncidentsOn = self.incidentsVisible();
                     incidentsBtn.className = "btn btn-sm w-100 text-start d-flex align-items-center justify-content-between mb-1 ld-overlay-btn " +
                         (isIncidentsOn ? "btn-outline-secondary active" : "btn-outline-secondary");
                     incidentsBtn.dataset.label = "Incidents";
+                    incidentsBtn.dataset.subgroup = subgroup;
                     incidentsBtn.innerHTML = `
                         <span class="me-2">Incidents</span>
                         <span class="ms-auto">
@@ -3555,15 +3571,8 @@ function VM() {
 
                 // Build layer toggle buttons, with a sub-heading where a run of
                 // layers shares a subgroup (e.g. one council system's layers)
-                let subgroup = null;
                 defs.forEach(({ key, statusKey, label, layer, visibleByDefault, subgroup: sub }) => {
-                    if (sub && sub !== subgroup) {
-                        const subHeader = document.createElement("div");
-                        subHeader.className = "ld-subgroup-header";
-                        subHeader.dataset.subgroup = sub;
-                        subHeader.textContent = sub;
-                        body.appendChild(subHeader);
-                    }
+                    if (sub && sub !== subgroup) addSubHeader(sub);
                     subgroup = sub || null;
 
                     const stored = localStorage.getItem(`ov.${key}`);

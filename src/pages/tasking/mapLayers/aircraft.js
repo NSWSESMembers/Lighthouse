@@ -155,6 +155,7 @@ export function registerAircraftLayer(vm, map, getToken, apiHost, params) {
   vm.mapVM.registerPollingLayer("aircraft", {
     label: "Aircraft",
     menuGroup: "Markers",
+    menuSubgroup: "Teams and Assets",
     refreshMs: REFRESH_MS,
     visibleByDefault: localStorage.getItem("ov.aircraft") || false,
     fetchFn: async () => {

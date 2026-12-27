@@ -46,6 +46,7 @@ Two new tools under **Community Projects** in the Lighthouse menu. Both are stil
 
 - **New map layer: Incident Photos.** Turn it on under **Markers** in the Layers menu to see a small print of each incident's photos just above its marker, with a count when there's more than one. Hover over one to fan its photos out, and click it to open the photo viewer. Clustered incidents share one print, with the cluster's total number of photos. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).<br>
   ![An incident's photo print on the LAD map, hovered so its three photos fan out](images/map-incident-photos.png)
+- **Markers layers are grouped.** The **Markers** section of the Layers menu is now split into **Incidents** and **Teams and Assets**. See [Layers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#layers).
 
 #### Incident Register
 
