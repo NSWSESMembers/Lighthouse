@@ -435,6 +435,14 @@
             <a href="mailto:Rowan.Macdonald@member.ses.nsw.gov.au">Rowan.Macdonald@member.ses.nsw.gov.au</a></div>
     </footer>
 
+    <!-- As LAD's alerts: at the top of the window, gone on its own. -->
+    <!-- ko if: fetchNotice -->
+    <div class="alert alert-warning alert-dismissible shadow sr-toast" role="alert" id="sr-fetch-notice">
+        Fetched field team data only includes ACTIVE field teams and members who attended at least one incident.
+        <button type="button" class="btn-close" aria-label="Close" data-bind="click: closeFetchNotice"></button>
+    </div>
+    <!-- /ko -->
+
     <!-- "Get Support": the footer's credit, where it can't be missed. -->
     <dialog class="lh-support" id="lh-support" aria-labelledby="lh-support-title">
         <form method="dialog" class="d-flex flex-column gap-3">

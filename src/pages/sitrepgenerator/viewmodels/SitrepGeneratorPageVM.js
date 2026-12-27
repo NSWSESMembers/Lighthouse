@@ -25,6 +25,9 @@ export const EVENT_NAMES = ['Severe Weather Event'];
  * together has its fields in one box on the page; untitled, their names are
  * left off the document.
  */
+// How long the alert about fetched figures stays up.
+const NOTICE_MS = 6000;
+
 export const SECTIONS = [
   ['Situation', [
     ['Current Situation*', 'What has happened so far and where'],
@@ -281,9 +284,19 @@ export function SitrepGeneratorPageVM(deps = {}) {
     }
   }
 
+  // What the fetched figures cover, said each time they're fetched.
+  self.fetchNotice = ko.observable(false);
+  let noticeTimer = null;
+  self.closeFetchNotice = () => {
+    clearTimeout(noticeTimer);
+    self.fetchNotice(false);
+  };
   self.fetchResources = async () => {
     const hqIds = self.hqs.selected().map((hq) => hq.id);
     if (self.resourcesLoading() || !hqIds.length) return;
+    self.fetchNotice(true);
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(self.closeFetchNotice, NOTICE_MS);
     self.resourcesLoading(true);
     self.resourcesError('');
     self.resourcesNote('');

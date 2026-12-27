@@ -848,3 +848,13 @@
 .sr-document .sr-rivers td[data-river] {
   text-align: center;
 }
+
+/* An alert over the top of the window. */
+.sr-toast {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  z-index: 2000;
+  width: min(600px, 90%);
+  transform: translateX(-50%);
+}

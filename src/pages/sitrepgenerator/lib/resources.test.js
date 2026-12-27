@@ -45,6 +45,7 @@ describe('SES Resources fetch', () => {
     vm.hqs.add({ Id: 2, Name: 'Other Unit' });
     await vm.setToken('t');
     await vm.fetchResources();
+    expect(vm.fetchNotice()).toBe(true);
     const [units, , , ctx] = search.mock.calls[0];
     expect([units, ctx.statusTypes]).toEqual([[{ Id: '1' }, { Id: '2' }], [3]]);
     const resources = vm.sections[2].blocks[0];
