@@ -2812,7 +2812,8 @@ body.dark-mode .hq-coverage-watermark.is-visible {
      one field that matters most, so it keeps a floor of its own: without
      one, the other tracks' floors leave it nothing on a phone. */
   --team-cols: 30px /* chevron */ 30px /* pin */ minmax(80px, 1fr) /* callsign */ minmax(78px, 150px)
-    /* status: fits "Stood down", the time pill beside or under it */ minmax(40px, 56px) /* HQ: fits the heading and sort arrow */ minmax(96px, 100px) /* tasking: fits the "ETA +59m" chip */ 140px; /* actions (fixed) */
+    /* status: fits "Stood down", the time pill beside or under it */ minmax(40px, 56px) /* HQ: fits the heading and sort arrow */ minmax(96px, 100px) /* tasking: fits the "ETA +59m" chip */ minmax(110px, 170px)
+    /* members */ 140px; /* actions (fixed) */
 }
 
 /* header */
@@ -2840,7 +2841,7 @@ body.dark-mode .hq-coverage-watermark.is-visible {
    collapse into one menu button. */
 .team-table-container.is-compact .teams {
   --team-cols: 30px /* chevron */ 30px /* pin */ minmax(80px, 1fr) /* callsign */ minmax(44px, 56px)
-    /* status */ minmax(40px, 56px) /* HQ */ minmax(36px, 64px) /* task count */ 44px; /* actions */
+    /* status */ minmax(40px, 56px) /* HQ */ minmax(36px, 64px) /* task count */ minmax(60px, 1fr) /* members */ 44px; /* actions */
 }
 .team-status-short,
 .team-count-short,
@@ -2891,7 +2892,8 @@ body.dark-mode .hq-coverage-watermark.is-visible {
 }
 
 /* Allow long values to wrap onto multiple lines */
-.team-cell--callsign {
+.team-cell--callsign,
+.team-cell--leader {
   white-space: normal;
   text-overflow: ellipsis;
   overflow: hidden;

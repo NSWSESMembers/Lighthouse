@@ -11,6 +11,7 @@ The Team Register is in the top left of LAD. It lists all filtered teams. Each r
 - Status, with a pill showing how many whole hours the team has been in it, e.g. **<1h** or **3h**. For **Activated** teams it turns yellow at 10 hours and red at 12. Hover over it to see when the status started.
 - HQ (assigned HQ)
 - Tasking: current active taskings (Tasked, Enroute, Onsite and Offsite), with the team's soonest [ETA or ETC](tasking.md#arrival-and-completion-times) underneath
+- Members: the team leader and how many others are on the team, e.g. Alex Nguyen + 4
 
 Sort by Callsign, Status, HQ or Tasking by clicking the column heading; click again to swap between ascending and descending. The order updates as teams change, so a team moves when its status or number of taskings changes.
 
