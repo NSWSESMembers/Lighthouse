@@ -218,7 +218,7 @@
                         <div class="sr-event-search">
                             <input type="text" class="form-control form-control-sm" id="sr-number" autocomplete="off"
                                 placeholder="Search by event number or name"
-                                data-bind="textInput: events.query, event: { keydown: events.onKeydown, blur: events.onBlur }">
+                                data-bind="textInput: events.query, event: { focus: events.open, click: events.open, keydown: events.onKeydown, blur: events.onBlur }">
                             <div class="list-group sr-event-results" data-bind="visible: events.results().length">
                                 <!-- ko foreach: events.results -->
                                 <button type="button" class="list-group-item list-group-item-action py-1"

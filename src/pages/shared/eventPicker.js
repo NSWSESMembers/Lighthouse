@@ -1,6 +1,7 @@
 /*
   A text box that searches Beacon's events (by number or name) as it is typed
-  into. What's typed is the value; choosing a suggestion replaces it.
+  into, and lists the newest ones when it is clicked. What's typed is the value;
+  choosing a suggestion replaces it.
 */
 
 import ko from 'knockout';
@@ -10,10 +11,11 @@ const DELAY = 250;
 /**
  * @param {object} deps
  * @param {(query: string) => Promise<object[]>} deps.search  Beacon events
+ * @param {() => Promise<object[]>} deps.recent  the newest events
  * @param {ko.Observable<string>} deps.value  what the box holds
  * @param {(event: {number: string, name: string}) => void} deps.choose
  */
-export function eventPicker({ search, value, choose }) {
+export function eventPicker({ search, recent, value, choose }) {
   const results = ko.observableArray([]);
   const message = ko.observable('');
   const active = ko.observable(-1);
@@ -28,10 +30,10 @@ export function eventPicker({ search, value, choose }) {
     active(-1);
   };
 
-  async function run(text) {
+  async function run(fetch, none) {
     const mine = ++latest;
     try {
-      const found = await search(text);
+      const found = await fetch();
       if (mine !== latest) return;
       const events = found.filter((e) => e.Identifier || e.Name);
       active(-1);
@@ -49,7 +51,7 @@ export function eventPicker({ search, value, choose }) {
           };
         }),
       );
-      message(events.length ? '' : 'No event found. What you typed is kept.');
+      message(events.length ? '' : none);
     } catch (err) {
       if (mine !== latest) return;
       console.error('Event search failed', err);
@@ -58,7 +60,16 @@ export function eventPicker({ search, value, choose }) {
     }
   }
 
+  const showRecent = () => run(recent, '');
+
+  // Whatever is already listed stays; a click doesn't swap it for the newest.
+  const open = () => {
+    if (!results().length) showRecent();
+    return true;
+  };
+
   return {
+    open,
     results,
     message,
     query: ko.pureComputed({
@@ -67,7 +78,9 @@ export function eventPicker({ search, value, choose }) {
         if (text === value()) return;
         value(text);
         close();
-        if (text.trim().length >= 2) timer = setTimeout(() => run(text.trim()), DELAY);
+        const wanted = text.trim();
+        if (wanted.length < 2) showRecent();
+        else timer = setTimeout(() => run(() => search(wanted), 'No event found. What you typed is kept.'), DELAY);
       },
     }),
     onKeydown(_data, event) {

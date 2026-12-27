@@ -6,10 +6,10 @@ import { eventPicker } from './eventPicker.js';
 describe('eventPicker', () => {
   afterEach(() => vi.useRealTimers());
 
-  const make = (search) => {
+  const make = (search, recent = async () => []) => {
     const value = ko.observable('');
     const choose = vi.fn();
-    return { value, choose, picker: eventPicker({ search, value, choose }) };
+    return { value, choose, picker: eventPicker({ search, recent, value, choose }) };
   };
 
   it('keeps what is typed, searches after a pause and hands over the chosen event', async () => {
@@ -38,6 +38,20 @@ describe('eventPicker', () => {
     picker.onBlur();
     expect(value()).toBe('not-real');
     expect(choose).not.toHaveBeenCalled();
+  });
+
+  it('lists the newest events on a click, and again once the box is cleared', async () => {
+    const recent = vi.fn(async () => [{ Id: 2, Identifier: '9/0002', Name: 'Demo Flood' }]);
+    const { picker } = make(async () => [], recent);
+    picker.open();
+    await Promise.resolve();
+    expect(picker.results().map((r) => r.label)).toEqual(['9/0002 — Demo Flood']);
+    picker.open();
+    expect(recent).toHaveBeenCalledTimes(1);
+    picker.query('z');
+    picker.query('');
+    await Promise.resolve();
+    expect(picker.results()).toHaveLength(1);
   });
 
   it('says when nothing is found, and when Beacon can’t be searched', async () => {

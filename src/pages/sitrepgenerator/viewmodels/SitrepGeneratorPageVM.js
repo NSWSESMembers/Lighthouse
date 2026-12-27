@@ -120,6 +120,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
   // The Event Number box searches Beacon; choosing an event names it too.
   self.events = eventPicker({
     search: async (query) => (await deps.client.events.search(query, ctx())).results,
+    recent: async () => (await deps.client.events.recent(ctx())).results,
     value: self.details.eventNumber,
     choose: ({ number, name }) => {
       if (number) self.details.eventNumber(number);
