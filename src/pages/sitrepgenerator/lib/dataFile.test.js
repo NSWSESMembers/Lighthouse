@@ -33,7 +33,7 @@ describe('SITREP data file', () => {
     expect(second.hazards()).toHaveLength(1);
     expect(second.sections[1].blocks[1].include()).toBe(false);
     expect(second.sections[2].added()[0].heading()).toBe('Demo heading');
-    expect(second.charts.map((c) => c.ticked())).toEqual([false, true, false, false]);
+    expect(second.charts.map((c) => c.ticked())).toEqual([false, true, false, false, false, false]);
     expect(second.unsaved()).toBe(false);
   });
 

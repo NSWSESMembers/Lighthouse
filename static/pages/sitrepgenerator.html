@@ -67,7 +67,8 @@
         <main class="sr-panel sr-main">
             <div class="d-flex align-items-baseline gap-2 flex-wrap">
                 <h2 class="h5 mb-0 me-auto" data-bind="visible: onDetails">Event details</h2>
-                <h2 class="h5 mb-0 me-auto" data-bind="visible: sectionName, text: sectionName"></h2>
+                <h2 class="h5 mb-0" data-bind="visible: sectionName, text: sectionName"></h2>
+                <span class="small text-body-secondary me-auto" id="sr-section-period" data-bind="text: sectionPeriod"></span>
                 <span class="small text-body-secondary" data-bind="text: stepText"></span>
             </div>
             <!-- ko with: section -->
@@ -84,10 +85,8 @@
                             aria-label="Block heading" data-bind="textInput: heading, hasFocus: focus, css: { 'sr-heading-new': headingNew }">
                         <!-- /ko -->
                         <!-- ko if: isResources -->
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="sr-fetch-resources"
-                            data-bind="click: $root.fetchResources, disable: $root.resourcesLoading">Fetch</button>
                         <span class="small text-body-secondary" role="status"
-                            data-bind="visible: $root.resourcesLoading">Getting teams…</span>
+                            data-bind="visible: $root.resourcesLoading">Getting teams and members…</span>
                         <span class="small text-danger" role="alert"
                             data-bind="visible: $root.resourcesError, text: $root.resourcesError"></span>
                         <span class="small text-body-secondary" role="status"
@@ -112,7 +111,7 @@
                     </details>
                     <!-- /ko -->
                     <!-- ko if: isText -->
-                    <div data-bind="richText: { value: html, location: location, hint: hint, label: label, colour: true }, redSince: since"></div>
+                    <div data-bind="richText: { value: html, location: location, hint: hint, label: label, colour: true, action: action, bullet: bullet }, redSince: since"></div>
                     <!-- /ko -->
                     <!-- ko if: isWarnings -->
                     <div class="sr-sub">

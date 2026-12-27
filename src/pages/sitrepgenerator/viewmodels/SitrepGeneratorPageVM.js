@@ -11,6 +11,7 @@ import { dataFileText, readDataFile } from '../lib/dataFile.js';
 import { CHARTS, breakdown, loadFacts } from '../lib/statistics.js';
 import { drawChart } from '../lib/chartImage.js';
 import { fetchActiveTeams, resourceLines, withResourceLines } from '../lib/resources.js';
+import { countFieldMembers, fetchMemberActivity } from '../lib/memberActivity.js';
 import { BOM_HEADING, HAZARDS_HEADING, hazardHtml } from '../lib/warnings.js';
 import { GAUGE_KEYS, RIVER_STATES, riversIncomplete, timeText, writtenRivers } from '../lib/rivers.js';
 import { linkedWarnings, syncLinks, warningsDialog } from './warningsDialog.js';
@@ -263,6 +264,23 @@ export function SitrepGeneratorPageVM(deps = {}) {
   self.resourcesLoading = ko.observable(false);
   self.resourcesError = ko.observable('');
   self.resourcesNote = ko.observable('');
+  // The reporting period's unique members, or null (saying why) if it can't be had.
+  async function membersInPeriod() {
+    const q = query();
+    if (!q) {
+      self.resourcesNote('Set the reporting period to count the members active during it.');
+      return null;
+    }
+    try {
+      const csv = await fetchMemberActivity(deps.fetch || fetch.bind(globalThis), { ...q, source: deps.params.source });
+      return countFieldMembers(csv, self.hqs.selected().map((hq) => hq.name));
+    } catch (error) {
+      console.error('SITREP Generator: couldn’t count the members in the period', error);
+      self.resourcesError('Couldn’t get the period’s members from the Member Activity report. Check you’re signed in to Beacon.');
+      return null;
+    }
+  }
+
   self.fetchResources = async () => {
     const hqIds = self.hqs.selected().map((hq) => hq.id);
     if (self.resourcesLoading() || !hqIds.length) return;
@@ -270,13 +288,16 @@ export function SitrepGeneratorPageVM(deps = {}) {
     self.resourcesError('');
     self.resourcesNote('');
     try {
-      const teams = await fetchActiveTeams(deps.client, { hqIds, now: new Date() }, ctx());
+      const [teams, inPeriod] = await Promise.all([
+        fetchActiveTeams(deps.client, { hqIds, now: new Date() }, ctx()),
+        membersInPeriod(),
+      ]);
       const field = self.sections.flatMap((s) => s.blocks).find((b) => b.isResources);
-      const lines = resourceLines(teams);
+      const lines = resourceLines(teams, inPeriod);
       // On a follow-on issue, fetched totals are new whether or not they moved.
       self.fresh(self.previous() ? lines : []);
       field.html(withResourceLines(field.html(), lines));
-      if (!lines.length) self.resourcesNote('No active teams found.');
+      if (!lines.length && !self.resourcesNote()) self.resourcesNote('No active field teams found.');
     } catch (error) {
       console.error('SITREP Generator: couldn’t get the teams', error);
       self.resourcesError('Couldn’t get the teams from Beacon.');
@@ -369,6 +390,8 @@ export function SitrepGeneratorPageVM(deps = {}) {
       isWarnings,
       isText: !isStats && !isWarnings,
       isResources: title === 'SES Resources',
+      // The mandatory lists; the two narratives are written as prose.
+      bullet: required && title !== 'Current Situation' && title !== 'Prognosis',
       label: title || 'Block text',
       heading: ko.observable(''),
       focus: ko.observable(false),
@@ -376,6 +399,10 @@ export function SitrepGeneratorPageVM(deps = {}) {
       include: ko.observable(required),
       location: self.details.location,
     };
+    // SES Resources' own button, in its editor's toolbar.
+    block.action = block.isResources
+      ? { id: 'sr-fetch-resources', text: 'Fetch Field Team Data', run: () => self.fetchResources(), busy: self.resourcesLoading }
+      : null;
     block.problem = isStats
       ? self.statsProblem
       : ko.pureComputed(() => {
@@ -456,6 +483,9 @@ export function SitrepGeneratorPageVM(deps = {}) {
   self.onDetails = ko.pureComputed(() => self.step() === 0);
   self.section = ko.pureComputed(() => self.sections[self.step() - 1] || null);
   self.sectionName = ko.pureComputed(() => self.section()?.name || '');
+  // Beside the Resources heading: the period its fetched total covers.
+  self.sectionPeriod = ko.pureComputed(() =>
+    (self.sectionName() === 'Resources' ? self.periodText() || 'No reporting period set in Event details.' : ''));
   self.stepText = ko.pureComputed(() => `Step ${self.step() + 1} of ${SECTIONS.length + 1}`);
   self.hasNext = ko.pureComputed(() => self.step() < SECTIONS.length);
   self.nextText = ko.pureComputed(() => `Next: ${SECTIONS[self.step()]?.[0] || ''}`);
