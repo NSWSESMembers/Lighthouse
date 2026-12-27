@@ -12,6 +12,19 @@ describe('SitrepGeneratorPageVM', () => {
     expect(vm.subtitle()).toBe('SITREP 1 · EV-0001 · Demo Storm · Demo City');
   });
 
+  it('searches events from the Event Number box and fills in the name of the one chosen', async () => {
+    vi.useFakeTimers();
+    const search = vi.fn(async () => ({ results: [{ Id: 3, Identifier: '9/0001', Name: 'Demo Storm' }] }));
+    const vm = new SitrepGeneratorPageVM({ params: { host: 'h', userId: '1' }, client: { events: { search } } });
+    vm.setToken('t');
+    vm.events.query('demo');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(search).toHaveBeenCalledWith('demo', { host: 'h', userId: '1', token: 't' });
+    vm.events.results()[0].choose();
+    expect([vm.details.eventNumber(), vm.details.eventName()]).toEqual(['9/0001', 'Demo Storm']);
+    vi.useRealTimers();
+  });
+
   it('asks Beacon for a zone’s headquarters with the page’s token', async () => {
     const children = vi.fn(async () => [{ Id: 2, Name: 'Demo Unit' }]);
     const vm = new SitrepGeneratorPageVM({ params: { host: 'h', userId: '1' }, client: { entities: { children } } });

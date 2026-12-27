@@ -34,7 +34,7 @@ Two new tools under **Community Projects** in the Lighthouse menu. Both are stil
 
 ### SITREP Generator
 
-- Write a Situation Report with incident statistics and warnings, export it as Word, PDF and a data file, and start the next issue from that file, with what’s new or changed in red. **SES Resources** → **Fetch Field Team Data** counts the active field teams, and the members in the field during the reporting period. Storm damage and hazard tag charts can be added to the statistics. See the [SITREP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/sitrep/).
+- Write a Situation Report with incident statistics and warnings (search for the event by number or name and its name is filled in for you), export it as Word, PDF and a data file, and start the next issue from that file, with what’s new or changed in red. **SES Resources** → **Fetch Field Team Data** counts the active field teams, and the members in the field during the reporting period. Storm damage and hazard tag charts can be added to the statistics. See the [SITREP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/sitrep/).
 
 ## Incident photos on the map
 

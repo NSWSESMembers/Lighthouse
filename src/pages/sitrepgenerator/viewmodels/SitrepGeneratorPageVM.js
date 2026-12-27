@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-this-alias */
 import ko from 'knockout';
 import moment from 'moment';
+import { eventPicker } from '../../shared/eventPicker.js';
 import { hqPicker } from '../../shared/hqPicker.js';
 import { documentHtml, fileName, nextReportText, periodText, whenText, written } from '../lib/document.js';
 import { markNew, uncoloured } from '../lib/changes.js';
@@ -72,7 +73,7 @@ const REQUIRED = {
  * @param {string|null} [deps.hqName]  the HQ selected in Beacon
  * @param {string} [deps.guideUrl]  the user guide for this build
  * @param {{host: string, userId: string, hqIds?: string[]}} [deps.params]
- * @param {object} [deps.client]  BeaconClient (entities.search, .children and .get; job.search; team.search)
+ * @param {object} [deps.client]  BeaconClient (events.search; entities.search, .children and .get; job.search; team.search)
  * @param {(title: string, data: object) => string} [deps.drawChart]  a pie as an image URL
  * @param {(message: object) => Promise<object>} [deps.sendMessage]  to the background script
  * @param {(url: string) => Promise<boolean>} [deps.requestPermission]  called from a click
@@ -115,6 +116,16 @@ export function SitrepGeneratorPageVM(deps = {}) {
 
   self.token = ko.observable(null);
   const ctx = () => ({ host: deps.params.host, userId: deps.params.userId, token: self.token() });
+
+  // The Event Number box searches Beacon; choosing an event names it too.
+  self.events = eventPicker({
+    search: async (query) => (await deps.client.events.search(query, ctx())).results,
+    value: self.details.eventNumber,
+    choose: ({ number, name }) => {
+      if (number) self.details.eventNumber(number);
+      if (name) self.details.eventName(name);
+    },
+  });
 
   /* The headquarters the report covers. */
   self.hqs = hqPicker({
