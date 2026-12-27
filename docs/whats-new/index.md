@@ -22,6 +22,14 @@ Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Teams at a glance on incidents
+
+*Development Preview · not yet released*
+
+### Lighthouse Aided Dispatch (LAD)
+
+- Hover over an incident's status in the Incident Register to see its teams, grouped by tasking status, with how long ago each status was set. See [Incident Register](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register/).
+
 ## Team History and time in status
 
 *Development Preview · not yet released*

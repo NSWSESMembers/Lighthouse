@@ -5,8 +5,12 @@
  *
  * Shows a fixed-position tooltip instantly on hover (0.1s fade).
  * Works inside overflow:hidden / scroll containers.
+ *
+ * data-bind="taskingsTooltip: job" shows the same bubble with the incident's
+ * teams grouped by tasking status, built only when hovered.
  */
 import ko from 'knockout';
+import { taskingHintGroups } from '../utils/taskingHintGroups.js';
 
 
 let bubble = null;
@@ -20,10 +24,14 @@ function getBubble() {
     return bubble;
 }
 
-function showTip(el, text) {
-    if (!text) return;
+// content is a string, or a DOM node for a laid-out hint
+function showTip(el, content) {
+    if (!content) return;
     const b = getBubble();
-    b.textContent = text;
+    const rich = content instanceof Node;
+    b.classList.toggle('fast-tooltip-bubble--rich', rich);
+    if (rich) b.replaceChildren(content);
+    else b.textContent = content;
     b.classList.remove('show');
 
     const rect = el.getBoundingClientRect();
@@ -40,6 +48,10 @@ function showTip(el, text) {
     let left = rect.right - bRect.width;
 
     if (top < 4) top = rect.bottom + 6;
+    // a tall hint may fit neither above nor below: keep it in the window
+    if (top + bRect.height > window.innerHeight - 4) {
+        top = Math.max(4, window.innerHeight - bRect.height - 4);
+    }
     if (left < 4) left = 4;
     if (left + bRect.width > window.innerWidth - 4) {
         left = window.innerWidth - bRect.width - 4;
@@ -88,5 +100,44 @@ ko.bindingHandlers.fastTooltip = {
     },
     update: function () {
         // text is read live on mouseenter, nothing to do here
+    }
+};
+
+function textEl(tag, className, text) {
+    const e = document.createElement(tag);
+    e.className = className;
+    e.textContent = text;
+    return e;
+}
+
+function taskingsHint(job) {
+    const hint = document.createElement('div');
+    hint.appendChild(textEl('div', 'taskings-hint__title', job.statusName.peek()));
+
+    const groups = taskingHintGroups(job.taskings.peek());
+    if (!groups.length && job.taskingLoading.peek()) {
+        hint.appendChild(textEl('div', 'taskings-hint__row', 'Loading taskings\u2026'));
+    }
+    for (const group of groups) {
+        hint.appendChild(textEl('span', `badge ${group.colorClass}`, group.label));
+        for (const { callsign, ago } of group.rows) {
+            const row = textEl('div', 'taskings-hint__row', '');
+            row.append(textEl('span', '', callsign), textEl('span', 'taskings-hint__ago', ago));
+            hint.appendChild(row);
+        }
+    }
+    return hint;
+}
+
+// Mouse and pen only: on touch, the tap opens the menu under the hint.
+ko.bindingHandlers.taskingsTooltip = {
+    init: function (element, valueAccessor) {
+        element.addEventListener('mouseenter', function () {
+            if (lastPointerWasTouch || element.getAttribute('aria-expanded') === 'true') return;
+            showTip(element, taskingsHint(valueAccessor()));
+        });
+        element.addEventListener('mouseleave', hideTip);
+        element.addEventListener('click', hideTip);
+        ko.utils.domNodeDisposal.addDisposeCallback(element, hideTip);
     }
 };

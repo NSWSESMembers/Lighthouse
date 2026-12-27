@@ -5091,6 +5091,30 @@ body.dark-mode .ops-log-status-details {
 .dark-mode .fast-tooltip-bubble {
   background: #555;
 }
+/* Incident status hint: teams under a pill for each tasking status */
+.fast-tooltip-bubble--rich {
+  min-width: 150px;
+  text-align: left;
+}
+.taskings-hint__title {
+  font-weight: 700;
+}
+.fast-tooltip-bubble--rich .badge {
+  display: inline-block;
+  margin: 6px 0 2px;
+}
+.fast-tooltip-bubble--rich .badge.bg-info,
+.fast-tooltip-bubble--rich .badge.bg-warning {
+  color: #000;
+}
+.taskings-hint__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.taskings-hint__ago {
+  opacity: 0.75;
+}
 
 /* Sector dropdown button */
 .sector-dropdown-btn {
