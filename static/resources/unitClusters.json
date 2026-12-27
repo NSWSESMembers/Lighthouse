@@ -200,8 +200,8 @@
     "clusterName": "Central Hunter"
   },
   "City of Newcastle": {
-    "clusterCode": "LHC",
-    "clusterName": "Lower Hunter"
+    "clusterCode": "HCC",
+    "clusterName": "Hunter Coast"
   },
   "City of Sydney": {
     "clusterCode": "CYC",
@@ -324,8 +324,8 @@
     "clusterName": "Talbragar"
   },
   "Dungog": {
-    "clusterCode": "LNC",
-    "clusterName": "Lower Hunter Northern"
+    "clusterCode": "CHC",
+    "clusterName": "Central Hunter"
   },
   "Eden": {
     "clusterCode": "SAC",
@@ -515,7 +515,7 @@
     "clusterCode": "RVC",
     "clusterName": "Richmond Valley"
   },
-  "Lachlan HQ Unit": {
+  "Lachlan Capability Unit": {
     "clusterCode": "SZC",
     "clusterName": "Southern Capability"
   },
@@ -659,11 +659,11 @@
     "clusterCode": "MEC",
     "clusterName": "Mehi"
   },
-  "Murray HQ Unit": {
+  "Murray Capability Unit": {
     "clusterCode": "SZC",
     "clusterName": "Southern Capability"
   },
-  "Murrumbidgee HQ Unit": {
+  "Murrumbidgee Capability Unit": {
     "clusterCode": "SZC",
     "clusterName": "Southern Capability"
   },
@@ -772,8 +772,8 @@
     "clusterName": "Hastings"
   },
   "Port Stephens": {
-    "clusterCode": "LNC",
-    "clusterName": "Lower Hunter Northern"
+    "clusterCode": "HCC",
+    "clusterName": "Hunter Coast"
   },
   "Portland": {
     "clusterCode": "CFC",
@@ -786,10 +786,6 @@
   "Randwick": {
     "clusterCode": "CYC",
     "clusterName": "City"
-  },
-  "Richmond Tweed Region HQ Unit": {
-    "clusterCode": "",
-    "clusterName": ""
   },
   "Ryde": {
     "clusterCode": "NCC",
@@ -808,8 +804,8 @@
     "clusterName": "Southern Illawarra"
   },
   "Singleton": {
-    "clusterCode": "CHC",
-    "clusterName": "Central Hunter"
+    "clusterCode": "UHC",
+    "clusterName": "Upper Hunter"
   },
   "Snowy River": {
     "clusterCode": "SMC",
@@ -822,10 +818,6 @@
   "South West Rocks": {
     "clusterCode": "KNC",
     "clusterName": "Kempsey Nambucca"
-  },
-  "Southern Highlands Region Unit": {
-    "clusterCode": "SEZ",
-    "clusterName": "South Eastern Zone"
   },
   "St Georges Basin": {
     "clusterCode": "SVC",
@@ -896,8 +888,8 @@
     "clusterName": "Central Murray"
   },
   "Tomaree": {
-    "clusterCode": "LNC",
-    "clusterName": "Lower Hunter Northern"
+    "clusterCode": "HCC",
+    "clusterName": "Hunter Coast"
   },
   "Trundle": {
     "clusterCode": "BDC",
@@ -936,8 +928,8 @@
     "clusterName": "Hume"
   },
   "Urbenville": {
-    "clusterCode": "NEC",
-    "clusterName": "New England"
+    "clusterCode": "RVC",
+    "clusterName": "Richmond Valley"
   },
   "Urunga": {
     "clusterCode": "COC",
