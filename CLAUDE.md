@@ -186,7 +186,7 @@ The LAD user guide (`docs/lad/`), the Incident Statistics guide
 (`docs/stats/`), the Incident Summary guide (`docs/summary/`), the Incident
 Export guide (`docs/export/`), the NITC Export guide (`docs/nitc/`), the Team
 Summary guide (`docs/teams/`), the IAP Generator guide (`docs/iap/`), the SITREP
-Generator guide (`docs/sitrep/`) and What's New
+Generator guide (`docs/sitrep/`), the one-page Quick Reference Guides (`docs/quick/`) and What's New
 (`docs/whats-new/index.md`) are synced to the website when a store build is published: `publish_prod.yml`
 (`master`) updates the stable copy, `publish_dev.yml` (`master-dev`) the Development
 Preview. For user-visible changes,

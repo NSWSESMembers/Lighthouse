@@ -12,6 +12,7 @@ These folders are published to <https://lighthouse.ses.nsw.gov.au>:
 | `docs/teams/` | [/guides/teams/](https://lighthouse.ses.nsw.gov.au/guides/teams/), the Team Summary guide |
 | `docs/iap/` | [/guides/iap/](https://lighthouse.ses.nsw.gov.au/guides/iap/), the IAP Generator guide |
 | `docs/sitrep/` | [/guides/sitrep/](https://lighthouse.ses.nsw.gov.au/guides/sitrep/), the SITREP Generator guide |
+| `docs/quick/` | [Quick Reference Guides](https://lighthouse.ses.nsw.gov.au/guides.html#quick-reference) at `/guides/quick/<name>.html`, one printed page per topic |
 | `docs/whats-new/` | [/whats-new/](https://lighthouse.ses.nsw.gov.au/whats-new/), changes in each release (the home page shows the latest three) |
 | `docs/privacy/` | [/privacy/](https://lighthouse.ses.nsw.gov.au/privacy/), the privacy policy linked from the Chrome Web Store listing |
 
@@ -19,8 +20,8 @@ There are two copies of each, one per release channel:
 
 | Branch | Extension | Published at |
 | --- | --- | --- |
-| `master` | Lighthouse (Chrome Web Store release) | `/guides/lad/`, `/guides/stats/`, `/guides/summary/`, `/guides/export/`, `/guides/nitc/`, `/guides/teams/`, `/guides/iap/`, `/guides/sitrep/`, `/whats-new/`, `/privacy/` |
-| `master-dev` | Lighthouse Development Preview | `/preview/guides/lad/`, `/preview/guides/stats/`, `/preview/guides/summary/`, `/preview/guides/export/`, `/preview/guides/nitc/`, `/preview/guides/teams/`, `/preview/guides/iap/`, `/preview/guides/sitrep/`, `/preview/whats-new/`, `/preview/privacy/` |
+| `master` | Lighthouse (Chrome Web Store release) | `/guides/lad/`, `/guides/stats/`, `/guides/summary/`, `/guides/export/`, `/guides/nitc/`, `/guides/teams/`, `/guides/iap/`, `/guides/sitrep/`, `/guides/quick/`, `/whats-new/`, `/privacy/` |
+| `master-dev` | Lighthouse Development Preview | `/preview/guides/lad/`, `/preview/guides/stats/`, `/preview/guides/summary/`, `/preview/guides/export/`, `/preview/guides/nitc/`, `/preview/guides/teams/`, `/preview/guides/iap/`, `/preview/guides/sitrep/`, `/preview/guides/quick/`, `/preview/whats-new/`, `/preview/privacy/` |
 
 Both copies come from the same files, so you only ever write the docs once. A
 change shows up in each copy when that channel's build is published to the
@@ -40,8 +41,8 @@ When a build is published to the store
 [Sync Docs to Website](../.github/workflows/sync_website_docs.yml) workflow copies the docs
 into
 [NSWSESMembers/lighthouse.ses.nsw.gov.au](https://github.com/NSWSESMembers/lighthouse.ses.nsw.gov.au):
-`master` into `guides/lad/`, `guides/stats/`, `guides/summary/`, `guides/export/`, `guides/nitc/`, `guides/teams/`, `guides/iap/`, `guides/sitrep/`, `whats-new/` and `privacy/`, `master-dev` into
-`preview/guides/lad/`, `preview/guides/stats/`, `preview/guides/summary/`, `preview/guides/export/`, `preview/guides/nitc/`, `preview/guides/teams/`, `preview/guides/iap/`, `preview/guides/sitrep/`, `preview/whats-new/` and `preview/privacy/`. GitHub Pages then builds it with Jekyll. The page layouts
+`master` into `guides/lad/`, `guides/stats/`, `guides/summary/`, `guides/export/`, `guides/nitc/`, `guides/teams/`, `guides/iap/`, `guides/sitrep/`, `guides/quick/`, `whats-new/` and `privacy/`, `master-dev` into
+`preview/guides/lad/`, `preview/guides/stats/`, `preview/guides/summary/`, `preview/guides/export/`, `preview/guides/nitc/`, `preview/guides/teams/`, `preview/guides/iap/`, `preview/guides/sitrep/`, `preview/guides/quick/`, `preview/whats-new/` and `preview/privacy/`. GitHub Pages then builds it with Jekyll. The page layouts
 and styles live in the website repo (`_layouts/`, `assets/site.css`), not here.
 
 So each guide only describes features users of that build actually have. Merging
@@ -101,6 +102,15 @@ Incident Export (`docs/export/`), NITC Export (`docs/nitc/`) or Team Summary (`d
    `npm run teamsummary:shots -- --out docs/teams/images`
    ([scripts/teamsummary-docs](../scripts/teamsummary-docs/README.md)).
 
+## Quick reference guides
+
+Each file in [`quick/`](quick/) is a one-page summary of a feature that already has
+a section in a full guide. Add a Markdown file with `title`, `description`,
+`nav_order` and `icon` (a name from the website's `_includes/guide-icon.html`) in
+its front matter and it gets a card on the User Guides page. Leave out the `#`
+heading, as the layout adds it. Keep it to one A4 page when printed, and update it
+with the full guide when the feature changes.
+
 ## Conventions
 
 - Every page starts with front matter:
@@ -133,6 +143,7 @@ rsync -a --delete docs/nitc/ ../lighthouse.ses.nsw.gov.au/guides/nitc/
 rsync -a --delete docs/teams/ ../lighthouse.ses.nsw.gov.au/guides/teams/
 rsync -a --delete docs/iap/ ../lighthouse.ses.nsw.gov.au/guides/iap/
 rsync -a --delete docs/sitrep/ ../lighthouse.ses.nsw.gov.au/guides/sitrep/
+rsync -a --delete docs/quick/ ../lighthouse.ses.nsw.gov.au/guides/quick/
 rsync -a --delete docs/whats-new/ ../lighthouse.ses.nsw.gov.au/whats-new/
 rsync -a --delete docs/privacy/ ../lighthouse.ses.nsw.gov.au/privacy/
 # or, to preview the Development Preview copy, sync into preview/guides/lad/ and
