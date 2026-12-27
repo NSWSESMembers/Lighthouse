@@ -1036,6 +1036,20 @@ const SHOTS = {
   'spotlight-log-1': spotlightShot('log '),
   'spotlight-log-2': spotlightShot('log 2610-1201', spotlightBox),
 
+  // The teams hint on the Status cell of the incident with the most taskings.
+  'incident-status-hint': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await settle(page, 1500);
+      const id = await page.evaluate(() => [...document.querySelectorAll('tr.job-row')]
+        .map(row => ko.dataFor(row))
+        .sort((a, b) => b.taskings().length - a.taskings().length)[0].identifier());
+      await page.locator('tr.job-row', { hasText: id }).locator('.jobstatus-dropdown-btn').hover();
+      await settle(page, 600);
+    },
+    target: (page) => unionOf(page, '.fast-tooltip-bubble, .jobstatus-dropdown-btn:hover', 8),
+  },
+
   'spotlight-status': {
     run: async (page) => {
       await openSpotlight(page, 'onsite dem02');

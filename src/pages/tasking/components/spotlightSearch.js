@@ -3,7 +3,7 @@ import ko from "knockout";
 import { assetCapabilityName, assetCapabilityCode } from "./asset_icon.js";
 import { showAlert } from "./windowAlert.js";
 import { escapeHtml } from "../../../shared/feedHtml.js";
-import { STATUS_ORDER } from "../utils/taskingHintGroups.js";
+import { taskingStatusLabel } from "../utils/taskingHintGroups.js";
 import { statusColorClass } from "../models/Tasking.js";
 import { describeBeaconError, isUncertainFailure } from "../utils/beaconError.js";
 import { STATUS_COMMANDS, parseMinutes, splitFollowUp, planStatusChange, estimatePreview, statusDraft } from "../utils/spotlightStatusCommand.js";
@@ -195,13 +195,15 @@ export function findTasking(teamVm, jobVm, accepts) {
     }) || null;
 }
 
+const findStatusCommand = (name) => STATUS_COMMANDS.find(c => c.name === name);
+
 /** The status of the team's tasking on the incident, as a suggestion's badge. */
 function taskingStatusBadge(teamVm, jobVm) {
     const tasking = findTasking(teamVm, jobVm, t => !t.cannotUpdateStatus())
         || findTasking(teamVm, jobVm, () => true);
     const status = tasking ? safeStr(tasking.currentStatus) : "";
     return {
-        badge: STATUS_ORDER.find(s => s.key === status)?.label || status || "Tasked",
+        badge: taskingStatusLabel(status) || "Tasked",
         badgeClass: statusColorClass(status || "Tasked"),
     };
 }
@@ -431,7 +433,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
 
     self.isOrderlessCommand = ko.pureComputed(() => {
         const c = (self.commandName() || "").toLowerCase();
-        return c === "task" || c === "radio" || STATUS_COMMANDS.some(s => s.name === c);
+        return c === "task" || c === "radio" || !!findStatusCommand(c);
     });
 
     self.commandNeedsOnlyJob = ko.pureComputed(() => {
@@ -1482,7 +1484,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
     }
 
     function executeStatus({ cmd, team, job, kind, minutes, radio }) {
-        const command = STATUS_COMMANDS.find(c => c.name === cmd);
+        const command = findStatusCommand(cmd);
         // checked again here: the team may have moved on since the row was shown
         const tasking = findTasking(team, job, ts => !!planStatusChange(ts, command));
         const plan = tasking && planStatusChange(tasking, command);
@@ -1535,7 +1537,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                 if (r.ref?.cmd === "find" && r.ref?.asset) { executeFind(r.ref.asset); return; }
                 if (r.ref?.cmd === "msg" && r.ref?.team) { executeMsg(r.ref.team); return; }
                 if (r.ref?.cmd === "radio") { executeRadio(r.ref.team, r.ref.job); return; }
-                if (STATUS_COMMANDS.some(c => c.name === r.ref?.cmd)) { executeStatus(r.ref); return; }
+                if (findStatusCommand(r.ref?.cmd)) { executeStatus(r.ref); return; }
                 if (r.ref?.cmd === "task" && r.ref?.team && r.ref?.job) { executeTask(r.ref.team, r.ref.job, r.ref.radio); return; }
             }
 
@@ -1615,7 +1617,7 @@ export function SpotlightSearchVM({ rootVm, getTeams, getJobs }) {
                     if (j) { executeLog(j); return true; }
                 }
 
-                if (STATUS_COMMANDS.some(c => c.name === cmd)) {
+                if (findStatusCommand(cmd)) {
                     const row = self.results().find(r => r.kind === "Execute");
                     if (row) { executeStatus(row.ref); return true; }
                 }

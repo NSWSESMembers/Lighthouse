@@ -6,6 +6,11 @@ export const STATUS_ORDER = [
     { key: "Untasked", label: "Untasked" },
 ];
 
+/** "En route" for "Enroute"; a status we don't know is shown as it is. */
+export function taskingStatusLabel(status) {
+    return STATUS_ORDER.find(s => s.key === status)?.label || status;
+}
+
 /**
  * An incident's taskings grouped by status, for the hint on its Status cell.
  * Everything is read with peek(), so building it subscribes to nothing.
@@ -33,7 +38,7 @@ export function taskingHintGroups(taskings, now = Date.now()) {
     return [...byStatus.keys()]
         .sort((a, b) => rank(a) - rank(b))
         .map(status => ({
-            label: STATUS_ORDER[rank(status)]?.label || status,
+            label: taskingStatusLabel(status),
             colorClass: statusColorClass(status),
             rows: byStatus.get(status)
                 // unknown times go last

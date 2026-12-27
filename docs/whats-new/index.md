@@ -30,7 +30,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 #### Spotlight
 
-- **Update tasking statuses from the keyboard.** `enroute`, `onsite`, `offsite`, `complete` and `calloff` take a team and an incident, in either order, and only offer what the tasking's status allows. En route, On site and Off site are sent to Beacon when you press Enter; going back a status asks you to press Enter twice. See [Status commands](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#status-commands).
+- **Update tasking statuses from the keyboard.** New `enroute`, `onsite`, `offsite` and `complete` commands join `calloff`. Each takes a team and an incident, in either order, and only offers what the tasking's status allows. En route, On site and Off site are sent to Beacon when you press Enter; going back a status asks you to press Enter twice. See [Status commands](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#status-commands).
   <br>![Spotlight ready to set a team On site with an ETC](images/spotlight-status.png)
 - **Set an ETA or ETC as you go.** Add the number of minutes after the team and incident, e.g. `enroute PAR14 8824 20`.
 - **Log the radio call straight after.** Finish `task` or a status command with `? radio` to open a radio log for the same team and incident. See [Opening a radio log afterwards](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#opening-a-radio-log-afterwards---radio).
@@ -45,6 +45,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 ### Lighthouse Aided Dispatch (LAD)
 
 - Hover over an incident's status in the Incident Register to see its teams, grouped by tasking status, with how long ago each status was set. See [Incident Register](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register/).
+  <br>![An incident's teams listed by tasking status](images/incident-status-hint.png)
 
 ## Team History and time in status
 
