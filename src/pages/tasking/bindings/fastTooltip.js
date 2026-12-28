@@ -11,7 +11,6 @@
  */
 import ko from 'knockout';
 import { taskingHintGroups } from '../utils/taskingHintGroups.js';
-import { situationClamp } from './situationClamp.js';
 
 
 let bubble = null;
@@ -40,6 +39,7 @@ function showTip(el, content) {
     // Position off-screen to measure without flicker
     b.style.left = '-9999px';
     b.style.top = '-9999px';
+    b.style.width = '';
     b.style.display = 'block';
 
     // measure
@@ -144,25 +144,48 @@ ko.bindingHandlers.taskingsTooltip = {
     }
 };
 
-const SITUATION_HINT_DELAY_MS = 500;
+// long enough not to open while the mouse is only passing over the register
+const SITUATION_HINT_DELAY_MS = 300;
+const SITUATION_HINT_MIN_WIDTH = 320;
 
-function situationHint(job) {
-    const text = (job.situationOnScene.peek() || '').trim();
-    return text ? textEl('div', 'situation-hint', text) : null;
+// Opens the whole text over the cut-off one, first line on first line, so it
+// reads as the cell unfolding.
+function showSituation(textBox, full) {
+    showTip(textBox, textEl('div', 'situation-hint', full));
+    const b = getBubble();
+    const rect = textBox.getBoundingClientRect();
+    const style = getComputedStyle(b);
+    const padX = parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
+    const padY = parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
+    b.style.width = Math.max(rect.width + padX * 2, SITUATION_HINT_MIN_WIDTH) + 'px';
+    const { width, height } = b.getBoundingClientRect();
+    b.style.left = Math.max(4, Math.min(rect.left - padX, window.innerWidth - width - 4)) + 'px';
+    b.style.top = Math.max(4, Math.min(rect.top - padY, window.innerHeight - height - 4)) + 'px';
 }
 
-// The "\u2026" that opens the Situation hint (see situationClamp.js).
+// data-bind="situationTooltip: job" on the Situation cell: resting the mouse
+// anywhere on a cut-off situation shows all of it. One that fits does nothing.
 // Mouse and pen only: a tap on the row opens the incident, which shows it all.
-export function wireSituationHint(element, job) {
-    let timer = 0;
-    const hide = () => { clearTimeout(timer); hideTip(); };
-    element.addEventListener('mouseenter', function () {
-        if (lastPointerWasTouch) return;
-        timer = setTimeout(() => showTip(element, situationHint(job)), SITUATION_HINT_DELAY_MS);
-    });
-    element.addEventListener('mouseleave', hide);
-    element.addEventListener('click', hide);
-    ko.utils.domNodeDisposal.addDisposeCallback(element, hide);
-}
-
-ko.bindingHandlers.situationClamp = situationClamp(wireSituationHint);
+ko.bindingHandlers.situationTooltip = {
+    init: function (element, valueAccessor) {
+        let timer = 0;
+        const hide = () => {
+            clearTimeout(timer);
+            element.classList.remove('situation-cut');
+            hideTip();
+        };
+        element.addEventListener('mouseenter', function () {
+            if (lastPointerWasTouch) return;
+            const textBox = element.querySelector('.situation-text');
+            if (!textBox || textBox.scrollHeight <= textBox.clientHeight + 1) return;
+            element.classList.add('situation-cut');
+            timer = setTimeout(() => {
+                const full = (valueAccessor().situationOnScene.peek() || '').trim();
+                if (full && textBox.isConnected) showSituation(textBox, full);
+            }, SITUATION_HINT_DELAY_MS);
+        });
+        element.addEventListener('mouseleave', hide);
+        element.addEventListener('click', hide);
+        ko.utils.domNodeDisposal.addDisposeCallback(element, hide);
+    }
+};

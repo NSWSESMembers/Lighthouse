@@ -20,7 +20,7 @@ The Incident Register is in the bottom left of LAD. It lists all filtered incide
 - Incident type
   - Flood rescue incidents also show the flood rescue category 1–5, e.g. a *Critical Assistance* (category 1) flood rescue shows as `FR-1`.
   - Flood support incidents show the sub-type, e.g. *Medical Resupply*.
-- Situation on scene, up to three lines. A longer one ends in **…**; hold the mouse over it for half a second to read all of it.
+- Situation on scene, up to three lines. A longer one ends in **…**; rest the mouse anywhere on it to read all of it.
 - Status
   - *Active* and *Tasked* incidents also show the number of taskings. This includes completed, called off and untasked teams, unless **Count active taskings only** is on under [Appearance](configuration.md#appearance).
   - If a team is on the way or on scene, its [ETA or ETC](tasking.md#arrival-and-completion-times) shows underneath.

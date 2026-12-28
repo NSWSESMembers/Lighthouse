@@ -3895,16 +3895,22 @@ overflow: hidden;
   white-space: normal;
 }
 
-/* Three lines of situation. A longer one is trimmed to end in its own "\u2026"
-   to hover for the rest (line-clamp's ellipsis can't be hovered on its own). */
+/* Three lines of situation, ending in "…" when there's more */
 .situation-text {
-  max-height: 3lh;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
+  border-radius: 3px;
 }
-.situation-more {
-  padding: 0 4px;
-  font-weight: 700;
-  cursor: help;
+/* cut off and hovered: a tint says there's more, just before it opens */
+.situation-cut .situation-text {
+  background: rgba(13, 110, 253, 0.1);
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+}
+.dark-mode .situation-cut .situation-text {
+  background: rgba(77, 148, 255, 0.2);
+  box-shadow: 0 0 0 3px rgba(77, 148, 255, 0.2);
 }
 
 .job-cell--address .btn {
@@ -5097,10 +5103,9 @@ body.dark-mode .ops-log-status-details {
 .dark-mode .fast-tooltip-bubble {
   background: #555;
 }
-/* The Situation hint looks like the map's incident hover, not the dark bubble */
+/* The whole situation, opened over the cut-off one */
 .fast-tooltip-bubble--card {
-  width: max-content;
-  max-width: 360px;
+  box-sizing: border-box;
   padding: 6px 10px;
   font-size: 12px;
   font-weight: 400;

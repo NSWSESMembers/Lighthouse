@@ -30,7 +30,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 #### Incident Register
 
-- **Read a cut-off Situation without opening the incident.** Hold the mouse over the **…** at the end of it to see the whole text.
+- **Read a cut-off Situation without opening the incident.** If it ends in **…**, rest the mouse on it and the whole text opens in place.
 - **The HQ filter Clear buttons are now Reset** on the Configuration screen. They work as before.
 
 #### Spotlight

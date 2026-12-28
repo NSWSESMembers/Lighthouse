@@ -1122,8 +1122,8 @@
                                             </div>
 
                                             <!-- 6. Situation -->
-                                            <div class="job-cell job-cell--situation">
-                                                <div class="situation-text" data-bind="situationClamp: j, flashTextOnChange: j.situationOnScene"></div>
+                                            <div class="job-cell job-cell--situation" data-bind="situationTooltip: j">
+                                                <div class="situation-text" data-bind="text: j.situationOnScene, flashTextOnChange: j.situationOnScene"></div>
                                             </div>
 
                                             <!-- 7. Status -->
