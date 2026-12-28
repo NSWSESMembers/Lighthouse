@@ -24,7 +24,7 @@ The Incident Register is in the bottom left of LAD. It lists all filtered incide
 - Status
   - *Active* and *Tasked* incidents also show the number of taskings. This includes completed, called off and untasked teams, unless **Count active taskings only** is on under [Appearance](configuration.md#appearance).
   - If a team is on the way or on scene, its [ETA or ETC](tasking.md#arrival-and-completion-times) shows underneath.
-  - Hover over the status to see every team tasked to the incident, one line each with its tasking status and how long ago it was set, in order of status. It shows up to 10, fewer on a short screen: untasked, then called off, then complete taskings are hidden first, with a count of how many. This lists the same teams as the expanded view's Taskings list, so it can be more than the number shown. It isn't shown on a touch screen.
+  - Hover over the status to see the teams tasked to the incident, one line each with its tasking status and how long ago it was set, in order of status. It shows up to 10, fewer on a short screen: untasked, then called off, then complete taskings are hidden first, then from the bottom of the list, with a count of how many. This lists the same teams as the expanded view's Taskings list, so it can be more than the number shown. It isn't shown on a touch screen.
 
     ![An incident's teams and their tasking statuses](images/incident-status-hint.png)
 
