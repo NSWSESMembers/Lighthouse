@@ -20,7 +20,7 @@ The Incident Register is in the bottom left of LAD. It lists all filtered incide
 - Incident type
   - Flood rescue incidents also show the flood rescue category 1–5, e.g. a *Critical Assistance* (category 1) flood rescue shows as `FR-1`.
   - Flood support incidents show the sub-type, e.g. *Medical Resupply*.
-- Situation on scene, up to three lines
+- Situation on scene, up to three lines. A longer one ends in **…**; hold the mouse over it for half a second to read all of it.
 - Status
   - *Active* and *Tasked* incidents also show the number of taskings. This includes completed, called off and untasked teams, unless **Count active taskings only** is on under [Appearance](configuration.md#appearance).
   - If a team is on the way or on scene, its [ETA or ETC](tasking.md#arrival-and-completion-times) shows underneath.
@@ -138,7 +138,7 @@ Click **Resolve**, enter the resolution notes (required) and click **Resolve** t
 
 > **Note:** ICEMS functionality in LAD is still in development and features are being added gradually. Confirm that actions taken within LAD work correctly.
 
-Incidents linked to ICEMS show the ICEMS icon <img class="icon" src="images/icon-icems.png" alt="ICEMS" height="20"> under the incident ID. Hover over it to see the ICEMS incident number. ICEMS messages (IUMs) appear in the [Incident Timeline](#incident-timeline), and the agencies involved are listed when you [hover over the incident](situation-map.md#hovering-over-an-incident) on the map. When a **Situation** is too long for its row, hold the mouse over the **…** at the end of it for half a second to read all of it.
+Incidents linked to ICEMS show the ICEMS icon <img class="icon" src="images/icon-icems.png" alt="ICEMS" height="20"> under the incident ID. Hover over it to see the ICEMS incident number. ICEMS messages (IUMs) appear in the [Incident Timeline](#incident-timeline), and the agencies involved are listed when you [hover over the incident](situation-map.md#hovering-over-an-incident) on the map.
 
 ### Unacknowledged IUMs
 
