@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { Job } from '../models/Job.js';
-import { buildJobTooltipHtml, buildSituationHintHtml } from './job_tooltip.js';
+import { buildJobTooltipHtml } from './job_tooltip.js';
 import { Tasking } from '../models/Tasking.js';
 
 function makeJob(overrides = {}) {
@@ -88,27 +88,5 @@ describe('buildJobTooltipHtml ETA/ETC badges', () => {
         expect(html).toContain('eta-chip eta-chip--ok');
         expect(html).toContain('TEAM&lt;1&gt; &middot; ETA 9m');
         expect(html).not.toContain('TEAM2');
-    });
-});
-
-describe('buildSituationHintHtml', () => {
-    it('gives the whole situation and each agency, escaped', () => {
-        const html = buildSituationHintHtml({
-            situationOnScene: () => 'Tree <down> across the road',
-            icemsAgencies: () => [{ name: 'NSWPF', statusLabel: 'On Scene', badgeClass: 'bg-success' }],
-        });
-        expect(html).toContain('Tree &lt;down&gt; across the road');
-        expect(html).toContain('NSWPF');
-        expect(html).toContain('title="On Scene"');
-    });
-
-    it('leaves out NSWSES', () => {
-        const html = buildSituationHintHtml({ icemsAgencies: () => [{ name: 'NSWSES' }, { name: 'ASNSW' }] });
-        expect(html).not.toContain('NSWSES');
-        expect(html).toContain('ASNSW');
-    });
-
-    it('is empty with nothing to say', () => {
-        expect(buildSituationHintHtml({ situationOnScene: () => ' ' })).toBe('');
     });
 });

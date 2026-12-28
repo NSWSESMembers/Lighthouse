@@ -29,23 +29,6 @@ function agencyBadges(job) {
     }));
 }
 
-const agencyBadgeHtml = (a) =>
-    `<span class="job-tooltip__badge" title="${escapeHtml(a.statusLabel)}"><span class="job-tooltip__badge-dot" style="background:${a.dotColor}"></span>${escapeHtml(a.name)}</span>`;
-
-/**
- * The Incident Register's Situation hint: the whole text, which the row cuts
- * short, and the other ICEMS agencies as on the map hover. '' when there's neither.
- */
-export function buildSituationHintHtml(job) {
-    const situation = (job.situationOnScene?.() || '').trim();
-    // our own agency goes without saying on an SES register
-    const badges = agencyBadges(job).filter(a => (a.name || '').toUpperCase() !== 'NSWSES').map(agencyBadgeHtml);
-    return [
-        situation ? `<div class="situation-hint__text">${escapeHtml(situation)}</div>` : '',
-        badges.length ? `<div class="job-tooltip__badges">${badges.join('')}</div>` : '',
-    ].join('');
-}
-
 /**
  * Compact hover-tooltip content for a job/incident marker -- a quick
  * "what is this" glance, not a substitute for the full popup. Kept to a
@@ -72,7 +55,9 @@ export function buildJobTooltipHtml(job) {
     // Badges are deliberately opt-in per job -- the row only appears when
     // there's something to show, so a quiet/new job's tooltip stays as
     // small as today's rather than always reserving the row.
-    const badges = agencyBadges(job).map(agencyBadgeHtml);
+    const badges = agencyBadges(job).map(a =>
+        `<span class="job-tooltip__badge" title="${escapeHtml(a.statusLabel)}"><span class="job-tooltip__badge-dot" style="background:${a.dotColor}"></span>${escapeHtml(a.name)}</span>`
+    );
     // Teams on the way / on scene with an ETA or ETC, soonest first.
     const etas = (job.taskings?.() || [])
         .map(t => ({ t, e: t.etaInfo?.() }))

@@ -3888,17 +3888,23 @@ overflow: hidden;
 
 /* Cap wrapped text to a few lines with an ellipsis, instead of letting it
    balloon the row height when text wraps onto many short/fragmented lines. */
-.job-cell--address .btn,
-.job-cell--situation {
+.job-cell--address .btn {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   overflow: hidden;
   white-space: normal;
 }
 
-.job-cell--situation {
-  -webkit-line-clamp: 3;
-  max-height: 4em;
+/* Three lines of situation. A longer one is trimmed to end in its own "\u2026"
+   to hover for the rest (line-clamp's ellipsis can't be hovered on its own). */
+.situation-text {
+  max-height: 3lh;
+  overflow: hidden;
+}
+.situation-more {
+  padding: 0 4px;
+  font-weight: 700;
+  cursor: help;
 }
 
 .job-cell--address .btn {
@@ -5110,7 +5116,7 @@ body.dark-mode .ops-log-status-details {
   color: #e0e0e0;
   border-color: rgba(255, 255, 255, 0.15);
 }
-.situation-hint__text {
+.situation-hint {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

@@ -11,7 +11,7 @@
  */
 import ko from 'knockout';
 import { taskingHintGroups } from '../utils/taskingHintGroups.js';
-import { buildSituationHintHtml } from '../components/job_tooltip.js';
+import { situationClamp } from './situationClamp.js';
 
 
 let bubble = null;
@@ -144,32 +144,25 @@ ko.bindingHandlers.taskingsTooltip = {
     }
 };
 
+const SITUATION_HINT_DELAY_MS = 500;
+
 function situationHint(job) {
-    const html = buildSituationHintHtml(job);
-    if (!html) return null;
-    const hint = document.createElement('div');
-    hint.className = 'situation-hint';
-    hint.innerHTML = html; // every value is escaped by the builder
-    return hint;
+    const text = (job.situationOnScene.peek() || '').trim();
+    return text ? textEl('div', 'situation-hint', text) : null;
 }
 
+// The "\u2026" that opens the Situation hint (see situationClamp.js).
 // Mouse and pen only: a tap on the row opens the incident, which shows it all.
-ko.bindingHandlers.situationTooltip = {
-    init: function (element, valueAccessor) {
-        let hovering = false;
-        const hide = () => { hovering = false; hideTip(); };
-        element.addEventListener('mouseenter', function () {
-            if (lastPointerWasTouch) return;
-            const job = valueAccessor();
-            hovering = true;
-            showTip(element, situationHint(job));
-            // agencies may not be loaded for a row that was never opened
-            job.refreshIcemsIncident?.().then(() => {
-                if (hovering) showTip(element, situationHint(job));
-            });
-        });
-        element.addEventListener('mouseleave', hide);
-        element.addEventListener('click', hide);
-        ko.utils.domNodeDisposal.addDisposeCallback(element, hide);
-    }
-};
+export function wireSituationHint(element, job) {
+    let timer = 0;
+    const hide = () => { clearTimeout(timer); hideTip(); };
+    element.addEventListener('mouseenter', function () {
+        if (lastPointerWasTouch) return;
+        timer = setTimeout(() => showTip(element, situationHint(job)), SITUATION_HINT_DELAY_MS);
+    });
+    element.addEventListener('mouseleave', hide);
+    element.addEventListener('click', hide);
+    ko.utils.domNodeDisposal.addDisposeCallback(element, hide);
+}
+
+ko.bindingHandlers.situationClamp = situationClamp(wireSituationHint);

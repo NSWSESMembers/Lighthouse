@@ -30,7 +30,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 #### Incident Register
 
-- **Hover over Situation to read all of it.** The hint shows the whole situation text and, for ICEMS incidents, the other agencies involved (not NSWSES) with a coloured dot for each one's status.
+- **Read a cut-off Situation without opening the incident.** Hold the mouse over the **…** at the end of it to see the whole text.
 - **The HQ filter Clear buttons are now Reset** on the Configuration screen. They work as before.
 
 #### Spotlight
