@@ -52,8 +52,8 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ### Lighthouse Aided Dispatch (LAD)
 
-- Hover over an incident's status in the Incident Register to see its teams, grouped by tasking status, with how long ago each status was set. See [Incident Register](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register/).
-  <br>![An incident's teams listed by tasking status](images/incident-status-hint.png)
+- Hover over an incident's status in the Incident Register to see its teams, each with its tasking status and how long ago it was set. See [Incident Register](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register/).
+  <br>![An incident's teams and their tasking statuses](images/incident-status-hint.png)
 
 ## Team History and time in status
 

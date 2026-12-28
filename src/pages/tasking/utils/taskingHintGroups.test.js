@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import ko from 'knockout';
-import { taskingHintGroups } from './taskingHintGroups.js';
+import { taskingHintGroups, hintRows } from './taskingHintGroups.js';
 
 const NOW = new Date('2026-10-15T10:00:00').getTime();
 
@@ -48,5 +48,33 @@ describe('taskingHintGroups', () => {
 
     it('returns nothing for no taskings', () => {
         expect(taskingHintGroups([], NOW)).toEqual([]);
+    });
+});
+
+describe('hintRows', () => {
+    const groupsFor = (statuses) => taskingHintGroups(
+        statuses.map((status, i) => tasking(`T${i}`, status, `2026-10-15T0${i % 9}:00:00`)), NOW);
+    const labels = (result) => result.rows.map(r => r.label);
+
+    it('shows everything that fits', () => {
+        expect(hintRows(groupsFor(['Tasked', 'Untasked']), 10).hidden).toBe(0);
+    });
+
+    it('hides untasked, then called off, then complete', () => {
+        const groups = groupsFor(['Tasked', 'Complete', 'CalledOff', 'Untasked', 'Onsite']);
+        expect(labels(hintRows(groups, 4))).toEqual(['Tasked', 'On site', 'Complete', 'Called off']);
+        expect(labels(hintRows(groups, 3))).toEqual(['Tasked', 'On site', 'Complete']);
+        expect(labels(hintRows(groups, 2))).toEqual(['Tasked', 'On site']);
+    });
+
+    it('hides the longest ago of a status first', () => {
+        const { rows } = hintRows(groupsFor(['Untasked', 'Untasked']), 1);
+        expect(rows.map(r => r.callsign)).toEqual(['T1']);
+    });
+
+    it('trims the end when only active taskings are left', () => {
+        const result = hintRows(groupsFor(['Tasked', 'Enroute', 'Onsite']), 2);
+        expect(labels(result)).toEqual(['Tasked', 'En route']);
+        expect(result.hidden).toBe(1);
     });
 });

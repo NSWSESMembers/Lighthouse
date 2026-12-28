@@ -5125,27 +5125,25 @@ body.dark-mode .ops-log-status-details {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* Incident status hint: teams under a pill for each tasking status */
+/* Incident status hint: callsign, status badge and time in three columns */
 .fast-tooltip-bubble--rich {
   text-align: left;
 }
-/* room between callsign and age; a bare status title stays snug */
-.fast-tooltip-bubble--rich:has(.taskings-hint__row) {
-  min-width: 150px;
-}
-.taskings-hint__title {
+.taskings-hint {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: 4px 10px;
   font-weight: 700;
 }
-.fast-tooltip-bubble--rich .badge {
-  display: inline-block;
-  margin: 6px 0 2px;
+.taskings-hint__wide {
+  grid-column: 1 / -1;
 }
-.taskings-hint__row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
+.taskings-hint .badge {
+  justify-self: start;
 }
 .taskings-hint__ago {
+  justify-self: end;
   opacity: 0.75;
 }
 

@@ -49,3 +49,28 @@ export function taskingHintGroups(taskings, now = Date.now()) {
                 })),
         }));
 }
+
+// what gives way first when the hint has no room for every tasking
+const HIDE_FIRST = ["Untasked", "Called off", "Complete"];
+
+/**
+ * The groups flattened to at most `max` rows for the hint. Untasked, then
+ * called off, then complete make way (longest ago first); if that isn't
+ * enough, rows go from the end of the list.
+ * Returns { rows: [{ callsign, ago, label, colorClass }], hidden }.
+ */
+export function hintRows(groups, max) {
+    const rows = groups.flatMap(({ label, colorClass, rows }) =>
+        rows.map(r => ({ ...r, label, colorClass })));
+    let excess = Math.max(0, rows.length - max);
+    const drop = new Set();
+    for (const label of HIDE_FIRST) {
+        for (const row of rows.filter(r => r.label === label).slice(0, excess)) {
+            drop.add(row);
+            excess--;
+        }
+    }
+    const kept = rows.filter(r => !drop.has(r));
+    const shown = kept.slice(0, kept.length - excess);
+    return { rows: shown, hidden: rows.length - shown.length };
+}
