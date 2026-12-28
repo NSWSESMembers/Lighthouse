@@ -8,11 +8,14 @@ description: New features and fixes in each Lighthouse release.
 Changes to Lighthouse that you'll notice, newest first. The full developer release notes are on [GitHub](https://github.com/NSWSESMembers/Lighthouse/releases).
 
 <!--
-Add an entry in the same PR as any user-facing change. Edits go live on the
-website when master-dev is released to master.
+Add an entry in the same PR as any user-facing change. Edits go live on
+the website with the next store build: the Development Preview copy from
+master-dev, the main copy from master.
 
 Format: one `##` heading per release (a short title), then a line with the
-date and the release tag. Under it, one `###` heading per page or feature the
+date and the release tag. Until it is in a release, that line is
+`*Development Preview · not in the main Lighthouse release yet*`: readers of the
+preview copy already have the change, so don't call it unreleased. Under it, one `###` heading per page or feature the
 change is in, named in full (e.g. `### Lighthouse Aided Dispatch (LAD)`,
 `### Team Summary`, `### Beacon incident page`), even when there's only one,
 then one bullet per change. When LAD has several areas, group them under
@@ -24,7 +27,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ## Backdate Log Entries
 
-*Development Preview · not yet released*
+*Development Preview · not in the main Lighthouse release yet*
 
 ### Lighthouse Aided Dispatch (LAD)
 
@@ -36,7 +39,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ## Spotlight enhancements
 
-*Development Preview · not yet released*
+*Development Preview · not in the main Lighthouse release yet*
 
 ### Lighthouse Aided Dispatch (LAD)
 
@@ -60,7 +63,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ## Teams at a glance on incidents
 
-*Development Preview · not yet released*
+*Development Preview · not in the main Lighthouse release yet*
 
 ### Lighthouse Aided Dispatch (LAD)
 
@@ -69,7 +72,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ## Team History and time in status
 
-*Development Preview · not yet released*
+*Development Preview · not in the main Lighthouse release yet*
 
 ### Lighthouse Aided Dispatch (LAD)
 
@@ -79,7 +82,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 ## IAP and SITREP Generators
 
-*Development Preview · not yet released*
+*Development Preview · not in the main Lighthouse release yet*
 
 Two new tools under **Community Projects** in the Lighthouse menu. Both are still in early development, so confirm the information before disseminating it.
 
@@ -93,7 +96,7 @@ Two new tools under **Community Projects** in the Lighthouse menu. Both are stil
 
 ## Incident photos on the map
 
-*Development Preview · not yet released*
+*Development Preview · not in the main Lighthouse release yet*
 
 ### Lighthouse Aided Dispatch (LAD)
 
@@ -110,7 +113,7 @@ Two new tools under **Community Projects** in the Lighthouse menu. Both are stil
 
 ## Smoother LAD
 
-*Development Preview · not yet released*
+*Development Preview · not in the main Lighthouse release yet*
 
 ### Lighthouse Aided Dispatch (LAD)
 
