@@ -52,7 +52,7 @@ If you are on a device that does not have Lighthouse installed, go to [lighthous
 - [Assets & Radio Tracking](assets.md): matching radios to teams, the Trackable Assets Library and assets on the map
 - [Tasking Teams](tasking.md): Instant Task, suggestions, drag & drop and tasking statuses
 - [Logs & Messages](logs-and-messages.md): radio logs, ops logs and SMS
-- [Spotlight](spotlight.md): keyboard search and the `task`, `radio`, `log` and `find` commands
+- [Spotlight](spotlight.md): keyboard search and commands for tasking, statuses, logs and finding assets
 - [Simulated Exercises](simulated-exercises.md): showing a CADence training exercise's simulated teams in place of radio positions (Train and Test Beacon)
 
 **Reference**

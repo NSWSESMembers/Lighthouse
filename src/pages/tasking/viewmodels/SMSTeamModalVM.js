@@ -2,6 +2,7 @@
 import ko from "knockout";
 import { SMSRecipient } from "../models/SMSRecipient.js";
 import { showAlert } from '../components/windowAlert.js';
+import { SMS_MAX_LENGTH } from '../utils/smsHelpers.js';
 
 
 export function SendSMSModalVM(parentVM) {
@@ -51,7 +52,8 @@ export function SendSMSModalVM(parentVM) {
         self.headerLabel(options.headerLabel || "Send SMS");
         self.showError(false);
         self.errorMessage("");
-        self.text(options.initialText || "");
+        // maxlength only stops typing, so a long prefill is cut here
+        self.text((options.initialText || "").slice(0, SMS_MAX_LENGTH));
         self.taskId(options.taskId || null);
 
         const mapped = (passedRecipients || []).map(function (r) {
@@ -106,7 +108,8 @@ export function SendSMSModalVM(parentVM) {
 
     self.messageLengthInfo = ko.pureComputed(() => {
         const len = (self.text()).length;
-        return `${len} characters (${Math.ceil(len / 160)} message will be sent)`;
+        const parts = Math.ceil(len / 160);
+        return `${len} / ${SMS_MAX_LENGTH} characters (${parts} ${parts === 1 ? "message" : "messages"} will be sent)`;
     });
 
     self.updateMessageLength = () => {
@@ -132,7 +135,8 @@ export function SendSMSModalVM(parentVM) {
 
     self.messageLengthInfo = ko.pureComputed(() => {
         const len = (self.text()).length;
-        return `${len} characters (${Math.ceil(len / 160)} message will be sent)`;
+        const parts = Math.ceil(len / 160);
+        return `${len} / ${SMS_MAX_LENGTH} characters (${parts} ${parts === 1 ? "message" : "messages"} will be sent)`;
     });
 
     self.updateMessageLength = () => {

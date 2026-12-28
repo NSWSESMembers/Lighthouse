@@ -3888,17 +3888,29 @@ overflow: hidden;
 
 /* Cap wrapped text to a few lines with an ellipsis, instead of letting it
    balloon the row height when text wraps onto many short/fragmented lines. */
-.job-cell--address .btn,
-.job-cell--situation {
+.job-cell--address .btn {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   overflow: hidden;
   white-space: normal;
 }
 
-.job-cell--situation {
+/* Three lines of situation, ending in "…" when there's more */
+.situation-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  max-height: 4em;
+  overflow: hidden;
+  border-radius: 3px;
+}
+/* cut off and hovered: a tint says there's more, just before it opens */
+.situation-cut .situation-text {
+  background: rgba(13, 110, 253, 0.1);
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+}
+.dark-mode .situation-cut .situation-text {
+  background: rgba(77, 148, 255, 0.2);
+  box-shadow: 0 0 0 3px rgba(77, 148, 255, 0.2);
 }
 
 .job-cell--address .btn {
@@ -5090,6 +5102,49 @@ body.dark-mode .ops-log-status-details {
 }
 .dark-mode .fast-tooltip-bubble {
   background: #555;
+}
+/* The whole situation, opened over the cut-off one */
+.fast-tooltip-bubble--card {
+  box-sizing: border-box;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: normal;
+  background: #fff;
+  color: #222;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.dark-mode .fast-tooltip-bubble--card {
+  background: #2d2d2d;
+  color: #e0e0e0;
+  border-color: rgba(255, 255, 255, 0.15);
+}
+.situation-hint {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Incident status hint: callsign, status badge and time in three columns */
+.fast-tooltip-bubble--rich {
+  text-align: left;
+}
+.taskings-hint {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  font-weight: 700;
+}
+.taskings-hint__wide {
+  grid-column: 1 / -1;
+}
+.taskings-hint .badge {
+  justify-self: start;
+}
+.taskings-hint__ago {
+  justify-self: end;
+  opacity: 0.75;
 }
 
 /* Sector dropdown button */
@@ -6699,6 +6754,64 @@ input[type='search']::-ms-clear {
   justify-self: start;
 }
 
+/* a field the command doesn't need: dashed and unfilled until typed */
+/* Teams that differ: orange, as yellow already means On site. Black on it
+   reads in both themes. */
+.badge.spotlight-badge-mixed,
+.dark-mode .badge.spotlight-badge-mixed {
+  background-color: #fd7e14;
+  color: #000;
+}
+
+.badge.spotlight-chip-optional {
+  border: 1px dashed currentColor;
+  color: var(--bs-body-color);
+  font-weight: 500;
+  opacity: 0.75;
+}
+.dark-mode .badge.spotlight-chip-optional {
+  color: #e0e0e0;
+}
+/* a team or incident still to be picked */
+.badge.spotlight-chip-pending {
+  border: 1px solid currentColor;
+  color: var(--bs-body-color);
+  font-weight: 500;
+}
+.dark-mode .badge.spotlight-chip-pending {
+  background-color: transparent;
+  color: #e0e0e0;
+}
+/* status colours: dark text on the light blue and yellow, in both themes */
+.fast-tooltip-bubble--rich .badge.bg-info,
+.fast-tooltip-bubble--rich .badge.bg-warning,
+#SpotlightSearchModal .badge.bg-info,
+#SpotlightSearchModal .badge.bg-warning {
+  color: #000;
+}
+/* Result rows: a blue tint for the selected one rather than solid blue, so
+   text and status colours stand out; a fainter one on hover */
+#SpotlightSearchModal .list-group-item-action:hover {
+  background-color: rgba(13, 110, 253, 0.07);
+  color: var(--bs-body-color);
+}
+#SpotlightSearchModal .list-group-item.active {
+  background-color: rgba(13, 110, 253, 0.16);
+  border-color: #0d6efd;
+  color: var(--bs-body-color);
+}
+.dark-mode #SpotlightSearchModal .list-group-item-action:hover {
+  background-color: #383838;
+  color: #e0e0e0;
+}
+.dark-mode #SpotlightSearchModal .list-group-item.active {
+  background-color: rgba(13, 110, 253, 0.28);
+  border-color: #4d94ff;
+  color: #e0e0e0;
+}
+.dark-mode #SpotlightSearchModal .list-group-item.active .spotlight-secondary {
+  color: #fff !important;
+}
 .spotlight-secondary {
   display: -webkit-box;
   -webkit-line-clamp: 2;      /* 1 or 2 */

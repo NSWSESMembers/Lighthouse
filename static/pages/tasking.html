@@ -1122,8 +1122,8 @@
                                             </div>
 
                                             <!-- 6. Situation -->
-                                            <div class="job-cell job-cell--situation">
-                                                <span data-bind="text: j.situationOnScene, flashTextOnChange: j.situationOnScene"></span>
+                                            <div class="job-cell job-cell--situation" data-bind="situationTooltip: j">
+                                                <div class="situation-text" data-bind="text: j.situationOnScene, flashTextOnChange: j.situationOnScene"></div>
                                             </div>
 
                                             <!-- 7. Status -->
@@ -1132,7 +1132,7 @@
                                                 <div class="dropdown">
                                                     <button class="jobstatus-dropdown-btn" type="button"
                                                         data-bs-toggle="dropdown"
-                                                        data-bind="click: j.onStatusNameClick, attr: { title: j.statusName }">
+                                                        data-bind="click: j.onStatusNameClick, taskingsTooltip: j">
                                                         <span class="job-status-full" data-bind="text: j.statusNameAndCount, flashOnChange: j.statusNameAndCount"></span>
                                                         <span class="job-status-short" data-bind="text: j.statusShortAndCount, flashOnChange: j.statusNameAndCount"></span>
                                                         <span class="caret"></span>
@@ -1970,7 +1970,7 @@
                                                                 <span class="badge bg-primary me-2"
                                                                     data-bind="text: config.teamFilters().length"></span>
                                                                 <button id="clearTeams" class="btn btn-sm btn-outline-secondary"
-                                                                    data-bind="click: config.clearTeams, holdToConfirm: { action: config.allUnitsTeams }, enable: config.teamsClearEnabled">Clear</button>
+                                                                    data-bind="click: config.clearTeams, holdToConfirm: { action: config.allUnitsTeams }, enable: config.teamsClearEnabled">Reset</button>
                                                             </div>
                                                         </div>
                                                         <div data-bind="if: config.teamFilters().length === 0">
@@ -2006,7 +2006,7 @@
                                                                 <span class="badge bg-success me-2"
                                                                     data-bind="text: config.incidentFilters().length"></span>
                                                                 <button id="clearIncidents" class="btn btn-sm btn-outline-secondary"
-                                                                    data-bind="click: config.clearIncidents, holdToConfirm: { action: config.allUnitsIncidents }, enable: config.incidentsClearEnabled">Clear</button>
+                                                                    data-bind="click: config.clearIncidents, holdToConfirm: { action: config.allUnitsIncidents }, enable: config.incidentsClearEnabled">Reset</button>
                                                             </div>
                                                         </div>
                                                         <div data-bind="if: config.incidentFilters().length === 0">
@@ -4631,7 +4631,7 @@
                     <!-- Message body -->
                     <div class="mb-3">
                         <label for="SMSMessageInput" class="form-label fw-semibold">Message</label>
-                        <textarea class="modal-textarea-full" id="SMSMessageInput" rows="6" maxlength="4000"
+                        <textarea class="modal-textarea-full" id="SMSMessageInput" rows="6" maxlength="500"
                             data-bind="textInput: text"></textarea>
                         <div class="small text-muted mt-1" data-bind="text: messageLengthInfo"></div>
                     </div>
@@ -5233,19 +5233,23 @@
                         </span>
                         <!-- Unmatched badges after -->
                         <!-- TEAM badge (show for orderless or single input commands) -->
-                        <span data-bind="visible: !matchedTeamText()">
+                        <span data-bind="visible: !matchedTeamText() && optionalSide() !== 'team'">
                             <span class="badge bg-secondary"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyTeam()) && commandStage() === 'team'">team…</span>
-                            <span class="badge bg-light text-dark border"
+                            <span class="badge spotlight-chip-pending"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyTeam()) && commandStage() !== 'team'">team</span>
                         </span>
                         <!-- INCIDENT badge (show for orderless or single input commands) -->
-                        <span data-bind="visible: !matchedJobText()">
+                        <span data-bind="visible: !matchedJobText() && optionalSide() !== 'incident'">
                             <span class="badge bg-secondary"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyJob()) && commandStage() === 'incident'">incident…</span>
-                            <span class="badge bg-light text-dark border"
+                            <span class="badge spotlight-chip-pending"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyJob()) && commandStage() !== 'incident'">incident</span>
                         </span>
+
+                        <span class="badge spotlight-chip-optional"
+                            data-bind="visible: optionalSide, text: optionalSide() + ' (optional)'"></span>
+                        <span class="badge" data-bind="visible: minutesChip, text: minutesChip, css: minutesChipCss"></span>
 
                         <span class="text-muted small ms-1" data-bind="text: commandHint"></span>
                     </div>
@@ -5257,8 +5261,11 @@
                                 <div class="me-2 text-start">
                                     <div class="fw-semibold" data-bind="html: primaryHtml"></div>
                                     <div class="small text-muted spotlight-secondary" data-bind="html: secondaryHtml"></div>
+                                    <div class="d-flex flex-wrap gap-1 mt-1" data-bind="visible: pills.length, foreach: pills">
+                                        <span class="badge" data-bind="text: text, css: css"></span>
+                                    </div>
                                 </div>
-                                <span class="badge bg-secondary" data-bind="text: (badge || kind)"></span>
+                                <span class="badge" data-bind="text: (badge || kind), css: badgeClass"></span>
                             </button>
                         </div>
                     </div>
@@ -5294,6 +5301,9 @@
                     <p class="small mt-2 mb-0">
                         After a command, type part of a team's callsign or an incident's ID or address until its badge
                         turns green, or pick it from the list. Callsigns with spaces can be put in quotes.
+                        Finish <code>task</code>, <code>enroute</code>, <code>onsite</code>, <code>offsite</code>,
+                        <code>complete</code> or <code>calloff</code> with <code>? radio</code> to open a radio log
+                        for the same team and incident afterwards.
                     </p>
 
                     <div class="row mt-4 g-4">
