@@ -23,3 +23,20 @@ export async function search(query, ctx = {}) {
     ),
   );
 }
+
+/**
+ * The newest events first.
+ *
+ * @param {{host: string, userId?: string, token: string, signal?: AbortSignal}} ctx
+ * @returns {Promise<{results: object[], totalItems: number}>}
+ */
+export async function recent(ctx = {}) {
+  const { host, userId = 'notPassed', token, signal } = ctx;
+  return toCollection(
+    await request(
+      host + '/Api/v1/Events/Search?ViewModelType=2&PageIndex=1&PageSize=5&SortField=createdon&SortOrder=desc' +
+        '&LighthouseFunction=RecentEvents&userId=' + userId,
+      { token, signal },
+    ),
+  );
+}

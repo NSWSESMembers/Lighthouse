@@ -67,7 +67,8 @@
         <main class="sr-panel sr-main">
             <div class="d-flex align-items-baseline gap-2 flex-wrap">
                 <h2 class="h5 mb-0 me-auto" data-bind="visible: onDetails">Event details</h2>
-                <h2 class="h5 mb-0 me-auto" data-bind="visible: sectionName, text: sectionName"></h2>
+                <h2 class="h5 mb-0" data-bind="visible: sectionName, text: sectionName"></h2>
+                <span class="small text-body-secondary me-auto" id="sr-section-period" data-bind="text: sectionPeriod"></span>
                 <span class="small text-body-secondary" data-bind="text: stepText"></span>
             </div>
             <!-- ko with: section -->
@@ -84,10 +85,8 @@
                             aria-label="Block heading" data-bind="textInput: heading, hasFocus: focus, css: { 'sr-heading-new': headingNew }">
                         <!-- /ko -->
                         <!-- ko if: isResources -->
-                        <button type="button" class="btn btn-sm btn-outline-primary" id="sr-fetch-resources"
-                            data-bind="click: $root.fetchResources, disable: $root.resourcesLoading">Fetch</button>
                         <span class="small text-body-secondary" role="status"
-                            data-bind="visible: $root.resourcesLoading">Getting teams…</span>
+                            data-bind="visible: $root.resourcesLoading">Getting teams and members…</span>
                         <span class="small text-danger" role="alert"
                             data-bind="visible: $root.resourcesError, text: $root.resourcesError"></span>
                         <span class="small text-body-secondary" role="status"
@@ -112,7 +111,7 @@
                     </details>
                     <!-- /ko -->
                     <!-- ko if: isText -->
-                    <div data-bind="richText: { value: html, location: location, hint: hint, label: label, colour: true }, redSince: since"></div>
+                    <div data-bind="richText: { value: html, location: location, hint: hint, label: label, colour: true, action: action, bullet: bullet }, redSince: since"></div>
                     <!-- /ko -->
                     <!-- ko if: isWarnings -->
                     <div class="sr-sub">
@@ -215,18 +214,28 @@
 
             <div class="sr-details" data-bind="visible: onDetails">
                 <div class="sr-fields">
-                    <label class="sr-field"><span>Event Name</span>
-                        <input type="text" class="form-control form-control-sm" id="sr-name" list="sr-names" placeholder="e.g. Severe Weather Event"
-                            data-bind="textInput: details.eventName">
-                        <div class="sr-need" data-bind="visible: problem.eventName, text: problem.eventName"></div></label>
+                    <div class="sr-field"><label for="sr-number"><span>Event Number</span></label>
+                        <div class="sr-event-search">
+                            <input type="text" class="form-control form-control-sm" id="sr-number" autocomplete="off"
+                                placeholder="Search by event number or name"
+                                data-bind="textInput: events.query, event: { focus: events.open, click: events.open, keydown: events.onKeydown, blur: events.onBlur }">
+                            <div class="list-group sr-event-results" data-bind="visible: events.results().length">
+                                <!-- ko foreach: events.results -->
+                                <button type="button" class="list-group-item list-group-item-action py-1"
+                                    data-bind="text: label, click: choose, event: { mousedown: $root.events.hold }, css: { active: isActive }"></button>
+                                <!-- /ko -->
+                            </div>
+                        </div>
+                        <div class="small fw-normal text-body-secondary" role="status" data-bind="text: events.message"></div>
+                        <div class="sr-need" data-bind="visible: problem.eventNumber, text: problem.eventNumber"></div></div>
                     <label class="sr-field"><span>Event Location</span>
                         <input type="text" class="form-control form-control-sm" id="sr-location"
                             data-bind="textInput: details.location">
                         <div class="sr-need" data-bind="visible: problem.location, text: problem.location"></div></label>
-                    <label class="sr-field"><span>Event Number</span>
-                        <input type="text" class="form-control form-control-sm" id="sr-number" placeholder="Beacon event number"
-                            data-bind="textInput: details.eventNumber">
-                        <div class="sr-need" data-bind="visible: problem.eventNumber, text: problem.eventNumber"></div></label>
+                    <label class="sr-field"><span>Event Name</span>
+                        <input type="text" class="form-control form-control-sm" id="sr-name" list="sr-names" placeholder="e.g. Severe Weather Event"
+                            data-bind="textInput: details.eventName">
+                        <div class="sr-need" data-bind="visible: problem.eventName, text: problem.eventName"></div></label>
                     <label class="sr-field"><span>SITREP Number</span>
                         <input type="number" class="form-control form-control-sm" id="sr-sitrep" min="1"
                             data-bind="textInput: details.sitrepNumber">
@@ -435,6 +444,14 @@
         <div>The SITREP Generator is a community add-on to Lighthouse. It is developed and maintained by Rowan Macdonald -
             <a href="mailto:Rowan.Macdonald@member.ses.nsw.gov.au">Rowan.Macdonald@member.ses.nsw.gov.au</a></div>
     </footer>
+
+    <!-- As LAD's alerts: at the top of the window, gone on its own. -->
+    <!-- ko if: fetchNotice -->
+    <div class="alert alert-warning alert-dismissible shadow sr-toast" role="alert" id="sr-fetch-notice">
+        Fetched field team data only includes ACTIVE field teams and members who attended at least one incident.
+        <button type="button" class="btn-close" aria-label="Close" data-bind="click: closeFetchNotice"></button>
+    </div>
+    <!-- /ko -->
 
     <!-- "Get Support": the footer's credit, where it can't be missed. -->
     <dialog class="lh-support" id="lh-support" aria-labelledby="lh-support-title">

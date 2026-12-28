@@ -341,6 +341,28 @@
   color: #c00000;
 }
 
+/* ---- event number search: the suggestions float over the fields below --- */
+
+.sr-field > label {
+  margin: 0;
+}
+
+.sr-event-search {
+  position: relative;
+}
+
+.sr-event-results {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  font-weight: 400;
+  box-shadow: var(--bs-box-shadow);
+}
+
 /* ---- headquarters ------------------------------------------------------ */
 
 .sr-hq-search {
@@ -847,4 +869,14 @@
 
 .sr-document .sr-rivers td[data-river] {
   text-align: center;
+}
+
+/* An alert over the top of the window. */
+.sr-toast {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  z-index: 2000;
+  width: min(600px, 90%);
+  transform: translateX(-50%);
 }

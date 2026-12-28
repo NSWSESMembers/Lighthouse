@@ -1,7 +1,7 @@
 /*
   SES Resources' "Fetch": the teams activated right now at the included
   headquarters (Beacon's teams, as Team Summary shows them), as bulleted
-  totals.
+  totals, with the reporting period's unique members (memberActivity.js).
 */
 
 // Beacon's team status "Activated".
@@ -31,21 +31,30 @@ const members = (teams) => new Set(teams.flatMap((t) => (t.Members || []).map((m
 const counted = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /**
- * @returns {string[]}  "3 active SES Field Teams (12 members)." and "4 active SES IMT Personnel."
- *   (Operations teams). A kind with no active members gets no line.
+ * @param {object[]} teams  the activated teams
+ * @param {number|null} [inPeriod]  unique members in the field over the
+ *   reporting period, null when unknown
+ * @returns {string[]}  "3 active SES Field Teams with 12 members (total of 20 SES members
+ *   were active in the field during the reporting period)." for the Field teams; no line when
+ *   they have no members and nobody was in the field over the period.
  */
-export function resourceLines(teams) {
-  const ofType = (name) => teams.filter((t) => t.TeamType?.Name === name);
-  const field = ofType('Field');
+export function resourceLines(teams, inPeriod = null) {
+  const field = teams.filter((t) => t.TeamType?.Name === 'Field');
   const crew = members(field);
-  const imt = members(ofType('Operations'));
   return [
-    ...(crew ? [`${field.length} active SES Field Team${field.length === 1 ? '' : 's'} (${counted(crew, 'member')}).`] : []),
-    ...(imt ? [`${imt} active SES IMT Personnel.`] : []),
+    ...(crew || inPeriod
+      ? [
+        `${counted(field.length, 'active SES Field Team')} with ${counted(crew, 'member')}` +
+          (inPeriod === null
+            ? '.'
+            : ` (total of ${counted(inPeriod, 'SES member')} ${inPeriod === 1 ? 'was' : 'were'} active in the field during the reporting period).`),
+      ]
+      : []),
   ];
 }
 
-const FETCHED = /^\d+ active SES (Field Teams? \(\d+ members?\)\.|IMT Personnel\.?)$/;
+// Also earlier wordings, and the IMT Personnel line once fetched.
+const FETCHED = /^\d+ active SES (Field Teams? (\(\d+ members?\)|with \d+ members?( \(total of \d+ (unique )?SES members? (was|were) active in the field during the (operational|reporting) period\))?)\.|IMT Personnel\.?)$/;
 
 /** Bullets the lines at the top of the field, in place of any fetched before. */
 export function withResourceLines(html, lines) {

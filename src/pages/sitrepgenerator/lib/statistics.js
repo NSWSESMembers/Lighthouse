@@ -7,7 +7,7 @@ import { loadJobs } from '../../stats/data/loadStats.js';
 import { BREAKDOWNS } from '../../stats/charts/breakdowns.js';
 import { OTHERS_LABEL, percentText, pieColors } from '../../stats/charts/pieStyle.js';
 
-export const CHARTS = ['status', 'type', 'unit', 'locality'].map((key) => BREAKDOWNS.find((b) => b.key === key));
+export const CHARTS = ['status', 'type', 'unit', 'locality', 'stormDamage', 'hazardTags'].map((key) => BREAKDOWNS.find((b) => b.key === key));
 // As many slices as the statistics page shows, plus "Others".
 const SLICES = 9;
 
@@ -24,12 +24,15 @@ export async function loadFacts(client, { hqIds, start, end }, ctx) {
 
 /**
  * One pie: its slices biggest first, coloured as the statistics page does.
+ * A `multi` chart (tags) counts an incident once under each of its tags, and
+ * its total is of those.
  *
- * @returns {{total: number, rows: {name: string, count: number, percent: string, color: string}[]}}
+ * @returns {{total: number, noun: string, rows: {name: string, count: number, percent: string, color: string}[]}}
  */
-export function breakdown(facts, { accessor }) {
+export function breakdown(facts, { accessor, multi = false }) {
+  const values = multi ? facts.flatMap(accessor) : facts.map(accessor);
   const counts = new Map();
-  facts.forEach((fact) => counts.set(accessor(fact), (counts.get(accessor(fact)) || 0) + 1));
+  values.forEach((value) => counts.set(value, (counts.get(value) || 0) + 1));
   const all = [...counts].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
   const shown = all.slice(0, SLICES);
   const rest = all.slice(SLICES).reduce((sum, [, count]) => sum + count, 0);
@@ -37,11 +40,12 @@ export function breakdown(facts, { accessor }) {
   const colour = pieColors(all.map(([name]) => name));
   colour.fit(shown.map(([name]) => name));
   return {
-    total: facts.length,
+    total: values.length,
+    noun: multi ? 'tags' : 'incidents',
     rows: shown.map(([name, count]) => ({
       name: String(name),
       count,
-      percent: percentText(count, facts.length),
+      percent: percentText(count, values.length),
       color: colour(name),
     })),
   };

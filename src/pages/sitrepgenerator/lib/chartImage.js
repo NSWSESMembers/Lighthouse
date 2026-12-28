@@ -21,10 +21,10 @@ function fitted(ctx, text, width) {
 
 /**
  * @param {string} title
- * @param {{total: number, rows: object[]}} data  see breakdown()
+ * @param {{total: number, noun: string, rows: object[]}} data  see breakdown()
  * @returns {string}  a PNG data: URL, CHART_WIDTH x CHART_HEIGHT in proportion
  */
-export function drawChart(title, { total, rows }) {
+export function drawChart(title, { total, noun, rows }) {
   const canvas = document.createElement('canvas');
   canvas.width = CHART_WIDTH * SCALE;
   canvas.height = CHART_HEIGHT * SCALE;
@@ -75,7 +75,7 @@ export function drawChart(title, { total, rows }) {
   ctx.fillText(total.toLocaleString(), x, y - 7);
   ctx.fillStyle = MUTED;
   ctx.font = `13px ${FONT}`;
-  ctx.fillText('incidents', x, y + 17);
+  ctx.fillText(noun, x, y + 17);
 
   const step = 19;
   let line = y - ((rows.length - 1) * step) / 2;
