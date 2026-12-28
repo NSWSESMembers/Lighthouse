@@ -64,6 +64,14 @@ You must select at least one tag and enter text before clicking **Submit**.
 
 Ops log entries for an incident are shown in its [Incident Timeline](incident-register.md#incident-timeline).
 
+## Backdating an Entry
+
+A radio log or ops log entry is stamped with the time you click **Submit**. To record something that happened earlier, click **Backdate Entry** below **Text**, then set the date and the 24-hour time. They start at the current time, and can't be in the future. Click **Backdate Entry** again to go back to using the time you submit.
+
+If you [change the team's status](#changing-the-teams-status) at the same time, to a status that takes a set time (En route, On site or Off site), **Override set time for this status** is ticked for you and follows the backdated time. Once you tick, untick or edit the status time yourself, it stays as you set it.
+
+Whenever the status time changes, the ETA and ETC are cleared, so enter them after setting the time.
+
 ## Send SMS
 
 Clicking an **SMS** button opens the Send SMS dialog, listing every team member and their SMS number from their Beacon contact details. You can also open it for a team from Spotlight with the [`msg` command](spotlight.md#sms-team-command--msg).

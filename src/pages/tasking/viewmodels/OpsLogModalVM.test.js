@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ko from 'knockout';
+import moment from 'moment';
 
 vi.mock('../utils/chromeRunTime.js', () => ({ openURLInBeacon: vi.fn() }));
 vi.mock('../components/windowAlert.js', () => ({ showAlert: vi.fn(), closeAlert: vi.fn() }));
@@ -491,5 +492,163 @@ describe('OpsLogModalVM picked status whose tasking stops being active', () => {
     await vm.submit();
     expect(parent.createOpsLogEntry).not.toHaveBeenCalled();
     expect(vm.errorMessage()).toContain('no longer active');
+  });
+});
+
+describe('OpsLogModalVM Backdate Entry', () => {
+  let parent, vm;
+  const logged = () => parent.calls.find(c => c[0] === 'log')[1].TimeLogged;
+  const local = (value) => moment(value).format();
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 27, 9, 59, 40));
+    parent = makeParent();
+    vm = new CreateOpsLogModalVM(parent);
+    vm.modalInstance = { hide: vi.fn() };
+    await vm.openForRadioLog({});
+    vm.text('Backlogged');
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('stamps the time Submit is clicked, not the time the dialog opened', async () => {
+    vi.setSystemTime(new Date(2026, 11, 27, 10, 5, 0));
+    await vm.submit();
+    expect(logged()).toBe(local('2026-12-27T10:05:00'));
+    expect(logged()).toMatch(/^2026-12-27T10:05:00[+-]\d{2}:\d{2}$/);
+  });
+
+  it('prefills now when ticked, and sends the chosen time', async () => {
+    vm.backdate(true);
+    expect(vm.timeLogged()).toBe('2026-12-27T09:59');
+    vm.timeLogged('2026-12-27T09:00');
+    await vm.submit();
+    expect(logged()).toBe(local('2026-12-27T09:00:00'));
+  });
+
+  it.each([
+    ['an empty time', () => vm.timeLogged(null), /Enter the date and time/],
+    ['unreadable text in the time box', () => vm.backdateTimeInvalid(true), /Enter the date and time/],
+    ['a future time', () => vm.timeLogged('2026-12-27T10:30'), /can't be in the future/],
+  ])('sends nothing with %s', async (_, spoil, message) => {
+    vm.backdate(true);
+    spoil();
+    await vm.submit();
+    expect(parent.calls).toEqual([]);
+    expect(vm.errorMessage()).toMatch(message);
+  });
+
+  it('is off again when the dialog is reopened', async () => {
+    vm.backdate(true);
+    await vm.openForNewJobLog({});
+    expect(vm.backdate()).toBe(false);
+    expect(vm.timeLogged()).toBe(null);
+  });
+
+  describe('with a status change', () => {
+    const statusPayload = () => parent.calls.find(c => c[0] === 'status')[2];
+
+    beforeEach(async () => {
+      const tasking = makeTasking('Enroute');
+      await vm.openForRadioLog({ job: tasking.job, teamCallsign: 'Par Air', tasking });
+      vm.text('Backlogged');
+    });
+
+    const pick = (key) => vm.pickPendingStatus(option(vm, key));
+    const backdateTo = (time) => {
+      vm.backdate(true);
+      vm.timeLogged(time);
+    };
+
+    it('follows the backdate picked before the status', async () => {
+      backdateTo('2026-12-27T09:00');
+      pick('Onsite');
+      expect(vm.statusTimeOverride()).toBe(true);
+      expect(vm.statusTime()).toBe('2026-12-27T09:00');
+      await vm.submit();
+      expect(statusPayload().timeLogged).toMatch(/^2026-12-27T09:00:00/);
+      expect(logged()).toBe(local('2026-12-27T09:00:00'));
+    });
+
+    it('follows a backdate picked after the status, and later changes', () => {
+      pick('Onsite');
+      backdateTo('2026-12-27T09:00');
+      expect(vm.statusTime()).toBe('2026-12-27T09:00');
+      vm.timeLogged('2026-12-27T08:30');
+      expect(vm.statusTime()).toBe('2026-12-27T08:30');
+    });
+
+    it('goes back to unticked when the backdate is turned off', () => {
+      pick('Onsite');
+      backdateTo('2026-12-27T09:00');
+      vm.backdate(false);
+      expect(vm.statusTimeOverride()).toBe(false);
+      expect(vm.statusTime()).toBe('2026-12-27T09:59');
+    });
+
+    it.each([
+      ['before', true],
+      ['after', false],
+    ])('keeps a status time the user edited %s backdating', (_, editFirst) => {
+      pick('Onsite');
+      const edit = () => {
+        vm.statusTimeOverrideInput(true);
+        vm.statusTimeInput('2026-12-27T07:15');
+      };
+      if (editFirst) edit();
+      backdateTo('2026-12-27T09:00');
+      if (!editFirst) edit();
+      vm.timeLogged('2026-12-27T08:30');
+      vm.backdate(false);
+      expect(vm.statusTimeOverride()).toBe(true);
+      expect(vm.statusTime()).toBe('2026-12-27T07:15');
+    });
+
+    it('stays unticked once the user unticks it', () => {
+      pick('Onsite');
+      backdateTo('2026-12-27T09:00');
+      vm.statusTimeOverrideInput(false);
+      vm.timeLogged('2026-12-27T08:30');
+      expect(vm.statusTimeOverride()).toBe(false);
+    });
+
+    it('follows again after a different status is picked', () => {
+      pick('Onsite');
+      vm.statusTimeOverrideInput(false);
+      backdateTo('2026-12-27T09:00');
+      pick('Offsite');
+      expect(vm.statusTimeOverride()).toBe(true);
+      expect(vm.statusTime()).toBe('2026-12-27T09:00');
+    });
+
+    it.each([
+      ['the user ticks the override', () => vm.statusTimeOverrideInput(true)],
+      ['the user edits the time', () => vm.statusTimeInput('2026-12-27T07:15')],
+      ['the backdate is turned on', () => vm.backdate(true)],
+    ])('clears ETA and ETC when %s', (_, change) => {
+      pick('Onsite');
+      vm.statusEta('2026-12-27T11:00');
+      vm.statusEtc('2026-12-27T12:00');
+      vm.statusEtcQuick.value('30');
+      change();
+      expect(vm.statusEta()).toBe(null);
+      expect(vm.statusEtc()).toBe(null);
+      expect(vm.statusEtcQuick.value()).toBe('');
+    });
+
+    it('keeps the ETC when the status time has not changed', () => {
+      pick('Onsite');
+      vm.statusTimeInput('2026-12-27T07:15');
+      vm.statusEtc('2026-12-27T12:00');
+      backdateTo('2026-12-27T09:00');
+      expect(vm.statusEtc()).toBe('2026-12-27T12:00');
+    });
+
+    it('does not apply to a call off', () => {
+      backdateTo('2026-12-27T09:00');
+      pick('CallOff');
+      expect(vm.statusTimeOverride()).toBe(false);
+    });
   });
 });
