@@ -126,10 +126,10 @@
             <h2 class="h5" id="sr-new-title">New event</h2>
             <div data-bind="visible: !confirming()">
                     <div class="sr-fields">
-                        <div class="sr-field"><label for="sr-number"><span>Event Number</span></label>
+                        <div class="sr-field sr-optional"><label for="sr-number"><span>Event Number (optional)</span></label>
                             <div class="sr-event-search">
                                 <input type="text" class="form-control form-control-sm" id="sr-number" autocomplete="off"
-                                    placeholder="Search by event number or name"
+                                    placeholder="e.g. 26/2627, or search by name"
                                     data-bind="textInput: events.query, event: { focus: events.open, click: events.open, keydown: events.onKeydown, blur: events.onBlur }">
                                 <div class="list-group sr-event-results" data-bind="visible: events.results().length">
                                     <!-- ko foreach: events.results -->
@@ -408,7 +408,7 @@
                 <section class="sr-group">
                     <h3 class="h6 mb-0">Event Details</h3>
                     <div class="sr-fields">
-                        <label class="sr-field"><span>Event Number</span>
+                        <label class="sr-field sr-optional"><span>Event Number</span>
                             <input type="text" class="form-control form-control-sm" id="sr-shown-number" disabled
                                 data-bind="value: details.eventNumber"></label>
                         <label class="sr-field"><span>Event Name</span>

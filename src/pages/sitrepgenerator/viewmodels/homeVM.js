@@ -7,6 +7,7 @@ import ko from 'knockout';
 import moment from 'moment';
 import { formatDate, whenText } from '../lib/document.js';
 import { readRecord } from '../lib/sitrepRecord.js';
+import { shownEventNumber } from '../lib/eventNumber.js';
 
 const FILTERS = [
   ['all', 'All'],
@@ -33,6 +34,24 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
   const events = ko.observableArray([]);
   const error = ko.observable('');
   let latest = 0;
+
+  /* An event with no number is told apart by its name, which only the report in
+     the Ops Log has. It can't change, so each is read once. */
+  const names = new Map(); // event id -> observable name
+  function nameOf(event) {
+    let name = names.get(event.id);
+    if (name) return name;
+    name = ko.observable('');
+    names.set(event.id, name);
+    store
+      .read(event.latest.opsLogIds)
+      .then((text) => name(readRecord(text)?.details.eventName || ''))
+      .catch((err) => {
+        console.warn('Couldn’t read the event’s name', err);
+        names.delete(event.id); // try again next time it is listed
+      });
+    return name;
+  }
 
   async function guard(action) {
     error('');
@@ -77,6 +96,8 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
   // Read from the report in the Ops Log: the index doesn't keep it.
   const eventName = ko.observable('');
 
+  const heading = ko.pureComputed(() => [current()?.title, eventName()].filter(Boolean).join(' - '));
+
   function issueCard(event, issue) {
     const draft = issue.status === 'draft';
     const title = `SITREP ${issue.sitrepNumber}`;
@@ -97,7 +118,7 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
         const last = issues().length === 1;
         ask({
           heading: 'Delete this SITREP?',
-          subject: `${event.title} ${title}`,
+          subject: `${event.numberless ? heading() : event.title} ${title}`,
           effect: (last
             ? 'is the event’s only SITREP, so the event will be removed too.'
             : 'will be removed from this list.') + warning([issue.checkedOutBy]),
@@ -137,7 +158,11 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
 
   function card(event) {
     const published = event.latest?.status === 'published';
-    const title = `${event.hq.name} - ${event.eventNumber}`;
+    const number = shownEventNumber(event.eventNumber);
+    // The list and editor add the event's name to this themselves.
+    const listed = { ...event, title: [event.hq.name, number].filter(Boolean).join(' - '), numberless: !number };
+    const name = number || !event.latest ? null : nameOf(event);
+    const title = ko.pureComputed(() => [listed.title, name?.()].filter(Boolean).join(' - '));
     const hint = published ? '' : `SITREP ${event.latest?.sitrepNumber} is still a draft. Publish it first.`;
     return {
       ...event,
@@ -146,12 +171,12 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
       hasDraft: event.drafts > 0,
       canNext: published,
       nextHint: hint,
-      next: () => published && open.next({ ...event, title }),
-      view: () => viewIssues({ ...event, title }),
+      next: () => published && open.next(listed),
+      view: () => viewIssues(listed),
       remove: () =>
         ask({
           heading: 'Delete this event?',
-          subject: title,
+          subject: title(),
           effect: `and its ${event.issued + event.drafts} SITREP(s) will be removed from this list.${warning(event.checkedOut)}`,
           action: async () => {
             await guard(() => store.remove(event.id));
@@ -172,7 +197,7 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
     asking,
     ask,
     current,
-    heading: ko.pureComputed(() => [current()?.title, eventName()].filter(Boolean).join(' - ')),
+    heading,
     filter,
     filters: FILTERS.map(([key, label]) => ({
       text: ko.pureComputed(
@@ -184,7 +209,7 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
     cards: ko.pureComputed(() => issues().filter((i) => filter() === 'all' || i.status === filter())),
     back,
     reload: () => current() && viewIssues(current()),
-    /** An event's list: {id, title}. */
+    /** An event's list: {id, title, numberless}. */
     showEvent: (event) => viewIssues(event),
   };
 }

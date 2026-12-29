@@ -19,9 +19,8 @@
 
 import { mergeFromOpsLog, splitForOpsLog } from './opsLogChunks.js';
 import { memoryOpsLog, writeEntries } from './opsLogEntries.js';
-
-/** Marks the parts of one save. */
-const newSaveId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+import { hiddenEventNumber, shownEventNumber } from './eventNumber.js';
+import { newId } from './newId.js';
 
 /**
  * @param {object} deps
@@ -42,12 +41,12 @@ export function createSitrepStore({
     // Every part carries the new save id, so all of them are rewritten.
     const opsLogIds = await writeEntries({
       opsLog,
-      parts: splitForOpsLog(text, newSaveId()),
+      parts: splitForOpsLog(text, newId()),
       own: before && before.authorId === memberId ? before.opsLogIds : [],
       entry: {
         // A cluster has no entity: the caller gives its first unit's.
         entityId: entityId || event.hq.id,
-        subject: `SITREP ${asked.sitrepNumber} - ${event.eventNumber}`,
+        subject: [`SITREP ${asked.sitrepNumber}`, shownEventNumber(event.eventNumber)].filter(Boolean).join(' - '),
         timeLogged: now().toISOString(),
       },
       wait,
@@ -80,7 +79,8 @@ export function createSitrepStore({
 
     /** A new event and its first issue, as a draft. */
     async create({ hq, eventNumber }, details, text, { memberId, entityId } = {}) {
-      const event = await index.createEvent({ hq, eventNumber });
+      const number = String(eventNumber || '').trim() || hiddenEventNumber();
+      const event = await index.createEvent({ hq, eventNumber: number });
       remember([event]);
       try {
         await write(event, details, text, { memberId, entityId });
@@ -100,6 +100,9 @@ export function createSitrepStore({
       if (!issue) throw new Error(`There is no SITREP ${sitrepNumber} for this event.`);
       return readParts(issue.opsLogIds);
     },
+
+    /** The record in these entries, for a caller that already has their ids. */
+    read: readParts,
 
     async latest(eventId) {
       const [issue] = await index.issues(eventId);

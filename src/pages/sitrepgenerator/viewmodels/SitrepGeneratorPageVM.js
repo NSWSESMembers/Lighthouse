@@ -11,7 +11,8 @@ import { buildPdf } from '../lib/pdf.js';
 import { readRecord, recordText } from '../lib/sitrepRecord.js';
 import { createSitrepStore } from '../lib/sitrepStore.js';
 import { beaconOpsLog } from '../lib/opsLogEntries.js';
-import { CheckoutLostError, createAwsIndex, eventNumberProblem } from '../lib/awsIndex.js';
+import { CheckoutLostError, createAwsIndex } from '../lib/awsIndex.js';
+import { eventNumberProblem, shownEventNumber } from '../lib/eventNumber.js';
 import { memberNames } from '../lib/memberNames.js';
 import { decodeJwtSub } from '../../tasking/utils/jwt.js';
 import { findUnits, groupClusters, searchClusters } from '../lib/clusters.js';
@@ -64,7 +65,6 @@ export const SECTIONS = [
 const REQUIRED = {
   eventName: 'Event Name',
   location: 'Event HQ',
-  eventNumber: 'Event Number',
   sitrepNumber: 'SITREP Number',
   date: 'SITREP Date',
   time: 'SITREP Time',
@@ -302,10 +302,8 @@ export function SitrepGeneratorPageVM(deps = {}) {
       ko.pureComputed(() => (String(self.details[key]() || '').trim() ? '' : needed(label))),
     ]),
   );
-  const eventNumberNeeded = self.problem.eventNumber;
-  self.problem.eventNumber = ko.pureComputed(
-    () => eventNumberNeeded() || eventNumberProblem(self.details.eventNumber()),
-  );
+  // Optional, but only in the one form.
+  self.problem.eventNumber = ko.pureComputed(() => eventNumberProblem(self.details.eventNumber()));
   const periodEnds = ['statsFrom', 'statsTo'].map((key) => self.problem[key]);
   self.periodOrder = ko.pureComputed(() => {
     if (periodEnds.some((problem) => problem())) return '';
@@ -861,7 +859,8 @@ export function SitrepGeneratorPageVM(deps = {}) {
       self.eventId(event.id);
       self.issueStatus('draft');
       savedAs(text);
-      openEvent = { id: event.id, title: `${hq.name} - ${event.eventNumber}` };
+      const number = shownEventNumber(event.eventNumber);
+      openEvent = { id: event.id, title: [hq.name, number].filter(Boolean).join(' - '), numberless: !number };
       self.naming(false);
       self.view('editor');
       self.savedText('Event created');
@@ -1000,7 +999,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
 
   // The event whose SITREP is open: Back goes to its list.
   let openEvent = null;
-  self.backText = ko.pureComputed(() => self.details.eventNumber());
+  self.backText = ko.pureComputed(() => self.details.eventNumber() || self.details.eventName());
 
   async function open(event, number, view) {
     const text = await store.load(event.id, number);
@@ -1008,7 +1007,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
     self.eventId(event.id);
     const issue = (await store.issues(event.id)).find((i) => i.sitrepNumber === String(number));
     self.issueStatus(issue.status);
-    openEvent = { id: event.id, title: event.title };
+    openEvent = { id: event.id, title: event.title, numberless: event.numberless };
     self.view(view);
   }
 
@@ -1074,7 +1073,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
       await checkout(event.id, made.sitrepNumber);
       self.issueStatus('draft');
       savedAs(record);
-      openEvent = { id: event.id, title: event.title };
+      openEvent = { id: event.id, title: event.title, numberless: event.numberless };
       self.view('editor');
     });
 

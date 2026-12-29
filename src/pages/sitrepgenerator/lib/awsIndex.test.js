@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { CheckoutLostError, SITREP_INDEX_URL, createAwsIndex, eventNumberProblem } from './awsIndex.js';
-import { EVENT_NUMBER } from '../../../../lambda/sitrep-v2/validate.mjs';
+import { CheckoutLostError, SITREP_INDEX_URL, createAwsIndex } from './awsIndex.js';
 import { lambdaForTests } from './lambdaForTests.js';
 
 // Everything invented.
@@ -61,9 +60,4 @@ describe('AWS index', () => {
     await expect(indexOver(offline).list(hq)).rejects.toThrow('Couldn’t reach');
   });
 
-  it('allows the event numbers the Lambda does', () => {
-    ['25/0412', 'EV-1', 'a b_c.d', '', '-1', 'Name, A', 'x'.repeat(33), 'O’Demo'].forEach((number) => {
-      expect([number, eventNumberProblem(number) === '']).toEqual([number, EVENT_NUMBER.test(number)]);
-    });
-  });
 });

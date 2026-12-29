@@ -24,7 +24,7 @@ The first screen lists the events of the headquarters selected in Beacon. Search
 
 ## Making a SITREP
 
-1. **New Event:** click **Event Number** to see the five most recent events, or type a number or name to search. Pick the event from the list, which also fills in **Event Name** (you can change it, or type both yourself). The number can be up to 32 letters, numbers, spaces and `/ _ . -`. Choose the **Event HQ**, then **Create event**. These details can't be changed afterwards, and a headquarters can only have one event with each number.
+1. **New Event:** click **Event Number** to see the five most recent events, or type a number or name to search. Pick the event from the list, which also fills in **Event Name** (you can change it, or type it yourself). **Event Number** is optional: leave it blank, or enter it in the form `26/2627`. Choose the **Event HQ**, then **Create event**. These details can't be changed afterwards, and a headquarters can only have one event with each number. An event without a number is listed by its name.
 2. **Event details:** fill in the SITREP number, date and time, the reporting period, who is authorising it, when the next one is due and the included headquarters. The reporting period sets which incidents are counted.
 3. **Report:** work through Situation, Impact, Resources, Execution, Emerging Issues, Prognosis and Safety. Each block's **Consider** notes suggest what to write. They aren't included in the report. **SES Resources**, **Execution**, **Emerging Issues** and **Safety Points** start on a dot point; one left empty still counts as empty.
 4. **Fill from Beacon and warnings:**

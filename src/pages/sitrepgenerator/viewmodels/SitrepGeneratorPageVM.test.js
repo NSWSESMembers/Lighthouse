@@ -29,7 +29,7 @@ const sharedStore = () => createSitrepStore({ index: lambda.indexFor(), opsLog: 
 const create = async (vm) => {
   if (!vm.token()) vm.token('t'); // creating checks it out, which needs a sign-in
   vm.details.eventName('Severe Weather Event');
-  vm.details.eventNumber('EV-0001');
+  vm.details.eventNumber('25/0001');
   await vm.chooseEventHq({ type: 'unit', id: '1', name: 'Demo Unit' });
   await vm.createEvent();
 };
@@ -42,11 +42,11 @@ describe('SitrepGeneratorPageVM', () => {
     await vm.setToken('t');
     await vm.newEvent();
     expect([vm.details.date(), vm.details.time(), vm.details.location()]).toEqual(['2026-10-15', '09:30', 'Demo City']);
-    vm.details.eventNumber('EV-0001');
+    vm.details.eventNumber('25/0001');
     vm.details.eventName('Demo Storm');
     expect([vm.naming(), vm.view()]).toEqual([true, 'home']); // a popup over the list
     vm.view('editor');
-    expect(vm.subtitle()).toBe('SITREP 1 · EV-0001 · Demo Storm · Demo City');
+    expect(vm.subtitle()).toBe('SITREP 1 · 25/0001 · Demo Storm · Demo City');
   });
 
   it('searches events from the Event Number box and fills in the name of the one chosen', async () => {
@@ -76,10 +76,10 @@ describe('SitrepGeneratorPageVM', () => {
     const vm = new SitrepGeneratorPageVM();
     expect(vm.problem.eventName()).toBe("You need to fill in 'Event Name'.");
     expect(vm.hqProblem()).toBe('You need to add at least one headquarters.');
-    expect(vm.status()).toBe('4 to fill');
+    expect(vm.status()).toBe('3 to fill');
     vm.details.eventName('Severe Weather Event');
     vm.details.location('Demo City');
-    vm.details.eventNumber('EV-0001');
+    vm.details.eventNumber('25/0001');
     vm.hqs.add({ Id: 1, Name: 'Demo Unit' });
     expect(vm.status()).toBe('Done');
   });
@@ -100,7 +100,7 @@ describe('SitrepGeneratorPageVM', () => {
       'Situation', 'Impact', 'Resources', 'Execution', 'Emerging Issues', 'Prognosis', 'Safety',
     ]);
     vm.details.eventName('Severe Weather Event');
-    vm.details.eventNumber('EV-0001');
+    vm.details.eventNumber('25/0001');
     await vm.chooseEventHq({ type: 'unit', id: '1', name: 'Demo Unit' });
     vm.steps[0].select();
     expect(vm.step()).toBe(0);
@@ -121,7 +121,7 @@ describe('SitrepGeneratorPageVM', () => {
     expect(vm.details.location()).toBe('Demo Unit');
     await vm.newEvent();
     await create(vm);
-    expect([vm.created(), vm.createError()]).toEqual([false, 'Demo Unit already has an event numbered EV-0001.']);
+    expect([vm.created(), vm.createError()]).toEqual([false, 'Demo Unit already has an event numbered 25/0001.']);
   });
 
   it('closes the New Event popup once the event is created', async () => {
@@ -129,9 +129,33 @@ describe('SitrepGeneratorPageVM', () => {
     await vm.newEvent();
     expect([vm.naming(), vm.view()]).toEqual([true, 'home']);
     await create(vm);
-    expect([vm.naming(), vm.view(), vm.backText()]).toEqual([false, 'editor', 'EV-0001']);
+    expect([vm.naming(), vm.view(), vm.backText()]).toEqual([false, 'editor', '25/0001']);
     await vm.backToList();
-    expect([vm.view(), vm.home.heading()]).toEqual(['issues', expect.stringContaining('Demo Unit - EV-0001')]);
+    expect([vm.view(), vm.home.heading()]).toEqual(['issues', expect.stringContaining('Demo Unit - 25/0001')]);
+  });
+
+  it('creates events with no number, names them by the report and never shows the made-up one', async () => {
+    const store = createSitrepStore({ index: lambdaForTests().indexFor() });
+    const vm = await signedIn({ store });
+    for (const eventName of ['Demo Flood', 'Demo Storm']) {
+      await vm.backToList();
+      await vm.newEvent();
+      vm.details.eventName(eventName);
+      await vm.chooseEventHq({ type: 'unit', id: '1', name: 'Demo Unit' });
+      await vm.createEvent();
+      expect([vm.createError(), vm.backText(), vm.details.eventNumber()]).toEqual(['', eventName, '']);
+      expect(vm.record()).not.toContain('NONE-');
+    }
+    await vm.backToList();
+    expect(vm.home.heading()).toBe('Demo Unit - Demo Storm');
+    await vm.home.back();
+    await vi.waitFor(() =>
+      expect(vm.home.events().map((e) => (typeof e.title === 'function' ? e.title() : e.title))).toEqual([
+        'Demo Unit - Demo Storm',
+        'Demo Unit - Demo Flood',
+        'Demo Unit - 25/0001',
+      ]),
+    );
   });
 
   const signedIn = async (extra) => {
@@ -206,7 +230,7 @@ describe('SitrepGeneratorPageVM', () => {
     vm.details.eventName('Demo Storm');
     await vm.chooseEventHq({ type: 'unit', id: '1', name: 'Demo Unit' });
     vm.details.eventNumber('Sample Name, 0400 000 000');
-    expect([vm.canCreate(), vm.problem.eventNumber()]).toEqual([false, expect.stringContaining('Use up to 32')]);
+    expect([vm.canCreate(), vm.problem.eventNumber()]).toEqual([false, expect.stringContaining('26/2627')]);
     vm.details.eventNumber('25/0412');
     expect([vm.canCreate(), vm.problem.eventNumber()]).toEqual([true, '']);
   });
@@ -285,7 +309,7 @@ describe('SitrepGeneratorPageVM', () => {
     await vi.waitFor(() => expect(vm.details.sitrepNumber()).toBe('2'));
     await vm.save();
     await card.view();
-    expect(vm.home.heading()).toMatch(/^Demo Unit - EV-0001 - ./); // with the event's name
+    expect(vm.home.heading()).toMatch(/^Demo Unit - 25\/0001 - ./); // with the event's name
     expect(vm.subtitle()).toBe(vm.home.heading());
     expect(vm.home.cards().map((r) => [r.title, r.badge])).toEqual([['SITREP 2', 'Draft'], ['SITREP 1', 'Published']]);
     vm.home.filters[2].select();

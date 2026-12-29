@@ -15,16 +15,6 @@ const DETAILS = ['sitrepNumber', 'date', 'time', 'statsFrom', 'statsTo'];
 const HQ = ['type', 'id', 'name'];
 const pick = (from, keys) => Object.fromEntries(keys.map((key) => [key, String(from[key] ?? '')]));
 
-// The Lambda's rule (lambda/sitrep-v2/validate.mjs): it is typed by the user, so
-// it is kept to what a number or short label needs.
-const EVENT_NUMBER = /^[A-Za-z0-9][A-Za-z0-9 /_.-]{0,31}$/;
-
-/** What is wrong with an event number, or ''. */
-export const eventNumberProblem = (number) =>
-  EVENT_NUMBER.test(String(number || '').trim())
-    ? ''
-    : 'Use up to 32 letters, numbers, spaces and / _ . - only, starting with a letter or number.';
-
 export class CheckoutLostError extends Error {
   /** @param {string} by  Member ID of whoever took it over, or their name */
   constructor(by) {
