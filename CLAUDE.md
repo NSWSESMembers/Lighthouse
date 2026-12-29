@@ -182,10 +182,11 @@ emulates a dark OS colour scheme.
   entries, tag 5 (8,000 characters each, split and merged by
   `lib/opsLogChunks.js`), and these are really written. Only an entry's author
   can edit it: `lib/opsLogEntries.js` edits own entries and writes new ones
-  otherwise, or when edits keep failing. `lib/testIndex.js` is a test-only
-  stand-in for AWS: the index of entries, and checkouts, in localStorage, each
-  method one future Lambda request. `lib/sitrepStore.js` is the one way in or
-  out. No PII may leave Beacon: the index takes Member IDs, numbers and dates.
+  otherwise, or when edits keep failing. AWS (`lambda/sitrep-v2`, called by
+  `lib/awsIndex.js`) keeps only the index of entries, and checkouts; its rules
+  are in the Lambda's `rules.mjs`, and page tests run against the real handler
+  through `lib/lambdaForTests.js`. `lib/sitrepStore.js` is the one way in or
+  out. No PII may leave Beacon: the index takes Member IDs, HQs, numbers and dates.
   Anything new the user can set must be in `lib/sitrepRecord.js`;
   `sitrepRecord.test.js` checks it.
 

@@ -64,7 +64,7 @@ export function memoryOpsLog() {
   let nextId = 1;
   return {
     async create(payload) {
-      const id = `log-${nextId++}`;
+      const id = String(nextId++);
       entries.set(id, payload);
       return id;
     },

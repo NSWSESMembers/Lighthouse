@@ -4,7 +4,7 @@
   Opened from Beacon's Lighthouse menu, under Community Projects. The menu link
   carries the selected HQ's name (`hqName`), as the IAP Generator's does.
   Beacon is asked for events, headquarters, incident statistics and active teams.
-  SITREPs are kept by lib/sitrepStore.js: in memory only, for now.
+  SITREPs are kept by lib/sitrepStore.js: in Beacon's Ops Log, indexed in AWS.
 */
 
 import { parsePageParams } from '../shared/params.js';
@@ -59,7 +59,6 @@ document.addEventListener('DOMContentLoaded', function () {
       guideUrl: guideUrl('sitrep'),
       client: BeaconClient,
       download,
-      storage: window.localStorage,
       minBusyMs: 400,
       clusters: async () => (await fetchOk('../resources/unitClusters.json')).json(),
       loadShell: async () => (await fetchOk('../templates/sitrep/sitrep.docx')).arrayBuffer(),

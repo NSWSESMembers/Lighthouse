@@ -2,8 +2,8 @@
   Where SITREPs are kept, and the only place their data goes in or out.
 
   The content of each issue is in Beacon Ops Log entries (opsLogEntries.js). AWS
-  is only an index of which entries are which, and of who has each issue checked
-  out; until it exists, testIndex.js stands in for it in this browser.
+  (awsIndex.js) is only an index of which entries are which, and of who has each
+  issue checked out.
 
   CHECKOUT: one person edits an issue at a time. Each checkout gets a new id;
   saving needs the latest one, so whoever was taken over can no longer save.
@@ -14,35 +14,35 @@
   Either way the index gets the new list. Removing a SITREP only takes it out of
   the index: its Beacon entries stay.
 
-  NO PII MAY LEAVE BEACON: see testIndex.js for all that the index is given.
+  NO PII MAY LEAVE BEACON: see awsIndex.js for all that the index is given.
 */
 
 import { mergeFromOpsLog, splitForOpsLog } from './opsLogChunks.js';
 import { memoryOpsLog, writeEntries } from './opsLogEntries.js';
-import { createTestIndex, newId } from './testIndex.js';
 
-export { CheckoutLostError } from './testIndex.js';
+/** Marks the parts of one save. */
+const newSaveId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /**
- * @param {object} [deps]  the defaults keep everything in memory, for tests
- * @param {object} [deps.index]  see createTestIndex
+ * @param {object} deps
+ * @param {object} deps.index  see createAwsIndex
  * @param {object} [deps.opsLog]  see beaconOpsLog
  * @param {() => Date} [deps.now]
  * @param {(ms: number) => Promise<void>} [deps.wait]  between retries
  */
 export function createSitrepStore({
   now = () => new Date(),
-  index = createTestIndex({ now }),
+  index,
   opsLog = memoryOpsLog(),
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-} = {}) {
-  async function write(event, details, text, { publish = false, was, memberId = '', checkoutId, entityId } = {}) {
+}) {
+  async function write(event, details, text, { publish = false, was = null, memberId = '', checkoutId, entityId } = {}) {
     const asked = { was, sitrepNumber: String(details.sitrepNumber), publish, checkoutId };
     const before = await index.prepareSave(event.id, asked);
     // Every part carries the new save id, so all of them are rewritten.
     const opsLogIds = await writeEntries({
       opsLog,
-      parts: splitForOpsLog(text, newId()),
+      parts: splitForOpsLog(text, newSaveId()),
       own: before && before.authorId === memberId ? before.opsLogIds : [],
       entry: {
         // A cluster has no entity: the caller gives its first unit's.
@@ -52,7 +52,7 @@ export function createSitrepStore({
       },
       wait,
     });
-    return index.saveIssue(event.id, { details, opsLogIds, memberId, was, publish, checkoutId });
+    return index.saveIssue(event.id, { details, opsLogIds, was, publish, checkoutId });
   }
 
   // An event as write() needs it: its id, number and HQ.
@@ -85,7 +85,8 @@ export function createSitrepStore({
       try {
         await write(event, details, text, { memberId, entityId });
       } catch (error) {
-        await index.removeEvent(event.id);
+        // Failing at this too mustn't hide what went wrong.
+        await index.removeEvent(event.id).catch((e) => console.warn('Couldn’t remove the event', e));
         throw error;
       }
       return event;
@@ -110,7 +111,7 @@ export function createSitrepStore({
      * @param {object} details  the issue's details
      * @param {string} text  the record
      * @param {{publish?: boolean, was?: string|null, memberId?: string, checkoutId?: string,
-     *          entityId?: string}} [opts]  was: the number it had when opened; null
+     *          entityId?: string}} [opts]  was: the number it had when opened; none
      *        for a new issue, which may not replace one. entityId: the Beacon HQ
      *        for the Ops Log entries, where the event's own has none (a cluster)
      */

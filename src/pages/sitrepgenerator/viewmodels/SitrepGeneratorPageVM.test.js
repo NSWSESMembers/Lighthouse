@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { CONSIDER } from '../lib/consider.js';
 import { SitrepGeneratorPageVM } from './SitrepGeneratorPageVM.js';
 import { createSitrepStore } from '../lib/sitrepStore.js';
+import { memoryOpsLog } from '../lib/opsLogEntries.js';
+import { lambdaForTests } from '../lib/lambdaForTests.js';
 
 // Signed in as an invented member (the real ID comes out of Beacon's token).
 vi.mock('../../tasking/utils/jwt.js', () => ({ decodeJwtSub: () => '40000002' }));
@@ -14,6 +16,14 @@ vi.mock('../lib/opsLogEntries.js', async (original) => {
 // The files themselves are docx.test.js's business.
 vi.mock('../lib/docx.js', () => ({ buildDocx: async () => new Uint8Array() }));
 vi.mock('../lib/pdf.js', () => ({ buildPdf: async () => new Uint8Array() }));
+
+// The index is the real Lambda handler, with its data in memory.
+let lambda;
+beforeEach(() => {
+  lambda = lambdaForTests();
+  vi.stubGlobal('fetch', lambda.fetchAs('40000002', 'prod'));
+});
+const sharedStore = () => createSitrepStore({ index: lambda.indexFor(), opsLog: memoryOpsLog() });
 
 // Every value invented.
 const create = async (vm) => {
@@ -136,11 +146,11 @@ describe('SitrepGeneratorPageVM', () => {
   };
 
   it('asks before taking over another member’s SITREP, and stops whoever was taken over', async () => {
-    const store = createSitrepStore();
+    const store = sharedStore();
     const vm = await signedIn({ store });
     await vm.backToList();
     const [event] = await store.list({ type: 'unit', id: '1' });
-    const theirs = await store.checkout(event.id, '1', '40000001');
+    const theirs = await lambda.indexFor('40000001').checkout(event.id, '1');
     await vm.home.reload();
     await vm.home.back();
 
@@ -155,14 +165,54 @@ describe('SitrepGeneratorPageVM', () => {
     expect((await store.holds(event.id, '1', theirs)).held).toBe(false);
 
     // And the other way about: someone takes it from this page.
-    await store.checkout(event.id, '1', '40000001');
+    await lambda.indexFor('40000001').checkout(event.id, '1');
     await vm.autoSave();
     expect(vm.lost()).toContain('Demo Member1 (40000001) has taken over');
     expect(vm.canSave()).toBe(false);
   });
 
+  it('checks a SITREP out before loading it, and back in if it won’t open', async () => {
+    const store = sharedStore();
+    const vm = await signedIn({ store });
+    await vm.backToList();
+    const asked = [];
+    const { checkout, load } = store;
+    store.checkout = (...args) => (asked.push('checkout'), checkout(...args));
+    store.load = (...args) => (asked.push('load'), load(...args));
+    await vm.home.cards()[0].edit();
+    expect([asked, vm.view()]).toEqual([['checkout', 'load'], 'editor']);
+
+    await vm.backToList();
+    store.load = async () => Promise.reject(new Error('demo'));
+    await vm.home.cards()[0].edit();
+    expect([vm.view(), vm.home.error(), vm.canSave()]).toEqual(['issues', 'demo', false]);
+    const [event] = await store.list({ type: 'unit', id: '1' });
+    expect(event.checkedOut).toEqual([]);
+  });
+
+  it('leaves the event number free if the new event can’t be checked out', async () => {
+    const store = sharedStore();
+    const { checkout } = store;
+    store.checkout = async () => Promise.reject(new Error('demo'));
+    const vm = await signedIn({ store });
+    expect([vm.created(), vm.createError()]).toEqual([false, 'demo']);
+    store.checkout = checkout;
+    await vm.createEvent();
+    expect([vm.created(), vm.createError()]).toEqual([true, '']);
+  });
+
+  it('won’t create an event whose number could hold more than a number or short label', async () => {
+    const vm = new SitrepGeneratorPageVM();
+    vm.details.eventName('Demo Storm');
+    await vm.chooseEventHq({ type: 'unit', id: '1', name: 'Demo Unit' });
+    vm.details.eventNumber('Sample Name, 0400 000 000');
+    expect([vm.canCreate(), vm.problem.eventNumber()]).toEqual([false, expect.stringContaining('Use up to 32')]);
+    vm.details.eventNumber('25/0412');
+    expect([vm.canCreate(), vm.problem.eventNumber()]).toEqual([true, '']);
+  });
+
   it('auto-saves a changed draft, but not a published SITREP', async () => {
-    const store = createSitrepStore();
+    const store = sharedStore();
     const vm = await signedIn({ store });
     const [event] = await store.list({ type: 'unit', id: '1' });
     vm.view('editor');

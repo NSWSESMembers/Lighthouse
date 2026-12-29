@@ -9,9 +9,9 @@ import { CONSIDER } from '../lib/consider.js';
 import { buildDocx } from '../lib/docx.js';
 import { buildPdf } from '../lib/pdf.js';
 import { readRecord, recordText } from '../lib/sitrepRecord.js';
-import { CheckoutLostError, createSitrepStore } from '../lib/sitrepStore.js';
+import { createSitrepStore } from '../lib/sitrepStore.js';
 import { beaconOpsLog } from '../lib/opsLogEntries.js';
-import { createTestIndex } from '../lib/testIndex.js';
+import { CheckoutLostError, createAwsIndex, eventNumberProblem } from '../lib/awsIndex.js';
 import { memberNames } from '../lib/memberNames.js';
 import { decodeJwtSub } from '../../tasking/utils/jwt.js';
 import { findUnits, groupClusters, searchClusters } from '../lib/clusters.js';
@@ -83,7 +83,6 @@ const REQUIRED = {
  * @param {{host: string, userId: string, hqIds?: string[]}} [deps.params]
  * @param {object} [deps.client]  BeaconClient (events.search; entities.search, .children and .get; job.search; team.search)
  * @param {object} [deps.store]  where SITREPs are kept (lib/sitrepStore.js)
- * @param {Storage} [deps.storage]  for the test stand-in for AWS
  * @param {() => Promise<object>} [deps.clusters]  unitClusters.json
  * @param {number} [deps.minBusyMs=0]  the least the saving animation is shown
  * @param {(title: string, data: object) => string} [deps.drawChart]  a pie as an image URL
@@ -169,11 +168,10 @@ export function SitrepGeneratorPageVM(deps = {}) {
   };
   self.loadClusters();
   const members = memberNames(async (id) => (await deps.client.users.search(id, ctx())).results);
-  // Real Ops Log entries; the index of them is still a stand-in in this browser.
   const store =
     deps.store ||
     createSitrepStore({
-      index: createTestIndex({ storage: deps.storage, key: `lh-sitrepTestIndex:${deps.params?.host}` }),
+      index: createAwsIndex({ token: () => self.token() }),
       opsLog: beaconOpsLog(() => deps.client.operationslog, ctx),
     });
   const searchHqs = async (query) => (await deps.client.entities.search(encodeURIComponent(query), ctx())).results;
@@ -303,6 +301,10 @@ export function SitrepGeneratorPageVM(deps = {}) {
       key,
       ko.pureComputed(() => (String(self.details[key]() || '').trim() ? '' : needed(label))),
     ]),
+  );
+  const eventNumberNeeded = self.problem.eventNumber;
+  self.problem.eventNumber = ko.pureComputed(
+    () => eventNumberNeeded() || eventNumberProblem(self.details.eventNumber()),
   );
   const periodEnds = ['statsFrom', 'statsTo'].map((key) => self.problem[key]);
   self.periodOrder = ko.pureComputed(() => {
@@ -725,16 +727,21 @@ export function SitrepGeneratorPageVM(deps = {}) {
   const NO_MEMBER = 'Couldn’t tell your Member ID from the Beacon sign-in, so this can’t be checked out.';
 
   async function checkout(eventId, number) {
-    const id = await store.checkout(eventId, number, memberId());
+    const id = await store.checkout(eventId, number);
     held({ eventId, number: String(number), id });
     self.lost('');
   }
 
-  /** Check the open SITREP back in. */
+  /** Check the open SITREP back in, as best it can: failing mustn't hold anyone up. */
   self.release = async () => {
     const mine = held();
     held(null);
-    if (mine) await store.release(mine.eventId, mine.number, mine.id);
+    if (!mine) return;
+    try {
+      await store.release(mine.eventId, mine.number, mine.id);
+    } catch (error) {
+      console.warn('SITREP Generator: couldn’t check the SITREP back in', error);
+    }
   };
 
   /* What is being saved, while the page waits for it. */
@@ -844,7 +851,13 @@ export function SitrepGeneratorPageVM(deps = {}) {
         memberId: memberId(),
         entityId: await entityFor(hq),
       });
-      await checkout(event.id, details.sitrepNumber);
+      try {
+        await checkout(event.id, details.sitrepNumber);
+      } catch (error) {
+        // Or trying again would find the number taken.
+        await store.remove(event.id).catch((e) => console.warn('Couldn’t remove the event', e));
+        throw error;
+      }
       self.eventId(event.id);
       self.issueStatus('draft');
       savedAs(text);
@@ -991,7 +1004,6 @@ export function SitrepGeneratorPageVM(deps = {}) {
 
   async function open(event, number, view) {
     const text = await store.load(event.id, number);
-    await self.release();
     self.load(text);
     self.eventId(event.id);
     const issue = (await store.issues(event.id)).find((i) => i.sitrepNumber === String(number));
@@ -1011,7 +1023,10 @@ export function SitrepGeneratorPageVM(deps = {}) {
   }
 
   const viewIssue = (event, number) =>
-    attempt(() => whileBusy('Opening…', () => open(event, number, 'view')));
+    attempt(() => whileBusy('Opening…', async () => {
+      await self.release();
+      await open(event, number, 'view');
+    }));
 
   /** Editing checks the SITREP out, asking first if someone else has it. */
   const editIssue = (event, number) =>
@@ -1021,8 +1036,15 @@ export function SitrepGeneratorPageVM(deps = {}) {
       const take = () =>
         attempt(() =>
           whileBusy('Opening…', async () => {
-            await open(event, number, 'editor');
+            await self.release();
+            // Before loading it, so that nobody can change it in between.
             await checkout(event.id, number);
+            try {
+              await open(event, number, 'editor');
+            } catch (error) {
+              await self.release();
+              throw error;
+            }
           }),
         );
       if (!issue.checkedOutBy || issue.checkedOutBy === memberId()) return take();
