@@ -40,7 +40,7 @@ The first screen lists the events of the headquarters selected in Beacon. Search
 - An event can only have one draft at a time.
 - **Print** prints the report.
 
-The report is kept in Beacon's Ops Log, as entries under the event's headquarters. Leave those entries as they are: a SITREP won't open if one is changed.
+The report is kept in Beacon's Ops Log, as entries under the event's headquarters. It is compressed, so the entries can only be read by opening the SITREP here. Leave those entries as they are: a SITREP won't open if one is changed.
 
 ## One Person at a Time
 

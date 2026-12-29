@@ -1,50 +1,60 @@
 /*
   Beacon Ops Log entries take at most 8,000 characters, and a large SITREP is
-  longer than that. So a SITREP is stored as as many entries as it needs, and
-  merged back into one when it is opened.
+  longer than that. So the record is gzipped, written as base64 to as many
+  entries as it needs, and put back together when it is opened.
 
-  Each entry is a header and a slice of the record:
+  Each entry is a header and a slice:
 
-    SITREP-PART <saveId> <part>/<parts>
+    SITREP-GZ <saveId> <part>/<parts>
     |...slice...|
 
-  The bars keep any space at either end of a slice from being trimmed. Every
-  save has its own saveId, so parts of different saves are never mixed, and a
+  The bars keep any space at either end of a slice from being
+  trimmed. Every save has its own saveId, so parts of different saves are never mixed, and a
   missing, repeated or foreign part is an error: half a SITREP is never opened.
 */
 
 export const OPS_LOG_MAX_CHARS = 8000;
 
-const PART = /^SITREP-PART (\S+) (\d+)\/(\d+)\r?\n\|([\s\S]*)\|$/;
-const header = (saveId, part, parts) => `SITREP-PART ${saveId} ${part}/${parts}\n|`;
+const PART = /^SITREP-GZ (\S+) (\d+)\/(\d+)\r?\n\|([\s\S]*)\|$/;
+const header = (saveId, part, parts) => `SITREP-GZ ${saveId} ${part}/${parts}\n|`;
 
-/** Not between the two halves of an emoji or the like. */
-const splitsPair = (text, at) => at < text.length && /[\uD800-\uDBFF]/.test(text[at - 1]);
+const through = (data, transform) => new Response(new Response(data).body.pipeThrough(transform));
+
+async function compress(text) {
+  const bytes = new Uint8Array(await through(text, new CompressionStream('gzip')).arrayBuffer());
+  let binary = '';
+  // A block at a time: a call takes only so many arguments.
+  for (let at = 0; at < bytes.length; at += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function decompress(base64) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return through(bytes, new DecompressionStream('gzip')).text();
+}
 
 /**
  * @param {string} text  the record
  * @param {string} saveId  no spaces
- * @returns {string[]}  entry texts, none longer than `max`
+ * @returns {Promise<string[]>}  entry texts, none longer than `max`
  */
-export function splitForOpsLog(text, saveId, max = OPS_LOG_MAX_CHARS) {
+export async function splitForOpsLog(text, saveId, max = OPS_LOG_MAX_CHARS) {
   // Room for the longest header there could be, and the closing bar.
   const room = max - header(saveId, 99999, 99999).length - 1;
-  if (room < 2) throw new Error('The Ops Log limit is too small to hold a part.');
+  if (room < 1) throw new Error('The Ops Log limit is too small to hold a part.');
+  const packed = await compress(text);
   const slices = [];
-  for (let at = 0; at < text.length || !slices.length;) {
-    let end = Math.min(at + room, text.length);
-    if (splitsPair(text, end)) end -= 1;
-    slices.push(text.slice(at, end));
-    at = end;
-  }
+  for (let at = 0; at < packed.length; at += room) slices.push(packed.slice(at, at + room));
   return slices.map((slice, i) => `${header(saveId, i + 1, slices.length)}${slice}|`);
 }
 
 /**
  * @param {string[]} entries  the entry texts of one save, in any order
- * @returns {string}  the record
+ * @returns {Promise<string>}  the record
  */
-export function mergeFromOpsLog(entries) {
+export async function mergeFromOpsLog(entries) {
   const parts = entries.map((entry) => {
     const found = PART.exec(String(entry));
     if (!found) throw new Error('An Ops Log entry isn’t part of a SITREP, or has been cut off.');
@@ -61,5 +71,10 @@ export function mergeFromOpsLog(entries) {
   if (parts.length !== of || !numbers.every((n) => byNumber.has(n))) {
     throw new Error(`Part of this SITREP is missing or repeated: ${byNumber.size} of ${of} parts found.`);
   }
-  return numbers.map((n) => byNumber.get(n)).join('');
+  const joined = numbers.map((n) => byNumber.get(n)).join('');
+  try {
+    return await decompress(joined);
+  } catch (error) {
+    throw new Error('This SITREP’s Ops Log entries have been changed or damaged.', { cause: error });
+  }
 }

@@ -41,12 +41,12 @@ export function createSitrepStore({
     // Every part carries the new save id, so all of them are rewritten.
     const opsLogIds = await writeEntries({
       opsLog,
-      parts: splitForOpsLog(text, newId()),
+      parts: await splitForOpsLog(text, newId()),
       own: before && before.authorId === memberId ? before.opsLogIds : [],
       entry: {
         // A cluster has no entity: the caller gives its first unit's.
         entityId: entityId || event.hq.id,
-        subject: [`SITREP ${asked.sitrepNumber}`, shownEventNumber(event.eventNumber)].filter(Boolean).join(' - '),
+        subject: [`Lighthouse SITREP Generator - SITREP ${asked.sitrepNumber}`, shownEventNumber(event.eventNumber)].filter(Boolean).join(' - '),
         timeLogged: now().toISOString(),
       },
       wait,

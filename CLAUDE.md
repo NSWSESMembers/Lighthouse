@@ -179,7 +179,7 @@ emulates a dark OS colour scheme.
   storage. Anything new the user can set must be in that file and come back on
   Load from file, and older files must still load; `dataFile.test.js` checks this.
 - **SITREP Generator storage.** Report content goes only in Beacon Ops Log
-  entries, tag 5 (8,000 characters each, split and merged by
+  entries, tag 5 (gzipped, then 8,000 characters each, by
   `lib/opsLogChunks.js`), and these are really written. Only an entry's author
   can edit it: `lib/opsLogEntries.js` edits own entries and writes new ones
   otherwise, or when edits keep failing. AWS (`lambda/sitrep-v2`, called by

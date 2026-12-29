@@ -11,6 +11,12 @@ const meta = { sitrepNumber: '1', date: '2026-10-15', preparedName: 'Sample Name
 const storeFor = ({ lambda = lambdaForTests(), opsLog = memoryOpsLog(), memberId = '1' } = {}) =>
   createSitrepStore({ index: lambda.indexFor(memberId), opsLog, wait: async () => {} });
 
+/** Random, so that it stays large once compressed. */
+const noise = (length) => {
+  let seed = 1;
+  return Array.from({ length }, () => String.fromCharCode(33 + ((seed = (seed * 48271) % 2147483647) % 94))).join('');
+};
+
 describe('SITREP store', () => {
   it('keeps no names or report text in the index', async () => {
     const store = storeFor();
@@ -68,7 +74,7 @@ describe('SITREP store', () => {
     await stores[2].list(hq);
     const save = (text, memberId) => stores[memberId].save(event.id, meta, text, { was: '1', memberId });
     const [first] = (await stores[1].issues(event.id))[0].opsLogIds;
-    const grown = (await save('x'.repeat(20000), '1')).opsLogIds;
+    const grown = (await save(noise(20000), '1')).opsLogIds;
     expect([grown.length, grown[0]]).toEqual([3, first]);
     expect((await save('short again', '1')).opsLogIds).toEqual([first]);
     const theirs = (await save('theirs', '2')).opsLogIds;
@@ -99,7 +105,7 @@ describe('SITREP store', () => {
     const lambda = lambdaForTests();
     const opsLog = memoryOpsLog();
     const open = () => storeFor({ lambda, opsLog });
-    const text = 'Demo text. '.repeat(3000);
+    const text = `Demo text. ${noise(20000)}`;
     await open().create({ hq, eventNumber: 'EV-1' }, meta, text);
     const [event] = await open().list(hq);
     const { issue, text: found } = await open().latest(event.id);

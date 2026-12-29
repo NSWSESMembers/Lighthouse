@@ -306,7 +306,8 @@ describe('SitrepGeneratorPageVM', () => {
     expect([card.issuedText, card.hasDraft, card.canNext]).toEqual(['SITREPs Issued: 1', false, true]);
 
     card.next();
-    await vi.waitFor(() => expect(vm.details.sitrepNumber()).toBe('2'));
+    // Saving is over once the page is no longer busy.
+    await vi.waitFor(() => expect([vm.details.sitrepNumber(), vm.busy()]).toEqual(['2', '']));
     await vm.save();
     await card.view();
     expect(vm.home.heading()).toMatch(/^Demo Unit - 25\/0001 - ./); // with the event's name
