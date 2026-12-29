@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { request, requestPaginated } from './core/request.js';
-import { search, get, create, resolve, unresolvedActionsLog, unresolvedActionsForJobs, searchLog } from './operationslog.js';
+import { search, get, create, resolve, unresolvedActionsLog, unresolvedActionsForJobs, searchLog, update } from './operationslog.js';
 
 vi.mock('./core/request.js', async () => {
   const actual = await vi.importActual('./core/request.js');
@@ -174,5 +174,15 @@ describe('unresolvedActionsForJobs', () => {
       expect(query.length).toBeLessThanOrEqual(4096);
     });
     expect(result.results.map((r) => r.JobId)).toEqual(jobIds);
+  });
+});
+
+describe('operationslog.update', () => {
+  it('PUTs every field to the entry, naming it', () => {
+    update('12', { Text: 'demo text', TagIds: [5] }, ctx);
+    expect(request).toHaveBeenCalledWith(
+      'https://beacon.test/Api/v1/OperationsLog/12',
+      expect.objectContaining({ method: 'PUT', form: { EntryId: '12', Text: 'demo text', TagIds: [5] } }),
+    );
   });
 });

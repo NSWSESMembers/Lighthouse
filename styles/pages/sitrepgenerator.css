@@ -443,6 +443,33 @@
   background: rgba(0, 0, 0, .5);
 }
 
+.sr-new-dialog {
+  /* The search results drop below the dialog's edge. */
+  overflow: visible;
+}
+
+.sr-new-dialog .sr-fields {
+  display: flex;
+  flex-direction: column;
+}
+
+.sr-busy {
+  z-index: 2100;
+  align-items: center;
+}
+
+.sr-busy-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .75rem;
+  padding: 1.5rem 2.5rem;
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-lg);
+}
+
 .sr-dialog {
   display: flex;
   flex-direction: column;
@@ -737,6 +764,8 @@
   .lh-page-footer,
   .sr-backdrop,
   .sr-bar,
+  .sr-home,
+  .sr-viewing > div:first-child,
   .sr-export-error,
   .sr-steps,
   .sr-main,
@@ -791,6 +820,273 @@
   .sr-document .sr-gap {
     display: none;
   }
+}
+
+/* ---- the first screen: one card per event ------------------------------- */
+
+.sr-home,
+.sr-viewing {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.sr-home-hq {
+  max-width: 26rem;
+}
+
+.sr-home-hq .sr-event-results {
+  z-index: 30;
+}
+
+.sr-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.25rem;
+}
+
+.sr-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 310px;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+  border: 2px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+}
+
+.sr-card:hover,
+.sr-card:focus-within {
+  border-color: var(--bs-secondary-color);
+}
+
+.sr-card-art {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  background: var(--bs-secondary-bg);
+}
+
+.sr-card-foot {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  padding: .9rem 1.1rem;
+}
+
+.sr-card-new {
+  color: #1a1a1a;
+  background: var(--lh-env-color);
+  border-color: var(--lh-env-color);
+}
+
+.sr-card-new .sr-card-art {
+  background: none;
+}
+
+.sr-card-new .sr-card-foot {
+  background: rgba(0, 0, 0, .12);
+}
+
+.sr-plus {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  font-size: 2.5rem;
+  line-height: 1;
+  background: rgba(255, 255, 255, .45);
+  border-radius: 50%;
+}
+
+/* A little picture of a report. */
+.sr-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 126px;
+  height: 172px;
+  padding: 14px 12px;
+  background: #f1f3f5;
+  border-radius: 4px;
+  box-shadow: var(--bs-box-shadow);
+}
+
+.sr-paper i {
+  height: 4px;
+  background: #ced4da;
+}
+
+.sr-paper i:first-child {
+  height: 14px;
+  background: var(--lh-env-color);
+}
+
+.sr-paper i:nth-child(2) {
+  width: 70%;
+  height: 6px;
+  background: #868e96;
+}
+
+.sr-paper i:last-child {
+  height: 36px;
+  background: #dee2e6;
+}
+
+.sr-draft,
+.sr-card-issue.draft .sr-status {
+  color: #1a1a1a;
+  background: #ffc107;
+}
+
+.sr-draft,
+.sr-status {
+  position: absolute;
+  top: .6rem;
+  left: .6rem;
+}
+
+.sr-status {
+  background: #198754;
+}
+
+/* Shown over the picture on hover or keyboard focus; still clickable by tab. */
+.sr-card-actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  background: rgba(0, 0, 0, .65);
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+
+.sr-card-actions .btn {
+  width: 65%;
+}
+
+.sr-card-actions .sr-delete {
+  position: absolute;
+  top: .6rem;
+  right: .6rem;
+  width: auto;
+}
+
+.sr-card-event:hover .sr-card-actions,
+.sr-card-event:focus .sr-card-actions,
+.sr-card-event:focus-within .sr-card-actions {
+  opacity: 1;
+}
+
+/* Nothing to hover with: the buttons sit under the picture instead. */
+@media (hover: none) {
+  .sr-card-art {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    padding: .75rem;
+  }
+
+  .sr-card-event .sr-card-actions {
+    position: static;
+    align-self: stretch;
+    background: none;
+    opacity: 1;
+  }
+}
+
+/* ---- View SITREPs: the same cards, edged by what they are --------------- */
+
+.sr-card-issue {
+  min-height: 360px;
+  border-bottom: 5px solid #198754;
+}
+
+.sr-card-issue.draft {
+  border-bottom-color: #ffc107;
+}
+
+.sr-card-issue:hover,
+.sr-card-issue:focus-within {
+  border-color: var(--bs-secondary-color) var(--bs-secondary-color) #198754;
+}
+
+.sr-card-issue.draft:hover,
+.sr-card-issue.draft:focus-within {
+  border-bottom-color: #ffc107;
+}
+
+.sr-out {
+  font-weight: 600;
+}
+
+.sr-next-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Why Next Issue is greyed out, on hovering it (or keyboard focus on the card). */
+.sr-next-hint {
+  position: absolute;
+  top: calc(100% + .4rem);
+  width: 90%;
+  padding: .35rem .5rem;
+  font-size: .8125rem;
+  text-align: center;
+  color: #fff;
+  background: #000;
+  border-radius: var(--bs-border-radius);
+  visibility: hidden;
+}
+
+.sr-next-wrap:hover .sr-next-hint,
+.sr-card-event:focus-visible .sr-next-hint {
+  visibility: visible;
+}
+
+/* Nothing to hover with: always said. */
+@media (hover: none) {
+  .sr-next-wrap {
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+  }
+
+  .sr-next-hint {
+    position: static;
+    visibility: visible;
+  }
+}
+
+.sr-home .btn-outline-secondary,
+.sr-viewing .btn-outline-secondary {
+  --bs-btn-color: var(--bs-body-color);
+}
+
+.sr-viewing .sr-document {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.sr-group {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding: .75rem;
+  border: 1px solid var(--bs-border-color-translucent);
+  border-top: 3px solid var(--lh-env-color);
+  border-radius: var(--bs-border-radius);
 }
 
 /* River Levels: the form's rows, then the table as it prints. */

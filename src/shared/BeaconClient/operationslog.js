@@ -44,6 +44,21 @@ export function create(payload, ctx = {}) {
 }
 
 /**
+ * Edit an Ops Log entry. Beacon only allows its author to.
+ *
+ * @param {string|number} entryId
+ * @param {Record<string, unknown>|string} payload  every field of the entry, not
+ *        only the changed ones, as create() takes them
+ * @param {{host: string, token: string, signal?: AbortSignal}} ctx
+ * @returns {Promise<any>}
+ */
+export function update(entryId, payload, ctx = {}) {
+  const { host, token, signal } = ctx;
+  const form = typeof payload === 'string' ? payload : { EntryId: entryId, ...payload };
+  return request(host + '/Api/v1/OperationsLog/' + entryId, { method: 'PUT', token, signal, form });
+}
+
+/**
  * Resolve an "action required" Ops Log entry.
  *
  * @param {string|number} entryId
