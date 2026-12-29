@@ -119,7 +119,9 @@ describe('SitrepGeneratorPageVM', () => {
     await vm.newEvent();
     expect([vm.naming(), vm.view()]).toEqual([true, 'home']);
     await create(vm);
-    expect([vm.naming(), vm.view()]).toEqual([false, 'editor']);
+    expect([vm.naming(), vm.view(), vm.backText()]).toEqual([false, 'editor', 'EV-0001']);
+    await vm.backToList();
+    expect([vm.view(), vm.home.heading()]).toEqual(['issues', expect.stringContaining('Demo Unit - EV-0001')]);
   });
 
   const signedIn = async (extra) => {

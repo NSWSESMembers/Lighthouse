@@ -146,7 +146,7 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
       hasDraft: event.drafts > 0,
       canNext: published,
       nextHint: hint,
-      next: () => published && open.next(event),
+      next: () => published && open.next({ ...event, title }),
       view: () => viewIssues({ ...event, title }),
       remove: () =>
         ask({
@@ -184,5 +184,7 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
     cards: ko.pureComputed(() => issues().filter((i) => filter() === 'all' || i.status === filter())),
     back,
     reload: () => current() && viewIssues(current()),
+    /** An event's list: {id, title}. */
+    showEvent: (event) => viewIssues(event),
   };
 }

@@ -848,7 +848,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
       self.eventId(event.id);
       self.issueStatus('draft');
       savedAs(text);
-      fromList(false);
+      openEvent = { id: event.id, title: `${hq.name} - ${event.eventNumber}` };
       self.naming(false);
       self.view('editor');
       self.savedText('Event created');
@@ -985,9 +985,9 @@ export function SitrepGeneratorPageVM(deps = {}) {
     return hq ? self.chooseEventHq(hq).then(isSaved) : Promise.resolve();
   };
 
-  // Opened from an event's list of SITREPs, which is where Back then goes.
-  const fromList = ko.observable(false);
-  self.backText = ko.pureComputed(() => (fromList() ? self.details.eventNumber() : 'All Events'));
+  // The event whose SITREP is open: Back goes to its list.
+  let openEvent = null;
+  self.backText = ko.pureComputed(() => self.details.eventNumber());
 
   async function open(event, number, view) {
     const text = await store.load(event.id, number);
@@ -996,7 +996,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
     self.eventId(event.id);
     const issue = (await store.issues(event.id)).find((i) => i.sitrepNumber === String(number));
     self.issueStatus(issue.status);
-    fromList(true);
+    openEvent = { id: event.id, title: event.title };
     self.view(view);
   }
 
@@ -1052,7 +1052,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
       await checkout(event.id, made.sitrepNumber);
       self.issueStatus('draft');
       savedAs(record);
-      fromList(false);
+      openEvent = { id: event.id, title: event.title };
       self.view('editor');
     });
 
@@ -1065,7 +1065,6 @@ export function SitrepGeneratorPageVM(deps = {}) {
     open: {
       newEvent: async () => {
         await self.release();
-        fromList(false);
         await self.newEvent();
       },
       edit: editIssue,
@@ -1081,7 +1080,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
       return;
     }
     await self.release();
-    await (fromList() ? self.home.reload() : self.home.back());
+    await self.home.showEvent(openEvent);
   };
   self.backToIssues = async () => {
     await self.release();
