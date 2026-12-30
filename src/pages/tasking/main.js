@@ -32,6 +32,7 @@ import { attachUnmatchedAssetMarker, detachUnmatchedAssetMarker } from './marker
 import { MapVM } from './viewmodels/Map.js';
 
 import { JobTimeline } from "./viewmodels/JobTimeline.js";
+import { TeamTimeline } from "./viewmodels/TeamTimeline.js";
 
 import { CreateOpsLogModalVM } from "./viewmodels/OpsLogModalVM.js";
 import { SendSMSModalVM } from "./viewmodels/SMSTeamModalVM.js";
@@ -69,7 +70,7 @@ import { createMarkerBatcher } from './utils/markerBatcher.js';
 import { subscribeMembership } from './utils/arrayChanges.js';
 import { selectJobsToDrop } from './utils/jobSweep.js';
 import { mapJobNotificationToJobJson, withJobReceivedFallback } from './utils/pushNotificationMapping.js';
-import { buildSmsRecipientsFromTeam, buildSmsPrefillFromTasking, buildSmsPrefillFromJob } from './utils/smsHelpers.js';
+import { buildSmsRecipientsFromTeam, buildSmsPrefillFromTasking, buildSmsPrefillFromJob, buildSmsPrefillFromJobs } from './utils/smsHelpers.js';
 import { decodeJwtSub } from './utils/jwt.js';
 import { debounce } from './utils/debounce.js';
 import { parseSearchParams } from './utils/urlParams.js';
@@ -567,6 +568,10 @@ ResizeDividers(map)
 // it over as its current basemap, so switching basemap removes it.
 const initialBasemap = (buildBasemapLayer(minimapInitialKey) || buildBasemapLayer("Topographic")).addTo(map);
 
+// how much map an asset popup needs above its pin: it's 360px high at most,
+// plus its frame, tip and the pin it sits on
+const ASSET_POPUP_ROOM = 450;
+
 function VM() {
 
     const self = this;
@@ -720,7 +725,16 @@ function VM() {
         });
     };
 
-    self.attachCallOffModal = function (tasking) {
+    // Runs fn once no dialog is on screen, for one that follows another.
+    self.afterModalsHidden = function (fn) {
+        const showing = [...document.querySelectorAll('.modal')].find(el => el.style.display === 'block');
+        if (!showing) { fn(); return; }
+        showing.addEventListener('hidden.bs.modal', () => self.afterModalsHidden(fn), { once: true });
+    };
+
+    // send(reason): submit through the caller instead of the status menu path
+    // teams: names for the title when the reason covers more than one team
+    self.attachCallOffModal = function (tasking, { send = null, teams = "" } = {}) {
         if (!tasking) return;
         const modalEl = document.getElementById("CallOffModal");
         const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -728,7 +742,7 @@ function VM() {
         const vm = self.callOffVM;
         vm.modalInstance = modal;
 
-        vm.open(tasking);
+        vm.open(tasking, send, teams);
         modal.show();
 
         modalEl.addEventListener('shown.bs.modal', function () {
@@ -764,6 +778,7 @@ function VM() {
     };
 
     self.jobTimelineVM = new JobTimeline(self);
+    self.teamTimelineVM = new TeamTimeline(self);
 
     // --- TABLE SORTING MAGIC ---
     self.teamSortKey = ko.observable('callsign');
@@ -1361,11 +1376,7 @@ function VM() {
                 const asset = assetOrEntry && assetOrEntry.asset ? assetOrEntry.asset : assetOrEntry;
                 const lat = asset.latitude(), lng = asset.longitude();
                 if (Number.isFinite(lat) && Number.isFinite(lng)) {
-                    // Wait for the flyTo to settle before opening the popup
-                    // -- see the matching comment in flyToJob above.
-                    const m = asset.marker;
-                    if (m) map.once('moveend', () => m.openPopup());
-                    map.flyTo([lat, lng], 14, { animate: true, duration: 0.5 });
+                    self.flyToAssetPopup(lat, lng, () => asset.marker);
                 }
             },
 
@@ -1376,6 +1387,12 @@ function VM() {
 
             openRadioLogModal: (team) => {
                 self.openRadioOpsLogModal({ teamCallsign: team.callsign() });
+            },
+
+            relativeUpdateTick: self.relativeUpdateTick30s,
+
+            openTeamHistory: (team) => {
+                self.attachTeamTimelineModal(team);
             },
 
             teamTaskStatusFilter: () => self.config.teamTaskStatusFilter(),
@@ -1528,8 +1545,26 @@ function VM() {
         modal.show();
     }
 
+    self.attachTeamTimelineModal = function (team) {
+        const modalEl = document.getElementById('teamTimelineModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+        if (!modalEl.__timelineRefreshBound) {
+            modalEl.addEventListener('shown.bs.modal', () => {
+                self.teamTimelineVM.startAutoRefresh();
+            });
+            modalEl.addEventListener('hidden.bs.modal', () => {
+                self.teamTimelineVM.stopAutoRefresh();
+            });
+            modalEl.__timelineRefreshBound = true;
+        }
+
+        self.teamTimelineVM.openForTeam(team);
+        modal.show();
+    }
+
     // See utils/smsHelpers.js for the recipient/prefill-text building.
-    self.attachSendSMSModal = function (recipients, team = null, tasking = null, job = null) {
+    self.attachSendSMSModal = function (recipients, team = null, tasking = null, job = null, prefill = null) {
         var msgRecipients = team ? buildSmsRecipientsFromTeam(team) : recipients;
 
         var taskId = null;
@@ -1545,6 +1580,8 @@ function VM() {
         if (job) {
             ({ taskId, headerLabel, initialText } = buildSmsPrefillFromJob(job));
         }
+
+        if (prefill) ({ taskId, headerLabel, initialText } = prefill);
 
         const modalEl = document.getElementById('SendSMSModal');
         const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -1708,12 +1745,28 @@ function VM() {
         if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
 
         // Markers are attached on the next animation frame after the layer is
-        // added, so look the marker up once the flyTo has settled.
+        // added, so the marker is looked up once the flyTo has settled.
+        self.flyToAssetPopup(lat, lng, () => isMatched ? asset.marker : asset.unmatchedMarker);
+    }
+
+    // Fly to an asset's position and open its popup in one movement: the
+    // flight leaves room for the popup above the pin (on a short map that
+    // means landing below centre), and the popup then opens without panning
+    // again.
+    self.flyToAssetPopup = function (lat, lng, getMarker) {
+        const zoom = 14;
+        const height = map.getSize().y;
+        const drop = Math.max(0, Math.min(ASSET_POPUP_ROOM, height - 40) - height / 2);
+        const centre = map.unproject(map.project([lat, lng], zoom).subtract([0, drop]), zoom);
+
         map.once('moveend', () => {
-            const m = isMatched ? asset.marker : asset.unmatchedMarker;
-            m?.openPopup();
+            const m = getMarker();
+            if (!m) return;
+            m._popupPlaced = true; // read as the popup opens, see assetMarker.js
+            m.openPopup();
+            m._popupPlaced = false;
         });
-        map.flyTo([lat, lng], 14, { animate: true, duration: 0.5 });
+        map.flyTo(centre, zoom, { animate: true, duration: 0.5 });
     }
 
 
@@ -2378,6 +2431,34 @@ function VM() {
 
     };
 
+    // Spotlight's `task`: no confirm dialog. With sms, one message dialog to the
+    // members of every team just tasked, listing the incidents. onTasked runs
+    // once Beacon has a tasking (and after the message dialog).
+    self.taskTeams = async function (pairs, { sms = false, onTasked = null } = {}) {
+        const tasked = [];
+        for (const { team, job } of pairs) {
+            try {
+                await self.assignJobToTeam(team, job, (r) => { if (r && r.length > 0) tasked.push({ team, job }); });
+            } catch (err) {
+                console.error('Failed to task team:', err);
+                showAlert(`Failed to assign incident ${job.identifier()} to team ${team.callsign()}.`, 'danger', 5000);
+            }
+        }
+        if (!tasked.length) return;
+        if (!sms) { onTasked?.(); return; }
+
+        const members = [...new Set(tasked.map(p => p.team))].flatMap(buildSmsRecipientsFromTeam);
+        const recipients = [...new Map(members.map(m => [m.id, m])).values()];
+        const prefill = buildSmsPrefillFromJobs([...new Set(tasked.map(p => p.job))]);
+        self.afterModalsHidden(() => {
+            self.attachSendSMSModal(recipients, null, null, null, prefill);
+            if (onTasked) {
+                document.getElementById('SendSMSModal')
+                    .addEventListener('hidden.bs.modal', () => self.afterModalsHidden(onTasked), { once: true });
+            }
+        });
+    };
+
     self.fetchOpsLogForJob = async function (jobId, cb) {
         const t = await getToken();   // blocks here until token is ready
         try {
@@ -2400,6 +2481,13 @@ function VM() {
             showAlert("Failed to fetch job history. Your session may have expired", "danger", 5000);
             cb([]);
         }
+    }
+
+    // Every page of a team's history. Rejects on failure so the popup can say so.
+    self.fetchHistoryForTeam = async function (teamId) {
+        const t = await getToken();   // blocks here until token is ready
+        const data = await BeaconClient.team.getHistory(teamId, beaconCtx(t, { pageSize: 50, pageLimit: 0 }));
+        return data.results;
     }
 
     self.createOpsLogEntry = async function (payload, cb) {
@@ -3521,14 +3609,30 @@ function VM() {
                 const body = document.createElement("div");
                 body.className = "ld-group-body";
 
+                const addSubHeader = (name) => {
+                    const subHeader = document.createElement("div");
+                    subHeader.className = "ld-subgroup-header";
+                    subHeader.dataset.subgroup = name;
+                    subHeader.textContent = name;
+                    body.appendChild(subHeader);
+                };
+                let subgroup = null;
+
                 // If this is the Markers group, add Incidents toggle first
                 if (groupKey === 'Markers') {
+                    subgroup = "Incidents";
+                    addSubHeader(subgroup);
+                    // Its layers register in draw order, so bring the rest of
+                    // the Incidents sub-group up to follow the toggle.
+                    defs.sort((a, b) => (b.subgroup === "Incidents") - (a.subgroup === "Incidents"));
+
                     const incidentsBtn = document.createElement("button");
                     incidentsBtn.type = "button";
                     const isIncidentsOn = self.incidentsVisible();
                     incidentsBtn.className = "btn btn-sm w-100 text-start d-flex align-items-center justify-content-between mb-1 ld-overlay-btn " +
                         (isIncidentsOn ? "btn-outline-secondary active" : "btn-outline-secondary");
                     incidentsBtn.dataset.label = "Incidents";
+                    incidentsBtn.dataset.subgroup = subgroup;
                     incidentsBtn.innerHTML = `
                         <span class="me-2">Incidents</span>
                         <span class="ms-auto">
@@ -3555,15 +3659,8 @@ function VM() {
 
                 // Build layer toggle buttons, with a sub-heading where a run of
                 // layers shares a subgroup (e.g. one council system's layers)
-                let subgroup = null;
                 defs.forEach(({ key, statusKey, label, layer, visibleByDefault, subgroup: sub }) => {
-                    if (sub && sub !== subgroup) {
-                        const subHeader = document.createElement("div");
-                        subHeader.className = "ld-subgroup-header";
-                        subHeader.dataset.subgroup = sub;
-                        subHeader.textContent = sub;
-                        body.appendChild(subHeader);
-                    }
+                    if (sub && sub !== subgroup) addSubHeader(sub);
                     subgroup = sub || null;
 
                     const stored = localStorage.getItem(`ov.${key}`);

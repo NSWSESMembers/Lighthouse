@@ -51,7 +51,7 @@ Measure distances between multiple points. Several separate measurements can be 
 
 Layers control what is shown on the map. Open the Layers menu with the layer button <img class="icon" src="images/icon-layers.png" alt="Layers" height="20"> in the top left of the map.
 
-The menu has a list of sections down the left: **Basemap**, **Markers** (see [Overlay Notes](#overlay-notes)), **On the map** (every layer that's turned on), **Presets** (see [Layer Presets](#layer-presets)), then the other groups of overlays in alphabetical order. Click a section to show its layers. A number beside a group shows how many of its layers are on. The menu fits itself to the map and stops above the Legend. On a narrow map the sections become a row of buttons along the top.
+The menu has a list of sections down the left: **Basemap**, **Markers** (see [Overlay Notes](#overlay-notes)), **On the map** (every layer that's turned on), **Presets** (see [Layer Presets](#layer-presets)), then the other groups of overlays in alphabetical order. Click a section to show its layers. Larger sections are split under sub-headings; **Markers** has **Incidents** and **Teams and Assets**. A number beside a group shows how many of its layers are on. The menu fits itself to the map and stops above the Legend. On a narrow map the sections become a row of buttons along the top.
 
 ### Basemap
 

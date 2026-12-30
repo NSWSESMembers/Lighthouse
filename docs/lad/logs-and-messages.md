@@ -21,7 +21,7 @@ Add any other tags you need, enter your message in **Text**, then click **Submit
 
 ![Resulting radio log entry](images/radio-log-entry.png)
 
-The Spotlight [`radio`](spotlight.md#radio-log-command--radio) command opens the same dialog with the incident and team filled in, the same as clicking Radio Log on a tasking.
+The Spotlight [`radio`](spotlight.md#radio-log-command--radio) command opens the same dialog with the incident, team or both filled in; with both, it's the same as clicking Radio Log on a tasking.
 
 ### Changing the Team's Status
 
@@ -64,11 +64,19 @@ You must select at least one tag and enter text before clicking **Submit**.
 
 Ops log entries for an incident are shown in its [Incident Timeline](incident-register.md#incident-timeline).
 
+## Backdating an Entry
+
+A radio log or ops log entry is stamped with the time you click **Submit**. To record something that happened earlier, click **Backdate Entry** below **Text**, then set the date and the 24-hour time. They start at the current time, and can't be in the future. Click **Backdate Entry** again to go back to using the time you submit.
+
+If you [change the team's status](#changing-the-teams-status) at the same time, to a status that takes a set time (En route, On site or Off site), **Override set time for this status** is ticked for you and follows the backdated time. Once you tick, untick or edit the status time yourself, it stays as you set it.
+
+Whenever the status time changes, the ETA and ETC are cleared, so enter them after setting the time.
+
 ## Send SMS
 
 Clicking an **SMS** button opens the Send SMS dialog, listing every team member and their SMS number from their Beacon contact details. You can also open it for a team from Spotlight with the [`msg` command](spotlight.md#sms-team-command--msg).
 
-Choose recipients with the checkbox next to each member, then click **Send**. Setting **Operational** to *Yes* marks it as an operational SMS in the Beacon message register.
+Choose recipients with the checkbox next to each member, then click **Send**. A message can be up to 500 characters, counted under the box; a longer pre-filled message is cut to fit, so read it before sending. Setting **Operational** to *Yes* marks it as an operational SMS in the Beacon message register.
 
 ![Send SMS dialog](images/send-sms.png)
 

@@ -3,7 +3,7 @@
 
   Opened from Beacon's Lighthouse menu, under Community Projects. The menu link
   carries the selected HQ's name (`hqName`), as the IAP Generator's does.
-  Beacon is asked for headquarters, incident statistics and active teams.
+  Beacon is asked for events, headquarters, incident statistics and active teams.
 */
 
 import { parsePageParams } from '../shared/params.js';

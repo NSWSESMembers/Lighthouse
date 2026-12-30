@@ -32,6 +32,12 @@ describe('getHistory', () => {
     const [, opts] = vi.mocked(requestPaginated).mock.calls[0];
     expect(opts).toMatchObject({ pageLimit: 1, pageSize: 20 });
   });
+
+  it('takes a page size and page limit, 0 meaning every page', async () => {
+    await getHistory('team1', { ...ctx, pageSize: 50, pageLimit: 0 });
+    const [, opts] = vi.mocked(requestPaginated).mock.calls[0];
+    expect(opts).toMatchObject({ pageLimit: 0, pageSize: 50 });
+  });
 });
 
 describe('get', () => {

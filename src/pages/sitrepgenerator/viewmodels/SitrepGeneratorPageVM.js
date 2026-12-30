@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-this-alias */
 import ko from 'knockout';
 import moment from 'moment';
+import { eventPicker } from '../../shared/eventPicker.js';
 import { hqPicker } from '../../shared/hqPicker.js';
 import { documentHtml, fileName, nextReportText, periodText, whenText, written } from '../lib/document.js';
 import { markNew, uncoloured } from '../lib/changes.js';
@@ -11,6 +12,7 @@ import { dataFileText, readDataFile } from '../lib/dataFile.js';
 import { CHARTS, breakdown, loadFacts } from '../lib/statistics.js';
 import { drawChart } from '../lib/chartImage.js';
 import { fetchActiveTeams, resourceLines, withResourceLines } from '../lib/resources.js';
+import { countFieldMembers, fetchMemberActivity } from '../lib/memberActivity.js';
 import { BOM_HEADING, HAZARDS_HEADING, hazardHtml } from '../lib/warnings.js';
 import { GAUGE_KEYS, RIVER_STATES, riversIncomplete, timeText, writtenRivers } from '../lib/rivers.js';
 import { linkedWarnings, syncLinks, warningsDialog } from './warningsDialog.js';
@@ -24,6 +26,9 @@ export const EVENT_NAMES = ['Severe Weather Event'];
  * together has its fields in one box on the page; untitled, their names are
  * left off the document.
  */
+// How long the alert about fetched figures stays up.
+const NOTICE_MS = 6000;
+
 export const SECTIONS = [
   ['Situation', [
     ['Current Situation*', 'What has happened so far and where'],
@@ -68,7 +73,7 @@ const REQUIRED = {
  * @param {string|null} [deps.hqName]  the HQ selected in Beacon
  * @param {string} [deps.guideUrl]  the user guide for this build
  * @param {{host: string, userId: string, hqIds?: string[]}} [deps.params]
- * @param {object} [deps.client]  BeaconClient (entities.search, .children and .get; job.search; team.search)
+ * @param {object} [deps.client]  BeaconClient (events.search; entities.search, .children and .get; job.search; team.search)
  * @param {(title: string, data: object) => string} [deps.drawChart]  a pie as an image URL
  * @param {(message: object) => Promise<object>} [deps.sendMessage]  to the background script
  * @param {(url: string) => Promise<boolean>} [deps.requestPermission]  called from a click
@@ -111,6 +116,17 @@ export function SitrepGeneratorPageVM(deps = {}) {
 
   self.token = ko.observable(null);
   const ctx = () => ({ host: deps.params.host, userId: deps.params.userId, token: self.token() });
+
+  // The Event Number box searches Beacon; choosing an event names it too.
+  self.events = eventPicker({
+    search: async (query) => (await deps.client.events.search(query, ctx())).results,
+    recent: async () => (await deps.client.events.recent(ctx())).results,
+    value: self.details.eventNumber,
+    choose: ({ number, name }) => {
+      if (number) self.details.eventNumber(number);
+      if (name) self.details.eventName(name);
+    },
+  });
 
   /* The headquarters the report covers. */
   self.hqs = hqPicker({
@@ -263,20 +279,50 @@ export function SitrepGeneratorPageVM(deps = {}) {
   self.resourcesLoading = ko.observable(false);
   self.resourcesError = ko.observable('');
   self.resourcesNote = ko.observable('');
+  // The reporting period's unique members, or null (saying why) if it can't be had.
+  async function membersInPeriod() {
+    const q = query();
+    if (!q) {
+      self.resourcesNote('Set the reporting period to count the members active during it.');
+      return null;
+    }
+    try {
+      const csv = await fetchMemberActivity(deps.fetch || fetch.bind(globalThis), { ...q, source: deps.params.source });
+      return countFieldMembers(csv, self.hqs.selected().map((hq) => hq.name));
+    } catch (error) {
+      console.error('SITREP Generator: couldn’t count the members in the period', error);
+      self.resourcesError('Couldn’t get the period’s members from the Member Activity report. Check you’re signed in to Beacon.');
+      return null;
+    }
+  }
+
+  // What the fetched figures cover, said each time they're fetched.
+  self.fetchNotice = ko.observable(false);
+  let noticeTimer = null;
+  self.closeFetchNotice = () => {
+    clearTimeout(noticeTimer);
+    self.fetchNotice(false);
+  };
   self.fetchResources = async () => {
     const hqIds = self.hqs.selected().map((hq) => hq.id);
     if (self.resourcesLoading() || !hqIds.length) return;
+    self.fetchNotice(true);
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(self.closeFetchNotice, NOTICE_MS);
     self.resourcesLoading(true);
     self.resourcesError('');
     self.resourcesNote('');
     try {
-      const teams = await fetchActiveTeams(deps.client, { hqIds, now: new Date() }, ctx());
+      const [teams, inPeriod] = await Promise.all([
+        fetchActiveTeams(deps.client, { hqIds, now: new Date() }, ctx()),
+        membersInPeriod(),
+      ]);
       const field = self.sections.flatMap((s) => s.blocks).find((b) => b.isResources);
-      const lines = resourceLines(teams);
+      const lines = resourceLines(teams, inPeriod);
       // On a follow-on issue, fetched totals are new whether or not they moved.
       self.fresh(self.previous() ? lines : []);
       field.html(withResourceLines(field.html(), lines));
-      if (!lines.length) self.resourcesNote('No active teams found.');
+      if (!lines.length && !self.resourcesNote()) self.resourcesNote('No active field teams found.');
     } catch (error) {
       console.error('SITREP Generator: couldn’t get the teams', error);
       self.resourcesError('Couldn’t get the teams from Beacon.');
@@ -369,6 +415,8 @@ export function SitrepGeneratorPageVM(deps = {}) {
       isWarnings,
       isText: !isStats && !isWarnings,
       isResources: title === 'SES Resources',
+      // The mandatory lists; the two narratives are written as prose.
+      bullet: required && title !== 'Current Situation' && title !== 'Prognosis',
       label: title || 'Block text',
       heading: ko.observable(''),
       focus: ko.observable(false),
@@ -376,6 +424,10 @@ export function SitrepGeneratorPageVM(deps = {}) {
       include: ko.observable(required),
       location: self.details.location,
     };
+    // SES Resources' own button, in its editor's toolbar.
+    block.action = block.isResources
+      ? { id: 'sr-fetch-resources', text: 'Fetch Field Team Data', run: () => self.fetchResources(), busy: self.resourcesLoading }
+      : null;
     block.problem = isStats
       ? self.statsProblem
       : ko.pureComputed(() => {
@@ -456,6 +508,9 @@ export function SitrepGeneratorPageVM(deps = {}) {
   self.onDetails = ko.pureComputed(() => self.step() === 0);
   self.section = ko.pureComputed(() => self.sections[self.step() - 1] || null);
   self.sectionName = ko.pureComputed(() => self.section()?.name || '');
+  // Beside the Resources heading: the period its fetched total covers.
+  self.sectionPeriod = ko.pureComputed(() =>
+    (self.sectionName() === 'Resources' ? self.periodText() || 'No reporting period set in Event details.' : ''));
   self.stepText = ko.pureComputed(() => `Step ${self.step() + 1} of ${SECTIONS.length + 1}`);
   self.hasNext = ko.pureComputed(() => self.step() < SECTIONS.length);
   self.nextText = ko.pureComputed(() => `Next: ${SECTIONS[self.step()]?.[0] || ''}`);

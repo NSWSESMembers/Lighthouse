@@ -57,6 +57,17 @@ function formatMinutes(m) {
     return h ? `${d}d ${h}h` : `${d}d`;
 }
 
+// How long ago a status was set ("40s ago", "1h 5m ago"), or "-" if unknown.
+export function formatTimeAgo(s) {
+    if (s == null) return "-";
+    if (s < 60) return `${s}s ago`;
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    const mr = m % 60;
+    return mr ? `${h}h ${mr}m ago` : `${h}h ago`;
+}
+
 // Largest unit only (14m, 3h, 1d), for the chips in the narrow Team and
 // Incident Register cells. Lateness rounds down ("at least 5h late");
 // time left rounds to nearest (95m -> 2h).
@@ -338,16 +349,7 @@ export function Tasking(data = {}) {
     });
 
     // optional: nice label (e.g., "3m", "1h")
-    self.statusTimeAgoLabel = ko.pureComputed(() => {
-        const s = self.statusTimeAgo();
-        if (s == null) return "-";
-        if (s < 60) return `${s}s ago`;
-        const m = Math.floor(s / 60);
-        if (m < 60) return `${m}m ago`;
-        const h = Math.floor(m / 60);
-        const mr = m % 60;
-        return mr ? `${h}h ${mr}m ago` : `${h}h ago`;
-    });
+    self.statusTimeAgoLabel = ko.pureComputed(() => formatTimeAgo(self.statusTimeAgo()));
 
     self.isTasked = ko.pureComputed(() => (self.currentStatus() || "").toLowerCase() === "tasked");
     self.isEnroute = ko.pureComputed(() => (self.currentStatus() || "").toLowerCase() === "enroute");

@@ -63,7 +63,7 @@ async function fulfillWithCors(route) {
 
 export function createMockRouter(scenario, { log = () => {}, photoImages = null, manifest = null } = {}) {
   const hostPermitted = hostPermissionMatcher(manifest);
-  const { hq, jobs, leanJobs, teams, taskings, telematics, aircraft, tagGroups, jobHistory, opsLog, photos, icemsIncidents } = scenario;
+  const { hq, jobs, leanJobs, teams, taskings, telematics, aircraft, tagGroups, jobHistory, teamHistory, opsLog, photos, icemsIncidents } = scenario;
   const byId = (rows, id) => rows.find((r) => r.Id === Number(id));
 
   function beacon(route, url) {
@@ -132,6 +132,7 @@ export function createMockRouter(scenario, { log = () => {}, photoImages = null,
     if (/^\/Api\/v1\/Suppliers\/Job\/\d+$/.test(p)) return json(route, []);
 
     if (p === '/Api/v1/Teams/Search') return json(route, paged(url, teams));
+    if ((m = p.match(/^\/Api\/v1\/Teams\/(\d+)\/History$/))) return json(route, paged(url, teamHistory(Number(m[1]))));
     if ((m = p.match(/^\/Api\/v1\/Teams\/(\d+)$/))) {
       const t = byId(teams, m[1]);
       return t ? json(route, t) : json(route, { Message: 'Not found' }, 404);

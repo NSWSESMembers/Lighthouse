@@ -1788,7 +1788,7 @@ export function ConfigVM(root, deps) {
 
     self.clearTeams = () => { self.teamFilters.removeAll(); self.teamsAllUnits(false); fillEmptyHqFilters(); self.teamsExpanded(false); };
     self.clearIncidents = () => { self.incidentFilters.removeAll(); self.incidentsAllUnits(false); fillEmptyHqFilters(); self.incidentsExpanded(false); };
-    // Holding Clear (holdToConfirm binding) loads every unit, even on Production.
+    // Holding Reset (holdToConfirm binding) loads every unit, even on Production.
     self.allUnitsTeams = () => { self.teamFilters.removeAll(); self.teamsAllUnits(true); self.teamsExpanded(false); };
     self.allUnitsIncidents = () => { self.incidentFilters.removeAll(); self.incidentsAllUnits(true); self.incidentsExpanded(false); };
     self.clearSectors = () => self.sectorFilters.removeAll();

@@ -1,4 +1,4 @@
-/* global lighthouseUrl, masterViewModel, $, moment, user, urls, jobId, Enum */
+/* global ko, lighthouseUrl, masterViewModel, $, moment, user, urls, jobId, Enum */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 var DOM = require('jsx-dom-factory').default;
 var _ = require('underscore');
@@ -9,6 +9,7 @@ var esri = require('esri-leaflet');
 var chroma = require('chroma-js');
 import BeaconClient from '../../shared/BeaconClient.js';
 import { pickHeadquarters } from '../../shared/pickHeadquarters.js';
+import { radioLogTime } from '../../lib/radioLogTime.js';
 import AmazonLocationRouter from "../../shared/als.js";
 import { createPageSimulation } from '../../shared/cadenceSimulationPage.js';
 import {
@@ -1809,6 +1810,27 @@ $(quickCategory)
 //add the radio log modal
 $('body').append(instantRadiologModal);
 
+// The Received field is Beacon's own date picker, as on its incident form.
+// Bound on first open, not in the markup: Beacon may still be binding the page
+// when the modal is added, and doesn't know about our observable.
+let instantRadioLogReceived = null;
+
+function resetInstantRadioLogReceived() {
+  if (!instantRadioLogReceived) {
+    const input = $('#instantRadioLogReceived')[0];
+    instantRadioLogReceived = ko.observable();
+    input.setAttribute('data-bind', 'datetimepicker: received');
+    ko.applyBindings({ received: instantRadioLogReceived }, input);
+  }
+  instantRadioLogReceived(moment());
+  showInstantRadioLogTimeError('');
+}
+
+function showInstantRadioLogTimeError(message) {
+  $('#instantRadioLogReceivedForm').toggleClass('has-error', !!message);
+  $('#instantRadioLogReceivedError').text(message);
+}
+
 //the quick radio log button
 $(quickMessage)
   .find('button')
@@ -1825,6 +1847,7 @@ $(quickRadioLog)
       $('#instantRadioLogCallSign').val(masterViewModel.teamsViewModel.taskedTeams.peek()[0].Team.Callsign);
     }
 
+    resetInstantRadioLogReceived();
     $('#instantradiologModal').modal();
   });
 
@@ -1862,9 +1885,12 @@ function processSubmitInstantRadioLog() {
   if ($('#instantRadioLogText').val() == '') {
     $('#instantRadioLogTextForm').addClass('has-error');
   } else {
+    const { timeLogged, error } = radioLogTime($('#instantRadioLogReceived').val());
+    showInstantRadioLogTimeError(error || '');
+    if (error) return;
     $('#submitInstantRadioLogButton').prop('disabled', true)
     $('#instantRadioLogText').prop('disabled', true)
-    submitInstantRadioLog($('#instantRadioLogCallSign').val(), $('#instantRadioLogText').val(), function (result) {
+    submitInstantRadioLog($('#instantRadioLogCallSign').val(), $('#instantRadioLogText').val(), timeLogged, function (result) {
       if (result) {
         $('#submitInstantRadioLogButton').prop('disabled', false)
         $('#instantRadioLogText').prop('disabled', false)
@@ -2714,8 +2740,8 @@ function InstantTaskButton() {
 ////Instant radio log stuff
 //Oct 2022 this function has changed to
 //CreateEntry
-//ƒ createLogEntry(entityid,jobId, eventId, talkgroupId, talkgroupRequestId, subject, text, position, personFromId, personToId, important, restricted, actionRequired, actionReminder, tagIds,
-function submitInstantRadioLog(subject, text, cb) {
+//ƒ createLogEntry(entityid,jobId, eventId, talkgroupId, talkgroupRequestId, subject, text, position, personFromId, personToId, important, restricted, actionRequired, actionReminder, tagIds, timeLogged, callback)
+function submitInstantRadioLog(subject, text, timeLogged, cb) {
   masterViewModel.notesViewModel.OperationsLogManager.CreateEntry(
     masterViewModel.entityAssignedTo.peek().Id,
     jobId,
@@ -2732,7 +2758,7 @@ function submitInstantRadioLog(subject, text, cb) {
     false,
     null,
     [15, 6],
-    null,
+    timeLogged,
     function (res) {
       if (res) {
         masterViewModel.notesViewModel.loadOpsLogPage();
@@ -3032,6 +3058,15 @@ function return_quickradiologmodal() {
                 <label class="col-md-4 col-lg-3 control-label">Note</label>
                 <div class="col-md-8 col-lg-9">
                   <textarea id="instantRadioLogText" class="form-control"></textarea>
+                </div>
+              </div>
+            </div>
+            <div class="form-group" title="" id="instantRadioLogReceivedForm">
+              <div class="row">
+                <label class="col-md-4 col-lg-3 control-label">Received</label>
+                <div class="col-md-8 col-lg-9">
+                  <input type="text" id="instantRadioLogReceived" class="form-control" autocomplete="off" />
+                  <span class="help-block" id="instantRadioLogReceivedError"></span>
                 </div>
               </div>
             </div>

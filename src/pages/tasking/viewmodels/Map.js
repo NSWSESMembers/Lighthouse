@@ -795,6 +795,7 @@ export function MapVM(Lmap, root) {
         label: 'Assets Matched against Teams',
         layer: self.assetLayer,
         group: 'Markers',
+        subgroup: 'Teams and Assets',
         visibleByDefault: true,
       });
     }
@@ -807,6 +808,7 @@ export function MapVM(Lmap, root) {
         label: 'Assets Unmatched against Teams',
         layer: self.unmatchedAssetLayer,
         group: 'Markers',
+        subgroup: 'Teams and Assets',
         visibleByDefault: false,
       });
     }

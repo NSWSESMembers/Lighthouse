@@ -338,6 +338,8 @@ function bindPopupWithKO(ko, marker, vm, asset, popupVm) {
       clearTimeout(marker._pendingUnbindTimer);
       marker._pendingUnbindTimer = null;
     }
+    // the caller has already put the map where this popup fits
+    const placed = marker._popupPlaced;
     vm.mapVM.setOpen?.('asset', asset);
     bindKoToPopup(ko, popupVm, el);
 
@@ -354,7 +356,7 @@ function bindPopupWithKO(ko, marker, vm, asset, popupVm) {
     // the second interrupting the first (as jobMarker.js avoids too).
     deferPopupUpdate(e.popup);
     requestAnimationFrame(() => {
-      if (!e.popup.isOpen()) return;
+      if (placed || !e.popup.isOpen()) return;
       e.popup.options.autoPan = true;
       e.popup.update();
     });

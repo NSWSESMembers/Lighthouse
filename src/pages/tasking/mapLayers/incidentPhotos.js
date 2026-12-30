@@ -189,6 +189,7 @@ export function registerIncidentPhotosLayer(vm, map, { getToken, apiHost, userId
   vm.mapVM.registerPollingLayer(INCIDENT_PHOTOS_KEY, {
     label: "Incident Photos",
     menuGroup: "Markers",
+    menuSubgroup: "Incidents",
     refreshMs: 0, // follows the incidents, the clusters and the view (below)
     // Over the incident markers and clusters the pins point at (movable in
     // the Map layers tab like any overlay).

@@ -1,7 +1,10 @@
 /*
-  `richText: { value, location, hint, label, colour }` -- a small formatting toolbar
-  over an editable area. `value` is an observable holding sanitised html;
-  `colour: true` adds a red/black text colour button.
+  `richText: { value, location, hint, label, colour, action, bullet }` -- a small formatting
+  toolbar over an editable area. `value` is an observable holding sanitised html;
+  `colour: true` adds a red/black text colour button. `action` is null or
+  `{ id, text, run, busy }`: the block's own button at the end of the toolbar,
+  disabled while the `busy` observable is true. With `bullet: true` an empty box
+  starts on a dot point, and `value` stays '' until something is typed.
 */
 
 import { TEXT_COLOURS, escapeHtml, fillLocation, sanitise } from '../lib/richText.js';
@@ -52,10 +55,20 @@ export function showsRed(selection, editor) {
   );
 }
 
+/** An empty dot point, showing the box's hint until it is typed in. */
+function startBullet(editor) {
+  const item = document.createElement('li');
+  item.dataset.hint = editor.dataset.hint;
+  item.appendChild(document.createElement('br'));
+  const list = document.createElement('ul');
+  list.appendChild(item);
+  editor.replaceChildren(list);
+}
+
 export function registerRichTextBinding(ko) {
   ko.bindingHandlers.richText = {
     init(element, valueAccessor) {
-      const { value, hint, label, colour } = valueAccessor();
+      const { value, hint, label, colour, action, bullet } = valueAccessor();
       element.classList.add('iap-rt');
 
       const toolbar = document.createElement('div');
@@ -71,11 +84,22 @@ export function registerRichTextBinding(ko) {
       editor.setAttribute('aria-label', ko.unwrap(label) || 'Content');
       editor.dataset.hint = ko.unwrap(hint) || 'Write the content for this block';
 
+      const toItem = () => {
+        const item = editor.querySelector('li');
+        if (item) window.getSelection().collapse(item, 0);
+      };
       const store = () => {
-        const clean = sanitise(editor.innerHTML, { colour });
-        if (!clean) editor.innerHTML = '';
+        const blank = bullet && !editor.textContent.trim();
+        const clean = blank ? '' : sanitise(editor.innerHTML, { colour });
+        if (blank && !editor.querySelector('li')) {
+          startBullet(editor);
+          toItem();
+        } else if (!blank && !clean) editor.innerHTML = '';
+        editor.classList.toggle('iap-blank', blank);
         value(clean);
       };
+      // Tabbing in would otherwise leave the cursor before the dot point.
+      if (bullet) editor.addEventListener('focus', () => editor.classList.contains('iap-blank') && toItem());
 
       TOOLS.forEach(([command, icon, title]) => {
         const button = document.createElement('button');
@@ -109,6 +133,17 @@ export function registerRichTextBinding(ko) {
         toolbar.appendChild(button);
       }
 
+      if (action) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'iap-action';
+        button.id = action.id;
+        button.textContent = action.text;
+        button.addEventListener('click', () => action.run());
+        ko.computed(() => { button.disabled = action.busy(); }, null, { disposeWhenNodeIsRemoved: element });
+        toolbar.appendChild(button);
+      }
+
       editor.addEventListener('input', store);
       // Lists behave as in a word processor: Tab indents, Shift+Tab outdents,
       // and Backspace at the start of an item outdents it (out of the list from
@@ -137,14 +172,16 @@ export function registerRichTextBinding(ko) {
       return { controlsDescendantBindings: true };
     },
     update(element, valueAccessor) {
-      const { value, location, colour } = valueAccessor();
+      const { value, location, colour, bullet } = valueAccessor();
       const shown = fillLocation(value(), ko.unwrap(location));
       const editor = element.querySelector('.iap-editor');
       // Never rewrite the area being typed in: it would move the cursor.
       const clean = (html) => sanitise(html, { colour });
-      if (document.activeElement !== editor && clean(editor.innerHTML) !== clean(shown)) {
-        editor.innerHTML = clean(shown);
-      }
+      if (document.activeElement === editor) return;
+      const blank = bullet && !clean(shown);
+      editor.classList.toggle('iap-blank', !!blank);
+      if (blank) startBullet(editor);
+      else if (clean(editor.innerHTML) !== clean(shown)) editor.innerHTML = clean(shown);
     },
   };
 }

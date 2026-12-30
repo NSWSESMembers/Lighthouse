@@ -124,6 +124,12 @@ async function openSpotlight(page, query) {
 const spotlightBox = (page) => unionOf(page,
   '#SpotlightSearchModal .input-group, #SpotlightSearchModal .modal-body > .d-flex.flex-wrap, #spotlightResults button', 6);
 
+// just the search box and the command bar under it
+const spotlightBar = (page) => unionOf(page,
+  '#SpotlightSearchModal .input-group, #SpotlightSearchModal .modal-body > .d-flex.flex-wrap', 6);
+
+const spotlightShot = (query, target = spotlightBar) => ({ run: (page) => openSpotlight(page, query), target });
+
 /*
   Fake overlay feeds. Transport NSW, HazardWatch and RFS Fires Near Me reach LAD through the
   extension's background page (chrome.runtime.sendMessage), which the
@@ -356,6 +362,17 @@ const SHOTS = {
       await settle(page, 800);
     },
     target: (page) => page.locator('#paneTop'),
+  },
+
+  'team-history': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.locator('tr.team-row').first().locator('[data-bind*="toggleAndExpand"]').first().click();
+      await settle(page, 800);
+      await page.locator('.team-history-button').first().click();
+      await settle(page, 1200);
+    },
+    target: (page) => page.locator('#teamTimelineModal .modal-content'),
   },
 
   'incident-expanded': {
@@ -1003,6 +1020,44 @@ const SHOTS = {
   'spotlight-msg': {
     run: async (page) => {
       await openSpotlight(page, 'msg dem02');
+    },
+    target: spotlightBox,
+  },
+
+  // The steps of the task, radio and log commands.
+  'spotlight-task-1': spotlightShot('task '),
+  'spotlight-task-2': spotlightShot('task dem02'),
+  'spotlight-task-3': spotlightShot('task dem02 2610-1201', spotlightBox),
+  'spotlight-radio-1': spotlightShot('radio '),
+  // team only: the Radio Log row and the first two incidents, not the whole list
+  'spotlight-radio-2': spotlightShot('radio dem02', (page) => unionOf(page,
+    '#SpotlightSearchModal .input-group, #SpotlightSearchModal .modal-body > .d-flex.flex-wrap, #spotlightResults button:nth-of-type(-n+3)', 6)),
+  'spotlight-radio-3': spotlightShot('radio dem02 2610-1208', spotlightBox),
+  'spotlight-log-1': spotlightShot('log '),
+  'spotlight-log-2': spotlightShot('log 2610-1201', spotlightBox),
+
+  // The teams hint on the Status cell of the incident with the most taskings.
+  'incident-status-hint': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await settle(page, 1500);
+      const id = await page.evaluate(() => [...document.querySelectorAll('tr.job-row')]
+        .map(row => ko.dataFor(row))
+        .sort((a, b) => b.taskings().length - a.taskings().length)[0].identifier());
+      await page.locator('tr.job-row', { hasText: id }).locator('.jobstatus-dropdown-btn').hover();
+      await settle(page, 600);
+    },
+    target: (page) => unionOf(page, '.fast-tooltip-bubble, .jobstatus-dropdown-btn:hover', 8),
+  },
+
+  'spotlight-status': {
+    run: async (page) => {
+      await openSpotlight(page, 'onsite dem02');
+      await page.locator('#spotlightResults button').first().click(); // the team's tasked incident
+      await settle(page, 600);
+      await page.locator('#spotlightSearchInput').press('End');
+      await page.locator('#spotlightSearchInput').pressSequentially(' 45');
+      await settle(page, 600);
     },
     target: spotlightBox,
   },
