@@ -85,6 +85,7 @@
                 <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>All Events</button>
         </div>
         <h2 class="h5 mb-0" id="sr-issues-title" data-bind="text: heading"></h2>
+        <div class="alert alert-danger small py-2 mb-0" role="alert" data-bind="visible: error, text: error"></div>
         <div class="btn-group align-self-start" role="group" aria-label="Show">
             <!-- ko foreach: filters -->
             <button type="button" class="btn btn-sm btn-outline-secondary"

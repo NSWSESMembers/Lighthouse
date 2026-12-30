@@ -66,7 +66,7 @@ describe('SITREP store', () => {
     expect(await mine.load(event.id, '1')).toBe('one');
   });
 
-  it('edits the author’s Ops Log entries, adding and dropping them, and writes new ones for someone else', async () => {
+  it('edits the author’s Ops Log entries while the parts match, else writes new ones', async () => {
     const lambda = lambdaForTests();
     const opsLog = memoryOpsLog();
     const stores = Object.fromEntries(['1', '2'].map((memberId) => [memberId, storeFor({ lambda, opsLog, memberId })]));
@@ -75,10 +75,12 @@ describe('SITREP store', () => {
     const save = (text, memberId) => stores[memberId].save(event.id, meta, text, { was: '1', memberId });
     const [first] = (await stores[1].issues(event.id))[0].opsLogIds;
     const grown = (await save(noise(20000), '1')).opsLogIds;
-    expect([grown.length, grown[0]]).toEqual([3, first]);
-    expect((await save('short again', '1')).opsLogIds).toEqual([first]);
+    expect([grown.length, grown.includes(first)]).toEqual([3, false]);
+    expect((await opsLog.get(first)).Text).toBe('SITREP entry no longer used.');
+    const [again] = (await save('short again', '1')).opsLogIds;
+    expect((await save('shorter', '1')).opsLogIds).toEqual([again]);
     const theirs = (await save('theirs', '2')).opsLogIds;
-    expect(theirs).not.toContain(first);
+    expect(theirs).not.toContain(again);
     expect(await stores[1].load(event.id, '1')).toBe('theirs');
   });
 
@@ -93,6 +95,21 @@ describe('SITREP store', () => {
     opsLog.create = opsLog.update = async () => String(++wrote);
     await expect(store.save(event.id, { ...meta, sitrepNumber: '2' }, 'x', { was: '2' })).rejects.toThrow('There is no SITREP 2');
     expect(wrote).toBe(0);
+  });
+
+  it('still opens the SITREP when a save that changed its size is refused', async () => {
+    const lambda = lambdaForTests();
+    const opsLog = memoryOpsLog();
+    const index = lambda.indexFor('1');
+    let refuse = false;
+    const real = index.saveIssue;
+    index.saveIssue = (...args) => (refuse ? Promise.reject(new Error('demo')) : real(...args));
+    const store = createSitrepStore({ index, opsLog });
+    const text = noise(20000);
+    const event = await store.create({ hq, eventNumber: 'EV-1' }, meta, text, { memberId: '1' });
+    refuse = true;
+    await expect(store.save(event.id, meta, 'short', { was: '1', memberId: '1' })).rejects.toThrow('demo');
+    expect(await store.load(event.id, '1')).toBe(text);
   });
 
   it('lists only the asked HQ’s events', async () => {

@@ -35,6 +35,123 @@ const create = async (vm) => {
 };
 
 describe('SitrepGeneratorPageVM', () => {
+  /** A created event, open in the editor. */
+  const editing = async (store = sharedStore(), client = {}) => {
+    const vm = new SitrepGeneratorPageVM({ store, params: { host: 'h', userId: '1' }, client });
+    vm.token(`x.${btoa(JSON.stringify({ sub: '40000002' }))}.y`);
+    await vm.newEvent();
+    await create(vm);
+    return vm;
+  };
+
+  it('goes to All Events and says why when the event it goes back to has gone', async () => {
+    const store = sharedStore();
+    const vm = await editing(store);
+    await store.remove(vm.eventId());
+    await vm.backToList();
+    expect([vm.view(), vm.home.error()]).toEqual(['home', 'That event no longer exists.']);
+  });
+
+  it('drops another HQ’s events at once, and ignores a late list of SITREPs', async () => {
+    const store = sharedStore();
+    const vm = await editing(store);
+    await vm.backToList();
+    await vm.home.back();
+    vm.home.hq.value({ type: 'unit', id: '1', name: 'Demo Unit' });
+    await vi.waitFor(() => expect(vm.home.events()).toHaveLength(1));
+    const [card] = vm.home.events();
+
+    let answer;
+    const real = store.issues;
+    store.issues = vi.fn(() => new Promise((resolve) => { answer = () => resolve(real(card.id)); }));
+    const late = card.view();
+    store.issues = real;
+    store.list = async () => Promise.reject(new Error('demo'));
+    vm.home.hq.value({ type: 'unit', id: '2', name: 'Other Unit' });
+    expect(vm.home.events()).toEqual([]);
+    answer();
+    await late;
+    expect(vm.view()).toBe('home');
+  });
+
+  it('says why a delete failed, after listing again', async () => {
+    const store = sharedStore();
+    const vm = await editing(store);
+    await vm.backToList();
+    store.removeIssue = async () => Promise.reject(new Error('demo issue'));
+    vm.home.cards()[0].remove();
+    await vm.home.asking().confirm();
+    expect([vm.view(), vm.home.error(), vm.home.cards().length]).toEqual(['issues', 'demo issue', 1]);
+    await vm.home.back();
+    store.remove = async () => Promise.reject(new Error('demo event'));
+    vm.home.hq.value({ type: 'unit', id: '1', name: 'Demo Unit' });
+    await vi.waitFor(() => expect(vm.home.events()).toHaveLength(1));
+    vm.home.events()[0].remove();
+    await vm.home.asking().confirm();
+    expect([vm.home.error(), vm.home.events().length]).toEqual(['demo event', 1]);
+  });
+
+  it('doesn’t let a slow list replace a SITREP opened since', async () => {
+    const store = sharedStore();
+    const vm = await editing(store);
+    await vm.backToList();
+    const [card] = vm.home.cards();
+    const real = store.issues;
+    let answer;
+    store.issues = (id) => new Promise((resolve) => { answer = () => resolve(real(id)); });
+    const late = vm.home.reload();
+    store.issues = real;
+    await card.edit();
+    await vi.waitFor(() => expect(vm.view()).toBe('editor'));
+    answer();
+    await late;
+    expect(vm.view()).toBe('editor');
+  });
+
+  it('says a SITREP has gone rather than failing on it', async () => {
+    const store = sharedStore();
+    const vm = await editing(store);
+    await vm.backToList();
+    const [card] = vm.home.cards();
+    const real = store.issues;
+    store.issues = async (id) => (await real(id)).filter(() => false);
+    await card.edit();
+    expect(vm.home.error()).toBe('SITREP 1 no longer exists.');
+  });
+
+  it('waits for a cluster’s units before creating, and finds its Ops Log unit once', async () => {
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const found = { Id: 5, Name: 'Demo - One', EntityTypeId: 1, HeadquartersStatusTypeId: 1 };
+    const search = vi.fn(async () => {
+      await gate;
+      return { results: [found] };
+    });
+    const store = sharedStore();
+    const save = vi.spyOn(store, 'create');
+    const vm = new SitrepGeneratorPageVM({
+      store,
+      params: { host: 'h', userId: '1' },
+      client: { entities: { search } },
+      clusters: async () => ({ 'Demo-One': { clusterCode: 'DEM', clusterName: 'Demo Cluster' } }),
+    });
+    vm.token(`x.${btoa(JSON.stringify({ sub: '40000002' }))}.y`);
+    await vm.loadClusters();
+    await vm.newEvent();
+    vm.details.eventName('Demo Storm');
+    const chosen = vm.chooseEventHq({ type: 'cluster', id: 'DEM', name: 'Demo Cluster' });
+    expect(vm.canCreate()).toBe(false);
+    release();
+    await chosen;
+    expect(vm.canCreate()).toBe(true);
+    await vm.createEvent();
+    search.mockClear();
+    vm.details.eventName('Demo Storm');
+    await vm.save();
+    await vm.save();
+    expect([save.mock.calls[0][3].entityId, search.mock.calls.length]).toEqual(['5', 0]);
+  });
+
   it('starts a new event from now and the first screen’s HQ', async () => {
     const params = { host: 'h', userId: '1', hqIds: ['7'] };
     const client = { entities: { get: async () => ({ Id: 7, Name: 'Demo City' }) } };

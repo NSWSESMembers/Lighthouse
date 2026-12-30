@@ -9,8 +9,8 @@
   saving needs the latest one, so whoever was taken over can no longer save.
 
   OPS LOG ENTRIES: Beacon lets only an entry's author edit it. So the author's
-  saves edit their entries in place, adding entries as the SITREP grows and
-  dropping them as it shrinks. Someone who takes it over writes new entries.
+  saves edit their entries in place while the SITREP needs as many; when it needs
+  more or fewer, and when someone else takes it over, new entries are written.
   Either way the index gets the new list. Removing a SITREP only takes it out of
   the index: its Beacon entries stay.
 
@@ -18,7 +18,7 @@
 */
 
 import { mergeFromOpsLog, splitForOpsLog } from './opsLogChunks.js';
-import { memoryOpsLog, writeEntries } from './opsLogEntries.js';
+import { memoryOpsLog, retireEntries, writeEntries } from './opsLogEntries.js';
 import { hiddenEventNumber, shownEventNumber } from './eventNumber.js';
 import { newId } from './newId.js';
 
@@ -38,20 +38,18 @@ export function createSitrepStore({
   async function write(event, details, text, { publish = false, was = null, memberId = '', checkoutId, entityId } = {}) {
     const asked = { was, sitrepNumber: String(details.sitrepNumber), publish, checkoutId };
     const before = await index.prepareSave(event.id, asked);
+    const own = before && before.authorId === memberId ? before.opsLogIds : [];
+    const entry = {
+      // A cluster has no entity: the caller gives its first unit's.
+      entityId: entityId || event.hq.id,
+      subject: [`Lighthouse SITREP Generator - SITREP ${asked.sitrepNumber}`, shownEventNumber(event.eventNumber)].filter(Boolean).join(' - '),
+      timeLogged: now().toISOString(),
+    };
     // Every part carries the new save id, so all of them are rewritten.
-    const opsLogIds = await writeEntries({
-      opsLog,
-      parts: await splitForOpsLog(text, newId()),
-      own: before && before.authorId === memberId ? before.opsLogIds : [],
-      entry: {
-        // A cluster has no entity: the caller gives its first unit's.
-        entityId: entityId || event.hq.id,
-        subject: [`Lighthouse SITREP Generator - SITREP ${asked.sitrepNumber}`, shownEventNumber(event.eventNumber)].filter(Boolean).join(' - '),
-        timeLogged: now().toISOString(),
-      },
-      wait,
-    });
-    return index.saveIssue(event.id, { details, opsLogIds, was, publish, checkoutId });
+    const opsLogIds = await writeEntries({ opsLog, parts: await splitForOpsLog(text, newId()), own, entry, wait });
+    const issue = await index.saveIssue(event.id, { details, opsLogIds, was, publish, checkoutId });
+    await retireEntries({ opsLog, ids: own.filter((id) => !opsLogIds.includes(id)), entry, wait });
+    return issue;
   }
 
   // An event as write() needs it: its id, number and HQ.

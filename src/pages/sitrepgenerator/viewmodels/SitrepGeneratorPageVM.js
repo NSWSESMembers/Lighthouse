@@ -202,6 +202,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
   });
 
   self.eventHq = hqSelect({ search: searchHqs, clusters, choose: (hq) => self.chooseEventHq(hq) });
+  const addingUnits = ko.observable(0); // cluster searches not yet answered
   /** A new event's HQ starts off its included headquarters. */
   self.chooseEventHq = async (hq) => {
     if (self.created()) return;
@@ -210,7 +211,14 @@ export function SitrepGeneratorPageVM(deps = {}) {
     self.hqs.clear();
     self.hqs.error('');
     if (hq.type !== 'cluster') self.hqs.add({ Id: hq.id, Name: hq.name, EntityTypeId: hq.type === 'zone' ? 2 : 1 });
-    else await includeCluster(hq.id, () => self.eventHq.value() === hq);
+    else {
+      addingUnits(addingUnits() + 1);
+      try {
+        await includeCluster(hq.id, () => self.eventHq.value() === hq);
+      } finally {
+        addingUnits(addingUnits() - 1);
+      }
+    }
   };
 
   const homeHq = hqSelect({ search: searchHqs, clusters });
@@ -760,12 +768,23 @@ export function SitrepGeneratorPageVM(deps = {}) {
   }
 
   /** The Beacon HQ an SITREP's Ops Log entries go under: a cluster has none. */
+  const clusterEntities = new Map(); // cluster id -> the unit found for it
   async function entityFor(hq) {
     if (hq.type !== 'cluster') return hq.id;
-    const cluster = clusters().find((c) => c.id === hq.id);
-    const { entities } = await findUnits(cluster?.units || [], searchHqs);
-    if (!entities.length) throw new Error(`Couldn’t find a unit of ${hq.name} in Beacon to log this against.`);
-    return String(entities[0].Id);
+    if (clusterEntities.has(hq.id)) return clusterEntities.get(hq.id);
+    let failed = null;
+    // One at a time: the first that Beacon has will do.
+    for (const unit of clusters().find((c) => c.id === hq.id)?.units || []) {
+      try {
+        const [entity] = (await findUnits([unit], searchHqs)).entities;
+        if (!entity) continue;
+        clusterEntities.set(hq.id, String(entity.Id));
+        return String(entity.Id);
+      } catch (error) {
+        failed = error;
+      }
+    }
+    throw failed || new Error(`Couldn’t find a unit of ${hq.name} in Beacon to log this against.`);
   }
 
   // One save at a time: an auto-save must not overlap Save or Publish.
@@ -799,6 +818,8 @@ export function SitrepGeneratorPageVM(deps = {}) {
     if (!mine || self.view() !== 'editor' || self.lost()) return;
     try {
       const state = await store.holds(mine.eventId, mine.number, mine.id);
+      // Checked in, or out again, while asking: the answer is about an old checkout.
+      if (held()?.id !== mine.id) return;
       if (!state.held) {
         await takenOver(state.by);
         return;
@@ -816,7 +837,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
 
   const missingEvent = () => ['eventNumber', 'eventName', 'location'].some((key) => self.problem[key]());
   self.creating = ko.observable(false);
-  self.canCreate = ko.pureComputed(() => !self.creating() && !!self.eventHq.value() && !missingEvent());
+  self.canCreate = ko.pureComputed(() => !self.creating() && !addingUnits() && !!self.eventHq.value() && !missingEvent());
   self.createError = ko.observable('');
 
   /** Saves the event and its first SITREP, and locks the event's details. */
@@ -1023,6 +1044,7 @@ export function SitrepGeneratorPageVM(deps = {}) {
 
   const viewIssue = (event, number) =>
     attempt(() => whileBusy('Opening…', async () => {
+      self.home.leave();
       await self.release();
       await open(event, number, 'view');
     }));
@@ -1032,9 +1054,14 @@ export function SitrepGeneratorPageVM(deps = {}) {
     attempt(async () => {
       if (!memberId()) throw new Error(NO_MEMBER);
       const issue = (await store.issues(event.id)).find((i) => i.sitrepNumber === String(number));
+      if (!issue) {
+        await self.home.reload(); // show what is there now
+        throw new Error(`SITREP ${number} no longer exists.`);
+      }
       const take = () =>
         attempt(() =>
           whileBusy('Opening…', async () => {
+            self.home.leave();
             await self.release();
             // Before loading it, so that nobody can change it in between.
             await checkout(event.id, number);
@@ -1100,13 +1127,17 @@ export function SitrepGeneratorPageVM(deps = {}) {
     if (self.view() === 'editor' && self.unsaved() && deps.confirm && !deps.confirm('Leave without saving your changes?')) {
       return;
     }
-    await self.release();
-    await self.home.showEvent(openEvent);
+    // Held over the page: it is checked in, so nothing typed now would be saved.
+    await whileBusy('Opening…', async () => {
+      await self.release();
+      await self.home.showEvent(openEvent);
+    });
   };
-  self.backToIssues = async () => {
-    await self.release();
-    await self.home.reload();
-  };
+  self.backToIssues = () =>
+    whileBusy('Opening…', async () => {
+      await self.release();
+      await self.home.reload();
+    });
   self.editViewed = () => editIssue(self.home.current(), self.details.sitrepNumber());
 
   // The names of the files just exported, while the popup about them is open.

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { beaconOpsLog, entryPayload, memoryOpsLog, writeEntries } from './opsLogEntries.js';
+import { beaconOpsLog, entryPayload, memoryOpsLog, retireEntries, writeEntries } from './opsLogEntries.js';
 
 // Everything invented.
 const entry = { entityId: '1', subject: 'SITREP 1 - EV-1', timeLogged: '2026-10-15T00:00:00.000Z' };
@@ -12,13 +12,25 @@ describe('SITREP Ops Log entries', () => {
     expect(entryPayload({ ...entry, text: 'x', entryId: '9' })).toMatchObject({ EntryId: '9', EntityId: '1', TagIds: [5] });
   });
 
-  it('edits own entries, keeping when they were logged and marking spares', async () => {
+  it('edits own entries when there are as many as parts, keeping when they were logged', async () => {
     const opsLog = memoryOpsLog();
     const own = await writeEntries({ opsLog, parts: ['a', 'b'], own: [], entry, wait });
     const later = { ...entry, timeLogged: '2026-10-16T00:00:00.000Z' };
-    expect(await writeEntries({ opsLog, parts: ['c'], own, entry: later, wait })).toEqual([own[0]]);
-    expect(await texts(opsLog, own)).toEqual(['c', 'SITREP entry no longer used.']);
+    expect(await writeEntries({ opsLog, parts: ['c', 'd'], own, entry: later, wait })).toEqual(own);
+    expect(await texts(opsLog, own)).toEqual(['c', 'd']);
     expect((await opsLog.get(own[0])).TimeLogged).toBe(entry.timeLogged);
+  });
+
+  it('leaves listed entries alone when the number of parts changes, until they are retired', async () => {
+    const opsLog = memoryOpsLog();
+    const own = await writeEntries({ opsLog, parts: ['a', 'b'], own: [], entry, wait });
+    for (const parts of [['c'], ['c', 'd', 'e']]) {
+      const ids = await writeEntries({ opsLog, parts, own, entry, wait });
+      expect(ids.some((id) => own.includes(id))).toBe(false);
+      expect(await texts(opsLog, own)).toEqual(['a', 'b']);
+    }
+    await retireEntries({ opsLog, ids: own, entry, wait });
+    expect(await texts(opsLog, own)).toEqual(['SITREP entry no longer used.', 'SITREP entry no longer used.']);
   });
 
   it('takes the new entry’s id however Beacon gives it', async () => {

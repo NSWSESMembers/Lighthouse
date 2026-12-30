@@ -34,6 +34,8 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
   const events = ko.observableArray([]);
   const error = ko.observable('');
   let latest = 0;
+  // Counts moves between screens, so that a late answer can't move the page.
+  let viewing = 0;
 
   /* An event with no number is told apart by its name, which only the report in
      the Ops Log has. It can't change, so each is read once. */
@@ -63,6 +65,20 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
     }
   }
 
+  /* Delete, then list what is there now, keeping why it failed if it did:
+     listing clears the message. */
+  async function removing(remove, list) {
+    let failed = null;
+    try {
+      await remove();
+    } catch (err) {
+      console.error(err);
+      failed = err;
+    }
+    await list(failed);
+    if (failed) error(failed.message || String(failed));
+  }
+
   async function refresh() {
     const selected = hq.value();
     const mine = ++latest;
@@ -71,8 +87,12 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
       return;
     }
     await guard(async () => {
-      const found = await store.list(selected);
-      if (mine === latest) events(found.map(card));
+      try {
+        const found = await store.list(selected);
+        if (mine === latest) events(found.map(card));
+      } catch (err) {
+        if (mine === latest) throw err; // else it is another HQ's trouble
+      }
     });
   }
 
@@ -122,19 +142,22 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
           effect: (last
             ? 'is the event’s only SITREP, so the event will be removed too.'
             : 'will be removed from this list.') + warning([issue.checkedOutBy]),
-          action: async () => {
-            await guard(() => store.removeIssue(event.id, issue.sitrepNumber));
-            if (last) await back();
-            else await viewIssues(event);
-          },
+          action: () =>
+            removing(
+              () => store.removeIssue(event.id, issue.sitrepNumber),
+              (failed) => (last && !failed ? back() : viewIssues(event)),
+            ),
         });
       },
     };
   }
 
   async function viewIssues(event) {
-    await guard(async () => {
+    const mine = ++viewing;
+    error('');
+    try {
       const found = await store.issues(event.id);
+      if (mine !== viewing) return;
       if (current()?.id !== event.id) filter('all');
       // The list is still wanted if the report can't be read from Beacon.
       let latest = null;
@@ -143,14 +166,22 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
       } catch (error) {
         console.error(error);
       }
+      if (mine !== viewing) return;
       eventName(latest?.details.eventName || '');
       issues(found.map((issue) => issueCard(event, issue)));
       current(event);
       show('issues');
-    });
+    } catch (err) {
+      if (mine !== viewing) return;
+      console.error(err);
+      // Whatever was on screen has been checked in: go to All Events and say why.
+      await back();
+      error(err.message || String(err));
+    }
   }
 
   function back() {
+    viewing++;
     current(null);
     show('home');
     return refresh();
@@ -171,29 +202,37 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
       hasDraft: event.drafts > 0,
       canNext: published,
       nextHint: hint,
-      next: () => published && open.next(listed),
+      next: () => {
+        if (!published) return undefined;
+        viewing++;
+        return open.next(listed);
+      },
       view: () => viewIssues(listed),
       remove: () =>
         ask({
           heading: 'Delete this event?',
           subject: title(),
           effect: `and its ${event.issued + event.drafts} SITREP(s) will be removed from this list.${warning(event.checkedOut)}`,
-          action: async () => {
-            await guard(() => store.remove(event.id));
-            await refresh();
-          },
+          action: () => removing(() => store.remove(event.id), refresh),
         }),
     };
   }
 
-  hq.value.subscribe(() => refresh());
+  hq.value.subscribe(() => {
+    viewing++;
+    events([]); // another headquarters' events must not stay under this name
+    refresh();
+  });
 
   return {
     hq,
     events,
     error,
     refresh,
-    newEvent: () => open.newEvent(),
+    newEvent: () => {
+      viewing++;
+      return open.newEvent();
+    },
     asking,
     ask,
     current,
@@ -208,6 +247,10 @@ export function homeVM({ store, hq, open, show, memberId, who }) {
     })),
     cards: ko.pureComputed(() => issues().filter((i) => filter() === 'all' || i.status === filter())),
     back,
+    /** Another screen is opening: a list still on its way mustn't replace it. */
+    leave: () => {
+      viewing++;
+    },
     reload: () => current() && viewIssues(current()),
     /** An event's list: {id, title, numberless}. */
     showEvent: (event) => viewIssues(event),

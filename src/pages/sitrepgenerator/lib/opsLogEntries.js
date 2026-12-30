@@ -88,10 +88,28 @@ async function retry(action, wait) {
   }
 }
 
+async function editEntry(opsLog, entry, entryId, text) {
+  // Editing keeps the time the entry was first logged.
+  const timeLogged = (await opsLog.get(entryId))?.TimeLogged || entry.timeLogged;
+  await opsLog.update(entryId, entryPayload({ ...entry, entryId, text, timeLogged }));
+}
+
+/**
+ * Mark entries the index no longer lists. They can't be assumed deletable, so
+ * they say they're spare; failing to say it loses nothing.
+ */
+export async function retireEntries({ opsLog, ids, entry, wait }) {
+  for (const id of ids) {
+    await retry(() => editEntry(opsLog, entry, id, 'SITREP entry no longer used.'), wait).catch(() => {});
+  }
+}
+
 /**
  * Write a SITREP's parts, editing this person's entries for it where there are
- * some. If an edit keeps failing, all the parts go into new entries instead:
- * every part carries the same save id, so half-edited entries would not open.
+ * as many as there are parts. Otherwise, or if an edit keeps failing, all the
+ * parts go into new entries: the index still lists the old ones until it accepts
+ * the save, and every part carries the same save id, so a mix would not open.
+ * Once it has, see retireEntries.
  *
  * @param {object} args
  * @param {object} args.opsLog  as beaconOpsLog
@@ -104,28 +122,12 @@ async function retry(action, wait) {
 export async function writeEntries({ opsLog, parts, own, entry, wait }) {
   const create = (text) => retry(() => opsLog.create(entryPayload({ ...entry, text })), wait);
 
-  const edit = async (entryId, text) => {
-    // Editing keeps the time the entry was first logged.
-    const timeLogged = (await opsLog.get(entryId))?.TimeLogged || entry.timeLogged;
-    await opsLog.update(entryId, entryPayload({ ...entry, entryId, text, timeLogged }));
-  };
+  const edit = (entryId, text) => editEntry(opsLog, entry, entryId, text);
 
-  if (own.length) {
+  if (own.length === parts.length) {
     try {
-      const ids = [];
-      for (const [i, text] of parts.entries()) {
-        if (!own[i]) ids.push(await create(text));
-        else {
-          await retry(() => edit(own[i], text), wait);
-          ids.push(own[i]);
-        }
-      }
-      // The SITREP got shorter. The spare entries can't be assumed deletable,
-      // so they say they're spare; failing to say it loses nothing.
-      for (const spare of own.slice(parts.length)) {
-        await retry(() => edit(spare, 'SITREP entry no longer used.'), wait).catch(() => {});
-      }
-      return ids;
+      for (const [i, text] of parts.entries()) await retry(() => edit(own[i], text), wait);
+      return [...own];
     } catch (error) {
       console.warn('Couldn’t edit the SITREP’s Ops Log entries; writing new ones', error);
     }
