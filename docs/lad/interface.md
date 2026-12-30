@@ -39,7 +39,7 @@ Each register also has a **collapse all** button <img class="icon" src="images/r
 
 You can star incidents and teams in each register, then toggle the register between all filtered items (the default) and only starred items.
 
-Star or un-star an item by clicking the star button on its row; a starred item's star appears larger.
+Star or un-star an item by clicking the star button on its row. A starred item has a solid gold star, which appears larger than the outline star on the others.
 
 ![Starred incident row](images/starred-incident-row.png)
 

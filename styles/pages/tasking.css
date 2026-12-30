@@ -6598,6 +6598,18 @@ input[type='search']::-ms-clear {
 .pin-btn {
   line-height: 1;
 }
+/* Register stars: an outline until pinned, then solid gold with a dark edge so
+   it shows on every row colour, light or dark. !important beats the per-row
+   pin colours above and darkmode.css's `.row-* *` rules. */
+.job-cell--pin .pin-btn > .is-pinned,
+.team-cell--pin .pin-btn > .is-pinned {
+  color: #ffc107 !important;
+  -webkit-text-stroke: 1px #212529;
+}
+.job-cell--pin .pin-btn > .not-pinned,
+.team-cell--pin .pin-btn > .not-pinned {
+  color: inherit !important;
+}
 .pin-toggle.btn-xs {
   font-size: 0.75rem;
 }

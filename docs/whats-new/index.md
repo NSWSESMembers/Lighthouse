@@ -32,6 +32,8 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 ### Lighthouse Aided Dispatch (LAD)
 
 - **Backdate a radio log or ops log entry.** Click **Backdate Entry** below the text box and set when it happened; otherwise the entry is stamped with the time you submit it. A status change made at the same time takes the backdated time too, unless you set its time yourself. See [Backdating an Entry](https://lighthouse.ses.nsw.gov.au/guides/lad/logs-and-messages.html#backdating-an-entry).
+- **Starred incidents and teams stand out.** Both registers show a solid gold star for a starred row and an outline star for the rest. See [Starring Incidents and Teams](https://lighthouse.ses.nsw.gov.au/guides/lad/interface.html#starring-incidents-and-teams).
+- **Map hover labels are readable in dark mode.** Aircraft names, and other labels in a white box, now use dark text.
 
 ### Beacon incident page
 

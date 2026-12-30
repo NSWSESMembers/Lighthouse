@@ -601,6 +601,16 @@ body.dark-mode .unit-label {
   color: #212529;
 }
 
+/* Likewise Leaflet's tooltips are white unless a class below darkens them, so
+   default them to dark text. :where keeps the child rule weak enough that a
+   tooltip's own class colours still win. */
+body.dark-mode .leaflet-tooltip {
+  color: #212529;
+}
+body.dark-mode :where(.leaflet-tooltip) div {
+  color: inherit;
+}
+
 body.dark-mode .frao-label {
   color: #333;
 }
