@@ -41,7 +41,7 @@ Buttons throughout LAD open the selected item in the full Beacon page, in the re
 
 <img class="icon" src="images/icon-remote-edit.png" alt="Edit" height="24"> <img class="icon" src="images/icon-remote.png" alt="Open in remote tab" height="24"> <img class="icon" src="images/icon-open-in-beacon.png" alt="Open in Beacon" height="24">
 
-When you click an *Open in remote tab* button, the incident or team opens in the remote tab you set previously.
+When you click an *Open in remote tab* button, the incident or team opens in the remote tab you set previously, and the browser switches to that tab. If the tab is in another window, that window comes to the front. The same happens when completing a team and when creating an incident from the map.
 
 If LAD can't use a remote tab, it shows a warning explaining why, with an **Open this page in a new window** link so you can still get to the page. This happens when:
 

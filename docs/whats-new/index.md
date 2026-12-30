@@ -25,6 +25,14 @@ Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
 
+## Straight to the Remote Tab
+
+*Development Preview · not in the main Lighthouse release yet*
+
+### Lighthouse Aided Dispatch (LAD)
+
+- **The browser switches to your remote tab.** Opening or editing something in Beacon, completing a team or creating an incident from the map now takes you to the remote tab, and brings its window to the front if it's in another one. See [Opening pages in the Remote Tab](https://lighthouse.ses.nsw.gov.au/guides/lad/getting-started.html#opening-pages-in-the-remote-tab).
+
 ## Backdate Log Entries
 
 *Development Preview · not in the main Lighthouse release yet*

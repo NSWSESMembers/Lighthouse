@@ -2,6 +2,7 @@
 // separate to all other pages.
 
 import { installSharedSelection, SHARE_ACCESS_MESSAGE } from './shared/cadenceSimulationShare.js';
+import { openInRemoteTab } from './shared/openInRemoteTab.js';
 
 // CADence simulated exercises: lets Beacon pages read the exercise chosen on
 // the CADence Simulated Exercise page (shared/cadenceSimulationShare.js).
@@ -186,15 +187,7 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
       sendResponse({ error: 'No remote tab registered' });
       return true;
     }
-    chrome.tabs.update(activeTabForTaskingRemote, { url: request.url }, function () {
-      if (chrome.runtime.lastError) {
-        console.error("Error sending tasking remote command:", chrome.runtime.lastError);
-        sendResponse({ error: 'Failed to send tasking remote command', message: chrome.runtime.lastError.message });
-      } else {
-        console.log("Tasking remote command sent");
-        sendResponse({ success: true });
-      }
-    });
+    openInRemoteTab(chrome, activeTabForTaskingRemote, request.url, sendResponse);
     return true;
   }
 });
