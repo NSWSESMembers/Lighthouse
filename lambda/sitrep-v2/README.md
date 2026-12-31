@@ -82,8 +82,7 @@ done
 How it was set up:
 
 1. **Authorizer**: `LH-BeaconAuthorizerV2` must return `platform` in its context.
-   The deployed one does (the copy in `lambda/authorizer-v2` is older and doesn't,
-   so don't redeploy from it as it is). Without it every request here is a 403.
+   The one in `lambda/authorizer-v2` does. Without it every request here is a 403.
 2. **Bucket**: a new private one (block all public access), used for nothing else.
    Turn on versioning, and add a lifecycle rule that permanently deletes
    noncurrent versions after 90 days.
