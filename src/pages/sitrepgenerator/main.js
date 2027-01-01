@@ -4,6 +4,7 @@
   Opened from Beacon's Lighthouse menu, under Community Projects. The menu link
   carries the selected HQ's name (`hqName`), as the IAP Generator's does.
   Beacon is asked for events, headquarters, incident statistics and active teams.
+  SITREPs are kept by lib/sitrepStore.js: in Beacon's Ops Log, indexed in AWS.
 */
 
 import { parsePageParams } from '../shared/params.js';
@@ -29,7 +30,6 @@ colourScheme();
 const MIME = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   pdf: 'application/pdf',
-  'sitrep.json': 'application/json',
 };
 
 const download = (name, content, extension) => downloadFile(name, content, MIME[extension]);
@@ -59,6 +59,8 @@ document.addEventListener('DOMContentLoaded', function () {
       guideUrl: guideUrl('sitrep'),
       client: BeaconClient,
       download,
+      minBusyMs: 400,
+      clusters: async () => (await fetchOk('../resources/unitClusters.json')).json(),
       loadShell: async () => (await fetchOk('../templates/sitrep/sitrep.docx')).arrayBuffer(),
       loadPdfAssets,
       confirm: (question) => window.confirm(question),
@@ -72,19 +74,6 @@ document.addEventListener('DOMContentLoaded', function () {
     window.sitrepGeneratorPageVM = vm; // for browser tests and the console
 
     ko.applyBindings(vm);
-    const picker = document.getElementById('sr-file');
-    // One picker for both buttons; `next` says which asked.
-    let next = false;
-    ['sr-open-file', 'sr-next-issue'].forEach((id) =>
-      document.getElementById(id).addEventListener('click', () => {
-        next = id === 'sr-next-issue';
-        picker.click();
-      }),
-    );
-    picker.addEventListener('change', async () => {
-      await vm.openFile(picker.files[0], { next });
-      picker.value = ''; // so the same file can be chosen again
-    });
     document
       .getElementById('lh-support-open')
       .addEventListener('click', () => document.getElementById('lh-support').showModal());
@@ -93,12 +82,18 @@ document.addEventListener('DOMContentLoaded', function () {
       if (e.key !== 'Escape' || document.getElementById('lh-support').open) return;
       if (vm.exported()) vm.closeExported();
       else if (vm.dialog()) vm.dialog(null);
+      else if (vm.confirming()) vm.backFromConfirm();
+      else if (vm.naming()) vm.cancelNew();
       else if (vm.previewFull()) vm.halfPreview();
     });
     window.addEventListener('beforeunload', (e) => {
-      if (vm.unsaved()) e.preventDefault();
+      if (vm.onEditor() && vm.unsaved()) e.preventDefault();
     });
     vm.step.subscribe(() => window.scrollTo(0, 0));
+    vm.view.subscribe(() => window.scrollTo(0, 0));
+    setInterval(vm.autoSave, 30000);
+    // As best it can: a closed page shouldn't keep a SITREP checked out.
+    window.addEventListener('pagehide', () => vm.release());
     document.title = vm.pageTitle;
     document.body.style.opacity = '1';
 

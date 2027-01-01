@@ -14,8 +14,11 @@ const ZONE = 2;
  * @param {object} deps
  * @param {(query: string) => Promise<object[]>} deps.search  Beacon entities
  * @param {(id: string|number) => Promise<object[]>} deps.children  an entity's direct children
+ * @param {(entity: object) => void} [deps.choose]  take a suggestion instead of adding it to the list
+ * @param {(query: string) => {name: string, added?: () => boolean, choose: () => void}[]} [deps.extra]
+ *        suggestions of the page's own, listed before Beacon's
  */
-export function hqPicker({ search, children }) {
+export function hqPicker({ search, children, choose, extra }) {
   const selected = ko.observableArray([]);
   const query = ko.observable('');
   const results = ko.observableArray([]);
@@ -74,15 +77,25 @@ export function hqPicker({ search, children }) {
       // Only headquarters carry a status; the rest are other Beacon entities.
       const hqs = found.filter((e) => e.HeadquartersStatusTypeId != null && e.Name);
       active(-1);
+      const own = (extra?.(text) || []).map((item) => ({
+        name: item.name,
+        added: () => !!item.added?.(),
+        choose: item.choose,
+      }));
+      const beacon = hqs.map((entity) => ({
+        name: entity.Name,
+        added: () => has(entity.Id),
+        choose: () => (choose || add)(entity),
+      }));
       results(
-        hqs.map((entity, i) => ({
-          name: entity.Name,
+        [...own, ...beacon].map((item, i) => ({
+          name: item.name,
           isActive: ko.pureComputed(() => active() === i),
-          added: ko.pureComputed(() => has(entity.Id)),
-          choose: () => add(entity),
+          added: ko.pureComputed(item.added),
+          choose: item.choose,
         })),
       );
-      message(hqs.length ? '' : 'No HQ found by that name.');
+      message(hqs.length || own.length ? '' : 'No HQ found by that name.');
     } catch (err) {
       if (mine !== latest) return;
       console.error('HQ search failed', err);

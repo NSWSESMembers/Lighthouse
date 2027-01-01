@@ -174,11 +174,21 @@ emulates a dark OS colour scheme.
   the user's Beacon cookies and Beacon returns 401 despite a valid bearer
   token. Keep it, and use it on any new direct `fetch` to Beacon.
 
-- **IAP and SITREP Generator save/load.** Save draft and Export write
-  everything on the page to a `.iap.json` or `.sitrep.json` file
-  (`lib/dataFile.js` in each page's folder), and there is no browser storage.
-  Anything new the user can set must be in that file and come back on Load from
-  file, and older files must still load; each `dataFile.test.js` checks this.
+- **IAP Generator save/load.** Save draft and Export write everything on the
+  page to a `.iap.json` file (`lib/dataFile.js`), and there is no browser
+  storage. Anything new the user can set must be in that file and come back on
+  Load from file, and older files must still load; `dataFile.test.js` checks this.
+- **SITREP Generator storage.** Report content goes only in Beacon Ops Log
+  entries, tag 5 (gzipped, then 8,000 characters each, by
+  `lib/opsLogChunks.js`), and these are really written. Only an entry's author
+  can edit it: `lib/opsLogEntries.js` edits own entries and writes new ones
+  otherwise, or when edits keep failing. AWS (`lambda/sitrep-v2`, called by
+  `lib/awsIndex.js`) keeps only the index of entries, and checkouts; its rules
+  are in the Lambda's `rules.mjs`, and page tests run against the real handler
+  through `lib/lambdaForTests.js`. `lib/sitrepStore.js` is the one way in or
+  out. No PII may leave Beacon: the index takes Member IDs, HQs, numbers and dates.
+  Anything new the user can set must be in `lib/sitrepRecord.js`;
+  `sitrepRecord.test.js` checks it.
 
 ## User-facing docs
 

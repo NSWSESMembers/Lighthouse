@@ -27,36 +27,229 @@
         </div>
     </header>
 
-    <div class="sr-bar">
+    <!-- ko if: onHome -->
+    <main class="sr-home" data-bind="with: home">
+        <div class="sr-home-hq">
+            <label class="form-label small fw-semibold mb-1" for="sr-home-hq">Headquarters</label>
+            <div class="sr-event-search">
+                <input type="text" class="form-control" id="sr-home-hq" autocomplete="off"
+                    placeholder="Search for a zone, cluster or unit"
+                    data-bind="textInput: hq.text, event: { focus: hq.onFocus, keydown: hq.onKeydown, blur: hq.onBlur }">
+                <div class="list-group sr-event-results" data-bind="visible: hq.results().length">
+                    <!-- ko foreach: hq.results -->
+                    <button type="button" class="list-group-item list-group-item-action py-1"
+                        data-bind="text: name, click: choose, event: { mousedown: $root.home.hq.hold }, css: { active: isActive }"></button>
+                    <!-- /ko -->
+                </div>
+            </div>
+            <div class="small text-body-secondary" role="status" data-bind="text: hq.message"></div>
+        </div>
+        <div class="alert alert-danger small py-2 mb-0" role="alert" data-bind="visible: error, text: error"></div>
+        <h2 class="h5 mb-0">All Events</h2>
+        <div class="text-body-secondary" data-bind="visible: !hq.value()">Choose a headquarters to see its events.</div>
+        <div class="sr-cards" data-bind="visible: hq.value">
+            <button type="button" class="sr-card sr-card-new" id="sr-new-event" data-bind="click: newEvent">
+                <span class="sr-card-art"><span class="sr-plus" aria-hidden="true">+</span></span>
+                <span class="sr-card-foot"><b>New Event</b><small>Start SITREP 1</small></span>
+            </button>
+            <!-- ko foreach: events -->
+            <article class="sr-card sr-card-event" tabindex="0" data-bind="attr: { 'aria-label': title }">
+                <div class="sr-card-art">
+                    <span class="sr-paper" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <span class="badge sr-draft" data-bind="visible: hasDraft">Draft</span>
+                    <div class="sr-card-actions">
+                        <button type="button" class="btn btn-light sr-view" data-bind="click: view">View SITREPs</button>
+                        <!-- The wrapper takes the hover: a disabled button doesn't. -->
+                        <span class="sr-next-wrap">
+                            <button type="button" class="btn btn-primary sr-next-event"
+                                data-bind="click: next, enable: canNext">Next Issue</button>
+                            <span class="sr-next-hint" role="tooltip" data-bind="visible: nextHint, text: nextHint"></span>
+                        </span>
+                        <button type="button" class="btn btn-outline-danger sr-delete" title="Delete"
+                            data-bind="click: remove, attr: { 'aria-label': 'Delete ' + title }">
+                            <i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="sr-card-foot"><b data-bind="text: title"></b><small data-bind="text: issuedText"></small></div>
+            </article>
+            <!-- /ko -->
+        </div>
+
+    </main>
+    <!-- /ko -->
+
+    <!-- ko if: onIssues -->
+    <main class="sr-home" data-bind="with: home">
+        <div>
+            <button type="button" class="btn btn-sm btn-outline-secondary sr-back-list" data-bind="click: back">
+                <i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i>All Events</button>
+        </div>
+        <h2 class="h5 mb-0" id="sr-issues-title" data-bind="text: heading"></h2>
+        <div class="alert alert-danger small py-2 mb-0" role="alert" data-bind="visible: error, text: error"></div>
+        <div class="btn-group align-self-start" role="group" aria-label="Show">
+            <!-- ko foreach: filters -->
+            <button type="button" class="btn btn-sm btn-outline-secondary"
+                data-bind="text: text, click: select, css: { active: active }"></button>
+            <!-- /ko -->
+        </div>
+        <div class="sr-cards">
+            <!-- ko foreach: cards -->
+            <article class="sr-card sr-card-event sr-card-issue" tabindex="0"
+                data-bind="css: { draft: isDraft }, attr: { 'aria-label': title + ', ' + badge }">
+                <div class="sr-card-art">
+                    <span class="sr-paper" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <span class="badge sr-status" data-bind="text: badge"></span>
+                    <div class="sr-card-actions">
+                        <button type="button" class="btn btn-light sr-row-view" data-bind="click: view">View</button>
+                        <button type="button" class="btn btn-primary sr-row-edit" data-bind="click: edit">Edit</button>
+                        <button type="button" class="btn btn-outline-danger sr-delete" title="Delete"
+                            data-bind="click: remove, attr: { 'aria-label': 'Delete ' + title }">
+                            <i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="sr-card-foot">
+                    <b data-bind="text: title"></b>
+                    <small data-bind="text: when"></small>
+                    <small class="text-body-secondary" data-bind="visible: period, text: period"></small>
+                    <small class="text-body-secondary" data-bind="text: saved"></small>
+                    <small class="sr-out" data-bind="visible: checkedOut, text: checkedOut"></small>
+                </div>
+            </article>
+            <!-- /ko -->
+        </div>
+        <div class="text-body-secondary" data-bind="visible: !cards().length">No SITREPs to show.</div>
+    </main>
+    <!-- /ko -->
+
+    <!-- ko if: naming -->
+    <div class="sr-backdrop">
+        <div class="sr-dialog sr-new-dialog" role="dialog" aria-modal="true" aria-labelledby="sr-new-title">
+            <h2 class="h5" id="sr-new-title">New event</h2>
+            <div data-bind="visible: !confirming()">
+                    <div class="sr-fields">
+                        <div class="sr-field sr-optional"><label for="sr-number"><span>Event Number (optional)</span></label>
+                            <div class="sr-event-search">
+                                <input type="text" class="form-control form-control-sm" id="sr-number" autocomplete="off"
+                                    placeholder="e.g. 26/2627, or search by name"
+                                    data-bind="textInput: events.query, event: { focus: events.open, click: events.open, keydown: events.onKeydown, blur: events.onBlur }">
+                                <div class="list-group sr-event-results" data-bind="visible: events.results().length">
+                                    <!-- ko foreach: events.results -->
+                                    <button type="button" class="list-group-item list-group-item-action py-1"
+                                        data-bind="text: label, click: choose, event: { mousedown: $root.events.hold }, css: { active: isActive }"></button>
+                                    <!-- /ko -->
+                                </div>
+                            </div>
+                            <div class="small fw-normal text-body-secondary" role="status" data-bind="text: events.message"></div>
+                            <div class="sr-need" data-bind="visible: problem.eventNumber, text: problem.eventNumber"></div></div>
+                        <label class="sr-field"><span>Event Name</span>
+                            <input type="text" class="form-control form-control-sm" id="sr-name" list="sr-names" placeholder="e.g. Severe Weather Event"
+                                data-bind="textInput: details.eventName">
+                            <div class="sr-need" data-bind="visible: problem.eventName, text: problem.eventName"></div></label>
+                        <div class="sr-field"><label for="sr-event-hq"><span>Event HQ</span></label>
+                            <div class="sr-event-search">
+                                <input type="text" class="form-control form-control-sm" id="sr-event-hq" autocomplete="off"
+                                    placeholder="Search for a zone, cluster or unit"
+                                    data-bind="textInput: eventHq.text, event: { focus: eventHq.onFocus, keydown: eventHq.onKeydown, blur: eventHq.onBlur }">
+                                <div class="list-group sr-event-results" data-bind="visible: eventHq.results().length">
+                                    <!-- ko foreach: eventHq.results -->
+                                    <button type="button" class="list-group-item list-group-item-action py-1"
+                                        data-bind="text: name, click: choose, event: { mousedown: $root.eventHq.hold }, css: { active: isActive }"></button>
+                                    <!-- /ko -->
+                                </div>
+                            </div>
+                            <div class="small fw-normal text-body-secondary" role="status" data-bind="text: eventHq.message"></div>
+                            <div class="sr-need" data-bind="visible: problem.location, text: problem.location"></div></div>
+                    </div>
+            </div>
+            <p class="mb-0" role="alert" data-bind="visible: confirming">Event details cannot be modified after creation</p>
+            <div class="small text-danger" role="alert" data-bind="visible: createError, text: createError"></div>
+            <!-- ko ifnot: confirming -->
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-secondary" id="sr-create-cancel"
+                    data-bind="click: cancelNew">Cancel</button>
+                <button type="button" class="btn btn-sm btn-primary" id="sr-create"
+                    data-bind="click: askCreate, enable: canCreate">Create event</button>
+            </div>
+            <!-- /ko -->
+            <!-- ko if: confirming -->
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-secondary" id="sr-create-back"
+                    data-bind="click: backFromConfirm">Back</button>
+                <button type="button" class="btn btn-sm btn-primary" id="sr-create-confirm"
+                    data-bind="click: createEvent, enable: canCreate">Confirm</button>
+            </div>
+            <!-- /ko -->
+        </div>
+    </div>
+    <!-- /ko -->
+
+    <!-- Held over the page until everything is written. -->
+    <!-- ko if: busy -->
+    <div class="sr-backdrop sr-busy" role="status">
+        <div class="sr-busy-box">
+            <div class="spinner-border" aria-hidden="true"></div>
+            <b data-bind="text: busy"></b>
+        </div>
+    </div>
+    <!-- /ko -->
+
+    <!-- ko with: home.asking -->
+    <div class="sr-backdrop">
+        <div class="sr-dialog" role="alertdialog" aria-modal="true" aria-labelledby="sr-delete-title">
+            <h2 class="h5 mb-0" id="sr-delete-title" data-bind="text: heading"></h2>
+            <p class="mb-0"><b data-bind="text: subject"></b> <span data-bind="text: effect"></span></p>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-secondary" id="sr-delete-cancel"
+                    data-bind="click: cancel">Cancel</button>
+                <button type="button" class="btn btn-sm btn-danger" id="sr-delete-confirm"
+                    data-bind="click: confirm, text: button"></button>
+            </div>
+        </div>
+    </div>
+    <!-- /ko -->
+
+    <div class="sr-viewing" data-bind="visible: onView">
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-view-back"
+                data-bind="click: backToIssues"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i><span
+                    data-bind="text: backText"></span></button>
+            <button type="button" class="btn btn-sm btn-primary ms-auto" id="sr-view-edit"
+                data-bind="click: editViewed">Edit</button>
+        </div>
+        <!-- ko if: onView -->
+        <div class="sr-document" data-bind="html: previewHtml"></div>
+        <!-- /ko -->
+    </div>
+
+    <div class="sr-bar" data-bind="visible: onEditor">
         <div class="container-fluid py-2 d-flex align-items-center justify-content-end gap-2 flex-wrap">
+            <button type="button" class="btn btn-sm btn-outline-secondary me-auto" id="sr-all"
+                data-bind="click: backToList"><i class="fa-solid fa-arrow-left me-1" aria-hidden="true"></i><span
+                    data-bind="text: backText"></span></button>
+            <span class="small text-body-secondary" data-bind="text: checkoutText"></span>
+            <span class="spinner-border spinner-border-sm text-secondary" aria-label="Auto-saving"
+                data-bind="visible: autoSaving"></span>
             <span class="small text-body-secondary" role="status" data-bind="text: savedText"></span>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-open-file"
-                title="Load a data file saved or exported earlier">
-                <i class="fa-solid fa-file-import me-1" aria-hidden="true"></i>Load from File
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-next-issue"
-                title="Start the next SITREP from a data file saved or exported earlier">
-                <i class="fa-solid fa-file-circle-plus me-1" aria-hidden="true"></i>Next Issue from previous file
-            </button>
-            <input type="file" id="sr-file" accept=".json,application/json" hidden>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-save"
-                title="Download the report as a data file" data-bind="click: save">
-                <i class="fa-regular fa-floppy-disk me-1" aria-hidden="true"></i>Save draft
+                title="Save to this event without publishing" data-bind="click: save, enable: canSave">
+                <i class="fa-regular fa-floppy-disk me-1" aria-hidden="true"></i><span data-bind="text: saveText">Save draft</span>
             </button>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="sr-print" data-bind="click: print">
                 <i class="fa-solid fa-print me-1" aria-hidden="true"></i>Print
             </button>
-            <button type="button" class="btn btn-sm btn-primary" id="sr-export" title="Word, PDF and data file"
-                data-bind="enable: canExport, click: $data.export">
-                <i class="fa-solid fa-file-export me-1" aria-hidden="true"></i>Export
+            <button type="button" class="btn btn-sm btn-primary" id="sr-export" title="Publish, and download Word and PDF"
+                data-bind="enable: canExport() && !lost(), click: publish">
+                <i class="fa-solid fa-file-export me-1" aria-hidden="true"></i>Publish
             </button>
         </div>
     </div>
 
     <div class="alert alert-danger sr-export-error" role="alert" data-bind="visible: exportError, text: exportError">
     </div>
+    <div class="alert alert-danger sr-export-error" role="alert" id="sr-lost"
+        data-bind="visible: lost() && onEditor(), text: lost"></div>
 
-    <div class="sr-layout">
+    <div class="sr-layout" data-bind="visible: onEditor, attr: { inert: inert }">
         <nav class="sr-panel sr-steps" aria-label="SITREP steps">
             <h2 class="sr-label">Start</h2>
             <!-- ko template: { name: 'sr-step', data: startStep } --><!-- /ko -->
@@ -213,29 +406,24 @@
             <!-- /ko -->
 
             <div class="sr-details" data-bind="visible: onDetails">
+                <section class="sr-group">
+                    <h3 class="h6 mb-0">Event Details</h3>
+                    <div class="sr-fields">
+                        <label class="sr-field sr-optional"><span>Event Number</span>
+                            <input type="text" class="form-control form-control-sm" id="sr-shown-number" disabled
+                                data-bind="value: details.eventNumber"></label>
+                        <label class="sr-field"><span>Event Name</span>
+                            <input type="text" class="form-control form-control-sm" id="sr-shown-name" disabled
+                                data-bind="value: details.eventName"></label>
+                        <label class="sr-field"><span>Event HQ</span>
+                            <input type="text" class="form-control form-control-sm" id="sr-shown-hq" disabled
+                                data-bind="value: eventHq.text"></label>
+                    </div>
+                </section>
+
+                <section class="sr-group">
+                <h3 class="h6 mb-0">SITREP Details</h3>
                 <div class="sr-fields">
-                    <div class="sr-field"><label for="sr-number"><span>Event Number</span></label>
-                        <div class="sr-event-search">
-                            <input type="text" class="form-control form-control-sm" id="sr-number" autocomplete="off"
-                                placeholder="Search by event number or name"
-                                data-bind="textInput: events.query, event: { focus: events.open, click: events.open, keydown: events.onKeydown, blur: events.onBlur }">
-                            <div class="list-group sr-event-results" data-bind="visible: events.results().length">
-                                <!-- ko foreach: events.results -->
-                                <button type="button" class="list-group-item list-group-item-action py-1"
-                                    data-bind="text: label, click: choose, event: { mousedown: $root.events.hold }, css: { active: isActive }"></button>
-                                <!-- /ko -->
-                            </div>
-                        </div>
-                        <div class="small fw-normal text-body-secondary" role="status" data-bind="text: events.message"></div>
-                        <div class="sr-need" data-bind="visible: problem.eventNumber, text: problem.eventNumber"></div></div>
-                    <label class="sr-field"><span>Event Location</span>
-                        <input type="text" class="form-control form-control-sm" id="sr-location"
-                            data-bind="textInput: details.location">
-                        <div class="sr-need" data-bind="visible: problem.location, text: problem.location"></div></label>
-                    <label class="sr-field"><span>Event Name</span>
-                        <input type="text" class="form-control form-control-sm" id="sr-name" list="sr-names" placeholder="e.g. Severe Weather Event"
-                            data-bind="textInput: details.eventName">
-                        <div class="sr-need" data-bind="visible: problem.eventName, text: problem.eventName"></div></label>
                     <label class="sr-field"><span>SITREP Number</span>
                         <input type="number" class="form-control form-control-sm" id="sr-sitrep" min="1"
                             data-bind="textInput: details.sitrepNumber">
@@ -340,6 +528,7 @@
                         <div class="sr-need mt-1" data-bind="visible: hqProblem, text: hqProblem"></div>
                     </div>
                 </div>
+                </section>
             </div>
 
             <div class="sr-foot">
@@ -402,7 +591,7 @@
     <div class="sr-backdrop">
         <div class="sr-dialog" id="sr-exported" role="dialog" aria-modal="true" aria-labelledby="sr-exported-title">
             <div class="d-flex align-items-center gap-2">
-                <h2 class="h5 mb-0 me-auto" id="sr-exported-title">SITREP exported</h2>
+                <h2 class="h5 mb-0 me-auto" id="sr-exported-title">SITREP published</h2>
                 <button type="button" class="btn-close" aria-label="Close"
                     data-bind="click: $root.closeExported"></button>
             </div>
@@ -411,15 +600,11 @@
                 The SITREP Generator is still in early stages of development. There may be errors or mistakes - confirm
                 the information before disseminating.
             </div>
-            <p class="mb-0">Your Word and PDF copies have been downloaded:</p>
+            <p class="mb-0">This SITREP is now published. Your Word and PDF copies have been downloaded:</p>
             <ul class="mb-0 text-break">
                 <li data-bind="text: word"></li>
                 <li data-bind="text: pdf"></li>
             </ul>
-            <p class="mb-0">A data file was downloaded too: <b class="text-break" data-bind="text: data"></b></p>
-            <p class="mb-0">Keep it. Use <b>Load from File</b> to make changes to this SITREP, or <b>Next Issue
-                from previous file</b> to start the next one: check the date, time and every section, then export
-                again.</p>
             <button type="button" class="btn btn-sm btn-primary align-self-end" id="sr-exported-ok"
                 data-bind="click: $root.closeExported">OK</button>
         </div>
