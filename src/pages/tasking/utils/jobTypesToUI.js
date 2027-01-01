@@ -22,7 +22,7 @@ export function jobsToUI(job) {
 
 // ── Status on markers (config.showJobStatusOnMarkers) ─────────────────────
 // New       → orange pulse ring (existing, unchanged)
-// Active    → magenta marching ring (drawn as a spinning dashed <g>)
+// Active    → magenta marching ring (stepped dashed outline, see buildStatusRingSprite)
 // Tasked    → nothing (a job someone is on shouldn't compete for attention)
 // Complete / Referred / Finalised → struck through  "/"
 // Cancelled / Rejected            → crossed out      "✕"

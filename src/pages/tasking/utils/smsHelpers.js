@@ -32,12 +32,14 @@ export function buildSmsPrefillFromTasking(tasking) {
 }
 
 /**
- * Prefill when opening the modal from a Job directly (assumed new tasking).
+ * Prefill when opening the modal from a Job directly (assumed new tasking,
+ * i.e. "Task & SMS"), so the text starts with "TASKED:".
  * @param {object} job
  * @returns {{taskId: any, headerLabel: string, initialText: string}}
  */
 export function buildSmsPrefillFromJob(job) {
     const initialText = [
+        'TASKED:',
         job.priorityName(),
         job.typeShort() + job.categoriesNameNumberDash(),
         job.entityAssignedTo?.code(),
@@ -57,5 +59,28 @@ export function buildSmsPrefillFromJob(job) {
         taskId: job.id(),
         headerLabel: `Send SMS - Incident: ${job.identifier()}`,
         initialText,
+    };
+}
+
+/** The longest message LAD will send. */
+export const SMS_MAX_LENGTH = 500;
+
+/**
+ * One "TASKED:" message for several new taskings. Past the limit the incidents
+ * aren't listed and the team is sent to Beacon. One job reads as it always has.
+ * @param {object[]} jobs
+ * @returns {{taskId: any, headerLabel: string, initialText: string}}
+ */
+export function buildSmsPrefillFromJobs(jobs) {
+    if (jobs.length === 1) return buildSmsPrefillFromJob(jobs[0]);
+    const listed = 'TASKED: ' + jobs
+        .map(job => buildSmsPrefillFromJob(job).initialText.replace(/^TASKED: /, ''))
+        .join(', ');
+    return {
+        taskId: null, // no one incident to file it against
+        headerLabel: `Send SMS - ${jobs.length} incidents`,
+        initialText: listed.length > SMS_MAX_LENGTH
+            ? 'TASKED: MULTIPLE INCIDENTS TASKED TO TEAM - CHECK BEACON'
+            : listed,
     };
 }

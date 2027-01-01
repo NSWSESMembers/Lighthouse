@@ -8,11 +8,14 @@ description: New features and fixes in each Lighthouse release.
 Changes to Lighthouse that you'll notice, newest first. The full developer release notes are on [GitHub](https://github.com/NSWSESMembers/Lighthouse/releases).
 
 <!--
-Add an entry in the same PR as any user-facing change. Edits go live on the
-website when master-dev is released to master.
+Add an entry in the same PR as any user-facing change. Edits go live on
+the website with the next store build: the Development Preview copy from
+master-dev, the main copy from master.
 
 Format: one `##` heading per release (a short title), then a line with the
-date and the release tag. Under it, one `###` heading per page or feature the
+date and the release tag. Until it is in a release, that line is
+`*Development Preview · not in the main Lighthouse release yet*`: readers of the
+preview copy already have the change, so don't call it unreleased. Under it, one `###` heading per page or feature the
 change is in, named in full (e.g. `### Lighthouse Aided Dispatch (LAD)`,
 `### Team Summary`, `### Beacon incident page`), even when there's only one,
 then one bullet per change. When LAD has several areas, group them under
@@ -21,6 +24,130 @@ section of the LAD guide with a full https://lighthouse.ses.nsw.gov.au/guides/la
 Images go in images/ (take them with `npm run lad:shots`, fake data only),
 on the line under their bullet, after a <br>. The home page shows the first three `##` entries, so keep the title short.
 -->
+
+## Backdate Log Entries
+
+*Development Preview · not in the main Lighthouse release yet*
+
+### Lighthouse Aided Dispatch (LAD)
+
+- **Backdate a radio log or ops log entry.** Click **Backdate Entry** below the text box and set when it happened; otherwise the entry is stamped with the time you submit it. A status change made at the same time takes the backdated time too, unless you set its time yourself. See [Backdating an Entry](https://lighthouse.ses.nsw.gov.au/guides/lad/logs-and-messages.html#backdating-an-entry).
+- **Starred incidents and teams stand out.** Both registers show a solid gold star for a starred row and an outline star for the rest. See [Starring Incidents and Teams](https://lighthouse.ses.nsw.gov.au/guides/lad/interface.html#starring-incidents-and-teams).
+- **Map hover labels are readable in dark mode.** Aircraft names, and other labels in a white box, now use dark text.
+
+### Beacon incident page
+
+- **Set when an Instant Radio Log was received.** The dialog now has a **Received** field, set to the time you opened it. Change it to record something that came in earlier.
+
+## Spotlight enhancements
+
+*Development Preview · not in the main Lighthouse release yet*
+
+### Lighthouse Aided Dispatch (LAD)
+
+#### Incident Register
+
+- **Read a cut-off Situation without opening the incident.** If it ends in **…**, rest the mouse on it and the whole text opens in place.
+- **The HQ filter Clear buttons are now Reset** on the Configuration screen. They work as before.
+
+#### Spotlight
+
+- **Update tasking statuses from the keyboard.** New `enroute`, `onsite`, `offsite` and `complete` commands join `calloff`. Each takes a team and an incident, in either order, and only offers what the tasking's status allows. En route, On site and Off site are sent to Beacon when you press Enter; going back a status asks you to press Enter twice. See [Status commands](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#status-commands).
+  <br>![Spotlight ready to set a team On site with an ETC](images/spotlight-status.png)
+- **Several teams at once.** Separate them with commas: `task PAR14,PAR21 8824,8830` tasks both teams to both incidents, and `enroute PAR14,PAR21 8824` sets both En route. `calloff PAR14,PAR21 8824` calls both off with one reason. Names picked from the results go in quotes. If the teams' tasking statuses differ, **Mixed statuses** shows each one. See [Tasking several at once](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#tasking-several-at-once).
+- **Task from the keyboard.** `task` no longer opens a confirmation. Press Enter on **Task** to task straight away, or pick **Task & SMS** to task and then message the team. With several teams or incidents, one message goes to everyone just tasked. Incidents a chosen team is already on are no longer listed.
+- **SMS messages stop at 500 characters.** The Send SMS box now counts against the limit, instead of letting you write a message that fails to send.
+- **Set an ETA or ETC as you go.** Add the number of minutes after the team and incident, e.g. `enroute PAR14 8824 20`.
+- **Log the radio call straight after.** Finish `task` or a status command with `? radio` to open a radio log for the same team and incident. See [Opening a radio log afterwards](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#opening-a-radio-log-afterwards---radio).
+- **Radio log against just a team or just an incident.** `radio` no longer needs both. See [Radio Log command](https://lighthouse.ses.nsw.gov.au/guides/lad/spotlight.html#radio-log-command--radio).
+- **Easier to read.** Suggestions show each tasking's status in its usual colour, and the highlighted and hovered rows are clearer, including in dark mode.
+- **Zooming to a radio asset moves the map once.** `find`, picking a team and Zoom to now leave room for the asset's popup, instead of jumping again when the popup opens.
+
+## Teams at a glance on incidents
+
+*Development Preview · not in the main Lighthouse release yet*
+
+### Lighthouse Aided Dispatch (LAD)
+
+- Hover over an incident's status in the Incident Register to see its teams, each with its tasking status and how long ago it was set. See [Incident Register](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register/).
+  <br>![An incident's teams and their tasking statuses](images/incident-status-hint.png)
+
+## Team History and time in status
+
+*Development Preview · not in the main Lighthouse release yet*
+
+### Lighthouse Aided Dispatch (LAD)
+
+- **See a team's history without leaving LAD.** Expand a team and click **Team History** to see when it was activated, who was added to it and what it was tasked to, newest first. See [Team History](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html#team-history).<br>
+  ![Team History](images/team-history.png)
+- **See how long each team has been in its status.** The Team Register shows the hours beside the status. For Activated teams it turns yellow at 10 hours and red at 12. See [Team Register](https://lighthouse.ses.nsw.gov.au/guides/lad/team-register.html).
+
+## IAP and SITREP Generators
+
+*Development Preview · not in the main Lighthouse release yet*
+
+Two new tools under **Community Projects** in the Lighthouse menu. Both are still in early development, so confirm the information before disseminating it.
+
+### IAP Generator
+
+- Build an Incident Action Plan in SMEACS order from a Storm, Storm + Flood or blank template, then export it as Word, PDF and a data file you can open again later. On the Storm templates, **Generate** writes the current situation from your selected HQ’s incident numbers. See the [IAP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/iap/).
+
+### SITREP Generator
+
+- Write a Situation Report with incident statistics and warnings (pick a recent event, or search by number or name, and its name is filled in for you), export it as Word, PDF and a data file, and start the next issue from that file, with what’s new or changed in red. **SES Resources** → **Fetch Field Team Data** counts the active field teams, and the members in the field during the reporting period. Storm damage and hazard tag charts can be added to the statistics. See the [SITREP Generator guide](https://lighthouse.ses.nsw.gov.au/guides/sitrep/).
+
+## Incident photos on the map
+
+*Development Preview · not in the main Lighthouse release yet*
+
+### Lighthouse Aided Dispatch (LAD)
+
+#### Map
+
+- **New map layer: Incident Photos.** Turn it on under **Markers** in the Layers menu to see a small print of each incident's photos just above its marker, with a count when there's more than one. Hover over one to fan its photos out, and click it to open the photo viewer. Clustered incidents share one print, with the cluster's total number of photos. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).<br>
+  ![An incident's photo print on the LAD map, hovered so its three photos fan out](images/map-incident-photos.png)
+- **Markers layers are grouped.** The **Markers** section of the Layers menu is now split into **Incidents** and **Teams and Assets**. See [Layers](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#layers).
+
+#### Incident Register
+
+- **When and where a photo was taken.** The photo viewer now shows when the selected photo was taken, and how far and in which direction from the incident, with a small aerial map of where the photographer stood and which way they faced. It reads the details the phone stored in the photo, so some photos won't have them; the viewer says when they're missing. See [Photo Details](https://lighthouse.ses.nsw.gov.au/guides/lad/incident-register.html#photo-details).<br>
+  ![Photo details in the photo viewer: when the photo was taken, how far from the incident, and a small aerial map](images/incident-photo-details.png)
+
+## Smoother LAD
+
+*Development Preview · not in the main Lighthouse release yet*
+
+### Lighthouse Aided Dispatch (LAD)
+
+#### Alerts
+
+- **Hear new incidents arrive.** Turn on **Sound on new incidents** under **Configuration** › **Appearance** and LAD plays a tone when a new incident passes your filters. Choose which priorities play the **General** tone, the **Emergency** tone or nothing, and how loud. It's off unless you turn it on, and plays at most once every 10 seconds, except that an Emergency still sounds after a General. See [Sound on New Incidents](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#sound-on-new-incidents).
+
+#### Spotlight
+
+- **A one-page Spotlight guide to print.** The new [Spotlight quick reference](https://lighthouse.ses.nsw.gov.au/guides/quick/spotlight.html) lists every command with an example, the keys, and what to do when something doesn't match.
+- **Spotlight's help no longer says it searches by sector.** It never did.
+
+#### Team Register
+
+- **New row colours, and you can set when they change.** Teams with no active taskings are now white, 1–2 is green, 3 is yellow and 4 or more is red. Change the numbers with **Team row colours** in the [Appearance settings](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#appearance).
+
+
+#### Performance
+
+- **LAD stays quick after a busy tasking session.** The marching ring on Active incidents, the pulse on New incidents and the glow on the **Unacknowledged incidents** alert are now drawn by your computer's graphics hardware (GPU) instead of its main processor. They look the same, but LAD no longer slows down as more incidents become Active. With a few hundred incidents on the map, these animations used to keep the processor busy for up to a fifth of the time even while you weren't touching LAD. Now they use almost none. The ring around a round marker now marches like the rings on the other shapes, instead of spinning.
+- **Smoother map dragging while live updates arrive.** With long Team and Incident Registers, dragging the map stuttered each time a live update arrived, because LAD laid out every row of both registers again. Now it only lays out a register when something in it changes, so the map keeps moving, and changing incidents' statuses is quicker too.
+- **The New pulse and the alert hold still if you've turned on reduce motion.** If your computer is set to reduce motion (on a Mac, **System Settings** › **Accessibility** › **Display** › **Reduce motion**; in Windows, **Settings** › **Accessibility** › **Visual effects** › **Animation effects** off), the pulse on New incidents and the **Unacknowledged incidents** alert now stay still, as the ring on Active incidents already did.
+
+#### Fixes
+
+- **No more alerts flashing up for incidents outside your filters.** A new incident arriving by live update briefly showed in the registers and the **Unacknowledged incidents** alert before LAD had its type and sector, then disappeared again once it found the incident was outside your filters. LAD now waits for the incident's full details before showing it anywhere, so only incidents that pass your filters appear.
+- **Active FRAOs shows how many FRAOs are on the map.** The Layers menu showed a grey **0** and *Nothing to show right now* for **Active FRAOs** even while it was drawing FRAO areas, because it counted them before their boundaries had loaded. It now shows the layer loading until the boundaries arrive, then the number of FRAOs drawn. See [Overlay Loading Status](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-loading-status).
+- **Active FRAOs draws only the councils in each FRAO.** A FRAO area could include a council that wasn't in the FRAO but had a similar name. Every Metro Zone FRAO that listed Liverpool also shaded Liverpool Plains, near Tamworth. Each FRAO now covers only its own councils. See [Overlay Notes](https://lighthouse.ses.nsw.gov.au/guides/lad/situation-map.html#overlay-notes).
+
+### Beacon Create Team, Team Edit and team Incidents pages
+
+- **See who holds each team capability.** Hover over a tag under **Team Capabilities** on the Create Team and Team Edit pages, or beside **Capabilities** under **Team Details** on a team's Incidents page, to see the names of the team members who hold that capability, under its full name and count. While you create or edit a team, the names stay up to date as you add and remove members.
 
 ## Fires Near Me, Varley Lines and movable popups
 
@@ -163,7 +290,7 @@ on the line under their bullet, after a <br>. The home page shows the first thre
 
 #### On Production Beacon
 
-- **LAD always loads at least one headquarters on Production Beacon.** An empty Teams or Incidents filter, including after **Clear**, now uses your Beacon focus unit instead of loading every unit. Train and Dev Beacon can still load all units. See [Clearing Headquarters](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#clearing-headquarters).
+- **LAD always loads at least one headquarters on Production Beacon.** An empty Teams or Incidents filter, including after **Clear**, now uses your Beacon focus unit instead of loading every unit. Train and Dev Beacon can still load all units. See [Resetting Headquarters](https://lighthouse.ses.nsw.gov.au/guides/lad/configuration.html#resetting-headquarters).
 - **Each Beacon keeps its own LAD Configuration.** Changes on Train or Dev Beacon no longer carry over to Production Beacon, or the other way around. Train and Dev go back to the default settings the first time you open them after this update.
 
 ### Lighthouse map in Beacon

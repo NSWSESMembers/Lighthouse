@@ -28,3 +28,13 @@ export function describeBeaconError(err) {
   }
   return "couldn't reach Beacon";
 }
+
+// A 5xx or a network error doesn't mean the change didn't happen -- Beacon's
+// tasking endpoints have been known to 500 after applying it -- so the caller
+// re-checks before reporting a failure. A 4xx, or our own error with a
+// userMessage, is a real "no".
+export function isUncertainFailure(err) {
+  if (!err || err.userMessage || err.name === "AbortError") return false;
+  if (err.name === "BeaconApiError") return err.status >= 500;
+  return true;
+}

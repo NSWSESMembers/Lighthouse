@@ -40,7 +40,7 @@ Suggestions can be turned off, and the weights and road travel times changed, un
 Clicking a team shows a confirmation with three options:
 
 - **Cancel**
-- **Task & SMS Details**: tasks the team and opens [Send SMS](logs-and-messages.md#send-sms) addressed to the team, pre-filled with the incident details (similar to the message Beacon generates when creating an incident).
+- **Task & SMS Details**: tasks the team and opens [Send SMS](logs-and-messages.md#send-sms) addressed to the team, pre-filled with "TASKED:" followed by the incident details (similar to the message Beacon generates when creating an incident).
   - Cancelling the SMS only cancels the SMS. The team is still tasked.
 - **Task**
 
@@ -55,7 +55,7 @@ Drag an incident from the Incident Register onto a team in the Team Register to 
 
 ## Tasking Status
 
-Each tasking shows its status, in both registers and in the incident's map popup. Click the status to open the status menu.
+Each tasking shows its status, in both registers and in the incident's map popup. Click the status to open the status menu. You can also change a status from the keyboard with Spotlight's [status commands](spotlight.md#status-commands).
 
 ![Tasking status dropdown](images/tasking-status.png)
 

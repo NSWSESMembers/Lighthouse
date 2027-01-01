@@ -10,6 +10,7 @@ import { startBeaconSignalRConnection, stopBeaconSignalRConnection, connectionSt
 import { createCatchUpScheduler } from './signalr/catchUp.js';
 import { setPushModeEnabled } from './signalr/pushMode.js';
 import { tabDormancy } from './utils/tabDormancy.js';
+import { createNewIncidentAlerter } from './utils/newIncidentAlert.js';
 import { getSubject } from './signalr/subjects.js';
 
 require('../lib/shared_chrome_code.js'); // side-effect
@@ -31,6 +32,7 @@ import { attachUnmatchedAssetMarker, detachUnmatchedAssetMarker } from './marker
 import { MapVM } from './viewmodels/Map.js';
 
 import { JobTimeline } from "./viewmodels/JobTimeline.js";
+import { TeamTimeline } from "./viewmodels/TeamTimeline.js";
 
 import { CreateOpsLogModalVM } from "./viewmodels/OpsLogModalVM.js";
 import { SendSMSModalVM } from "./viewmodels/SMSTeamModalVM.js";
@@ -68,7 +70,7 @@ import { createMarkerBatcher } from './utils/markerBatcher.js';
 import { subscribeMembership } from './utils/arrayChanges.js';
 import { selectJobsToDrop } from './utils/jobSweep.js';
 import { mapJobNotificationToJobJson, withJobReceivedFallback } from './utils/pushNotificationMapping.js';
-import { buildSmsRecipientsFromTeam, buildSmsPrefillFromTasking, buildSmsPrefillFromJob } from './utils/smsHelpers.js';
+import { buildSmsRecipientsFromTeam, buildSmsPrefillFromTasking, buildSmsPrefillFromJob, buildSmsPrefillFromJobs } from './utils/smsHelpers.js';
 import { decodeJwtSub } from './utils/jwt.js';
 import { debounce } from './utils/debounce.js';
 import { parseSearchParams } from './utils/urlParams.js';
@@ -95,6 +97,7 @@ import "./bindings/compactBelow.js";  // registers ko.bindingHandlers.compactBel
 import { registerTransportCamerasLayer } from "./mapLayers/transport.js";
 import { registerAircraftLayer } from "./mapLayers/aircraft.js";
 import { registerEnrouteLinesLayer } from "./mapLayers/enrouteLines.js";
+import { registerIncidentPhotosLayer } from "./mapLayers/incidentPhotos.js";
 import { registerUnitBoundaryLayer } from "./mapLayers/geoservices.js";
 import { registerSESZonesGridLayer } from "./mapLayers/geoservices.js";
 import { registerSESClustersLayer } from "./mapLayers/geoservices.js";
@@ -192,6 +195,10 @@ import 'leaflet.polylinemeasure';
 //css order reasons... load this last
 import '../../../styles/pages/tasking.css';
 import '../../../styles/pages/darkmode.css';
+import { dropCostlySiblingRules } from './utils/siblingRules.js';
+
+// Before anything is drawn (see utils/siblingRules.js).
+dropCostlySiblingRules();
 
 
 let token = '';
@@ -561,6 +568,10 @@ ResizeDividers(map)
 // it over as its current basemap, so switching basemap removes it.
 const initialBasemap = (buildBasemapLayer(minimapInitialKey) || buildBasemapLayer("Topographic")).addTo(map);
 
+// how much map an asset popup needs above its pin: it's 360px high at most,
+// plus its frame, tip and the pin it sits on
+const ASSET_POPUP_ROOM = 450;
+
 function VM() {
 
     const self = this;
@@ -698,7 +709,7 @@ function VM() {
 
     self.attachJobStatusConfirmModal = function (job, newStatus) {
         const modalEl = document.getElementById("JobStatusConfirmModal");
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.jobStatusConfirmVM;
         vm.modalInstance = modal;
@@ -714,15 +725,24 @@ function VM() {
         });
     };
 
-    self.attachCallOffModal = function (tasking) {
+    // Runs fn once no dialog is on screen, for one that follows another.
+    self.afterModalsHidden = function (fn) {
+        const showing = [...document.querySelectorAll('.modal')].find(el => el.style.display === 'block');
+        if (!showing) { fn(); return; }
+        showing.addEventListener('hidden.bs.modal', () => self.afterModalsHidden(fn), { once: true });
+    };
+
+    // send(reason): submit through the caller instead of the status menu path
+    // teams: names for the title when the reason covers more than one team
+    self.attachCallOffModal = function (tasking, { send = null, teams = "" } = {}) {
         if (!tasking) return;
         const modalEl = document.getElementById("CallOffModal");
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.callOffVM;
         vm.modalInstance = modal;
 
-        vm.open(tasking);
+        vm.open(tasking, send, teams);
         modal.show();
 
         modalEl.addEventListener('shown.bs.modal', function () {
@@ -741,7 +761,7 @@ function VM() {
     self.attachOpsLogResolveModal = function (entry) {
         if (!entry) return;
         const modalEl = document.getElementById("OpsLogResolveModal");
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.opsLogResolveVM;
         vm.modalInstance = modal;
@@ -758,6 +778,7 @@ function VM() {
     };
 
     self.jobTimelineVM = new JobTimeline(self);
+    self.teamTimelineVM = new TeamTimeline(self);
 
     // --- TABLE SORTING MAGIC ---
     self.teamSortKey = ko.observable('callsign');
@@ -927,8 +948,17 @@ function VM() {
     };
 
     self.filteredJobsAgainstConfig = ko.pureComputed(() => {
-        return ko.utils.arrayFilter(this.jobs(), jb => self.jobMatchesConfigFilters(jb));
+        return ko.utils.arrayFilter(this.jobs(), jb => !jb.awaitingFullData() && self.jobMatchesConfigFilters(jb));
     }).extend({ trackArrayChanges: true, rateLimit: { timeout: 50, method: 'notifyWhenChangesStop' } });
+
+    // Sound for new incidents, from either polling or live updates. See
+    // utils/newIncidentAlert.js.
+    const incidentAlerter = createNewIncidentAlerter({
+        enabled: () => self.config.incidentAlertSound(),
+        toneFor: (priority) => self.config.incidentAlertToneFor(priority),
+        play: (kind) => self.config.playIncidentTone(kind),
+    });
+    self.filteredJobsAgainstConfig.subscribe((jobs) => incidentAlerter.check(jobs));
 
     // See utils/searchMatching.js for the term-matching logic. The final
     // admitted set is the same regardless of which of these two independent
@@ -1346,11 +1376,7 @@ function VM() {
                 const asset = assetOrEntry && assetOrEntry.asset ? assetOrEntry.asset : assetOrEntry;
                 const lat = asset.latitude(), lng = asset.longitude();
                 if (Number.isFinite(lat) && Number.isFinite(lng)) {
-                    // Wait for the flyTo to settle before opening the popup
-                    // -- see the matching comment in flyToJob above.
-                    const m = asset.marker;
-                    if (m) map.once('moveend', () => m.openPopup());
-                    map.flyTo([lat, lng], 14, { animate: true, duration: 0.5 });
+                    self.flyToAssetPopup(lat, lng, () => asset.marker);
                 }
             },
 
@@ -1363,7 +1389,14 @@ function VM() {
                 self.openRadioOpsLogModal({ teamCallsign: team.callsign() });
             },
 
+            relativeUpdateTick: self.relativeUpdateTick30s,
+
+            openTeamHistory: (team) => {
+                self.attachTeamTimelineModal(team);
+            },
+
             teamTaskStatusFilter: () => self.config.teamTaskStatusFilter(),
+            teamRowThresholds: () => self.config.teamRowThresholds(),
 
             openSMSTeamModal: (team, tasking) => {
                 self.attachSendSMSModal([], team, tasking);
@@ -1496,7 +1529,7 @@ function VM() {
 
     self.attachJobTimelineModal = function (job) {
         const modalEl = document.getElementById('jobTimelineModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         if (modalEl && !modalEl.__timelineRefreshBound) {
             modalEl.addEventListener('shown.bs.modal', () => {
@@ -1512,8 +1545,26 @@ function VM() {
         modal.show();
     }
 
+    self.attachTeamTimelineModal = function (team) {
+        const modalEl = document.getElementById('teamTimelineModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+        if (!modalEl.__timelineRefreshBound) {
+            modalEl.addEventListener('shown.bs.modal', () => {
+                self.teamTimelineVM.startAutoRefresh();
+            });
+            modalEl.addEventListener('hidden.bs.modal', () => {
+                self.teamTimelineVM.stopAutoRefresh();
+            });
+            modalEl.__timelineRefreshBound = true;
+        }
+
+        self.teamTimelineVM.openForTeam(team);
+        modal.show();
+    }
+
     // See utils/smsHelpers.js for the recipient/prefill-text building.
-    self.attachSendSMSModal = function (recipients, team = null, tasking = null, job = null) {
+    self.attachSendSMSModal = function (recipients, team = null, tasking = null, job = null, prefill = null) {
         var msgRecipients = team ? buildSmsRecipientsFromTeam(team) : recipients;
 
         var taskId = null;
@@ -1530,8 +1581,10 @@ function VM() {
             ({ taskId, headerLabel, initialText } = buildSmsPrefillFromJob(job));
         }
 
+        if (prefill) ({ taskId, headerLabel, initialText } = prefill);
+
         const modalEl = document.getElementById('SendSMSModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         self.SendSMSModalVM.modalInstance = modal;
 
@@ -1553,7 +1606,7 @@ function VM() {
 
     self.attachNewOpsLogModal = function (job) {
         const modalEl = document.getElementById('CreateOpsLogModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.CreateOpsLogModalVM;
 
@@ -1578,7 +1631,7 @@ function VM() {
         
     self.openBlankOpsLogModal = function() {
         const modalEl = document.getElementById('CreateOpsLogModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.CreateOpsLogModalVM;
 
@@ -1601,7 +1654,7 @@ function VM() {
     // opts: { job, teamCallsign } -- both optional, used to prefill.
     self.openRadioOpsLogModal = function(opts = {}) {
         const modalEl = document.getElementById('CreateOpsLogModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
 
         const vm = self.CreateOpsLogModalVM;
 
@@ -1645,7 +1698,7 @@ function VM() {
         if (modalEl) {
             modalEl.addEventListener('hidden.bs.modal', () => {
                 self.trackableAssetsModalVM.isOpen(false);
-            });
+            }, { once: true });
         }
     }
 
@@ -1692,12 +1745,28 @@ function VM() {
         if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
 
         // Markers are attached on the next animation frame after the layer is
-        // added, so look the marker up once the flyTo has settled.
+        // added, so the marker is looked up once the flyTo has settled.
+        self.flyToAssetPopup(lat, lng, () => isMatched ? asset.marker : asset.unmatchedMarker);
+    }
+
+    // Fly to an asset's position and open its popup in one movement: the
+    // flight leaves room for the popup above the pin (on a short map that
+    // means landing below centre), and the popup then opens without panning
+    // again.
+    self.flyToAssetPopup = function (lat, lng, getMarker) {
+        const zoom = 14;
+        const height = map.getSize().y;
+        const drop = Math.max(0, Math.min(ASSET_POPUP_ROOM, height - 40) - height / 2);
+        const centre = map.unproject(map.project([lat, lng], zoom).subtract([0, drop]), zoom);
+
         map.once('moveend', () => {
-            const m = isMatched ? asset.marker : asset.unmatchedMarker;
-            m?.openPopup();
+            const m = getMarker();
+            if (!m) return;
+            m._popupPlaced = true; // read as the popup opens, see assetMarker.js
+            m.openPopup();
+            m._popupPlaced = false;
         });
-        map.flyTo([lat, lng], 14, { animate: true, duration: 0.5 });
+        map.flyTo(centre, zoom, { animate: true, duration: 0.5 });
     }
 
 
@@ -2126,9 +2195,14 @@ function VM() {
         return true;
     };
 
-    //update spotlight index on team/job filter changes
-    self.filteredTeamsAgainstConfig.subscribe(() => { self.spotlightSearchVM.rebuildIndex?.() }, null, "arrayChange");
-    self.filteredJobsAgainstConfig.subscribe(() => { self.spotlightSearchVM.rebuildIndex?.() }, null, "arrayChange");
+    // Keep the spotlight index current on team/job filter changes, but only
+    // while Spotlight is open: _openSpotlight rebuilds it anyway, and rebuilding
+    // every incident's search text on each live update cost time for nothing.
+    const rebuildSpotlightIfOpen = () => {
+        if (self._spotlightModalEl?.classList.contains('show')) self.spotlightSearchVM.rebuildIndex?.();
+    };
+    self.filteredTeamsAgainstConfig.subscribe(rebuildSpotlightIfOpen, null, "arrayChange");
+    self.filteredJobsAgainstConfig.subscribe(rebuildSpotlightIfOpen, null, "arrayChange");
 
     // --- Marker batching (reduces layout/reflow thrash on burst updates) ---
     // See utils/markerBatcher.js for the batching logic.
@@ -2320,7 +2394,7 @@ function VM() {
 
         // Bootstrap modal
         const modalEl = document.getElementById('confirmTaskingModal');
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
         modal.show();
 
         // Reset and rebind "Yes" button
@@ -2357,6 +2431,34 @@ function VM() {
 
     };
 
+    // Spotlight's `task`: no confirm dialog. With sms, one message dialog to the
+    // members of every team just tasked, listing the incidents. onTasked runs
+    // once Beacon has a tasking (and after the message dialog).
+    self.taskTeams = async function (pairs, { sms = false, onTasked = null } = {}) {
+        const tasked = [];
+        for (const { team, job } of pairs) {
+            try {
+                await self.assignJobToTeam(team, job, (r) => { if (r && r.length > 0) tasked.push({ team, job }); });
+            } catch (err) {
+                console.error('Failed to task team:', err);
+                showAlert(`Failed to assign incident ${job.identifier()} to team ${team.callsign()}.`, 'danger', 5000);
+            }
+        }
+        if (!tasked.length) return;
+        if (!sms) { onTasked?.(); return; }
+
+        const members = [...new Set(tasked.map(p => p.team))].flatMap(buildSmsRecipientsFromTeam);
+        const recipients = [...new Map(members.map(m => [m.id, m])).values()];
+        const prefill = buildSmsPrefillFromJobs([...new Set(tasked.map(p => p.job))]);
+        self.afterModalsHidden(() => {
+            self.attachSendSMSModal(recipients, null, null, null, prefill);
+            if (onTasked) {
+                document.getElementById('SendSMSModal')
+                    .addEventListener('hidden.bs.modal', () => self.afterModalsHidden(onTasked), { once: true });
+            }
+        });
+    };
+
     self.fetchOpsLogForJob = async function (jobId, cb) {
         const t = await getToken();   // blocks here until token is ready
         try {
@@ -2379,6 +2481,13 @@ function VM() {
             showAlert("Failed to fetch job history. Your session may have expired", "danger", 5000);
             cb([]);
         }
+    }
+
+    // Every page of a team's history. Rejects on failure so the popup can say so.
+    self.fetchHistoryForTeam = async function (teamId) {
+        const t = await getToken();   // blocks here until token is ready
+        const data = await BeaconClient.team.getHistory(teamId, beaconCtx(t, { pageSize: 50, pageLimit: 0 }));
+        return data.results;
     }
 
     self.createOpsLogEntry = async function (payload, cb) {
@@ -2814,6 +2923,9 @@ function VM() {
         // covers that) and combined caller/contact names (see
         // splitLeanContactFields). Search ignores 6 ("Edit") and returns full.
         const url = [...paramsArray, 'ViewModelType=2'].join('&');
+        // What is being asked for, less the dates, which move on every call.
+        const query = [self.config.fetchPeriod(), self.config.fetchForward(), ...paramsArray.slice(2)].join('&');
+        incidentAlerter.fetching(query);
 
         try {
             const allJobs = await BeaconClient.job.searchRaw(url, beaconCtx(t, {
@@ -2845,6 +2957,8 @@ function VM() {
 
             });
 
+
+            incidentAlerter.fetched(query, self.jobs());
 
             myViewModel._markInitialFetchDone();
             myViewModel.jobsLoading(false);
@@ -3194,6 +3308,7 @@ function VM() {
     // --- Polling layers ---
     registerAircraftLayer(self, map, getToken, apiHost, params);
     registerEnrouteLinesLayer(self, map);
+    registerIncidentPhotosLayer(self, map, { getToken, apiHost, userId: params.userId, BeaconClient });
     registerTransportCamerasLayer(self, map, getToken, apiHost, params);
     registerHazardWatchWarningsLayer(self, apiHost);
     registerRfsFiresNearMeLayer(self);
@@ -3494,14 +3609,30 @@ function VM() {
                 const body = document.createElement("div");
                 body.className = "ld-group-body";
 
+                const addSubHeader = (name) => {
+                    const subHeader = document.createElement("div");
+                    subHeader.className = "ld-subgroup-header";
+                    subHeader.dataset.subgroup = name;
+                    subHeader.textContent = name;
+                    body.appendChild(subHeader);
+                };
+                let subgroup = null;
+
                 // If this is the Markers group, add Incidents toggle first
                 if (groupKey === 'Markers') {
+                    subgroup = "Incidents";
+                    addSubHeader(subgroup);
+                    // Its layers register in draw order, so bring the rest of
+                    // the Incidents sub-group up to follow the toggle.
+                    defs.sort((a, b) => (b.subgroup === "Incidents") - (a.subgroup === "Incidents"));
+
                     const incidentsBtn = document.createElement("button");
                     incidentsBtn.type = "button";
                     const isIncidentsOn = self.incidentsVisible();
                     incidentsBtn.className = "btn btn-sm w-100 text-start d-flex align-items-center justify-content-between mb-1 ld-overlay-btn " +
                         (isIncidentsOn ? "btn-outline-secondary active" : "btn-outline-secondary");
                     incidentsBtn.dataset.label = "Incidents";
+                    incidentsBtn.dataset.subgroup = subgroup;
                     incidentsBtn.innerHTML = `
                         <span class="me-2">Incidents</span>
                         <span class="ms-auto">
@@ -3528,15 +3659,8 @@ function VM() {
 
                 // Build layer toggle buttons, with a sub-heading where a run of
                 // layers shares a subgroup (e.g. one council system's layers)
-                let subgroup = null;
                 defs.forEach(({ key, statusKey, label, layer, visibleByDefault, subgroup: sub }) => {
-                    if (sub && sub !== subgroup) {
-                        const subHeader = document.createElement("div");
-                        subHeader.className = "ld-subgroup-header";
-                        subHeader.dataset.subgroup = sub;
-                        subHeader.textContent = sub;
-                        body.appendChild(subHeader);
-                    }
+                    if (sub && sub !== subgroup) addSubHeader(sub);
                     subgroup = sub || null;
 
                     const stored = localStorage.getItem(`ov.${key}`);
@@ -4680,7 +4804,10 @@ document.addEventListener('DOMContentLoaded', function () {
         // See utils/pushNotificationMapping.js for mapJobNotificationToJobJson
         // and withJobReceivedFallback.
 
-        const admitJobIfInFilter = (notification) => {
+        // holdUntilFetched: the caller is about to refreshData() it, so keep a
+        // newly admitted job out of the filtered set (list, map, alerts) until
+        // that GET fills in the type/sector the filters couldn't check yet.
+        const admitJobIfInFilter = (notification, { holdUntilFetched = false } = {}) => {
             const jobJson = mapJobNotificationToJobJson(notification);
             const alreadyTracked = myViewModel.jobsById.has(jobJson.Id);
             withJobReceivedFallback(jobJson, notification, alreadyTracked);
@@ -4690,6 +4817,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 myViewModel.jobs.remove(job);
                 return null; // evicted -- out of filter, not tracked
             }
+            if (!alreadyTracked && holdUntilFetched) job.awaitingFullData(true);
             return job;
         };
 
@@ -4717,6 +4845,9 @@ document.addEventListener('DOMContentLoaded', function () {
             // would pass unforced anyway, but forcing makes the intent
             // explicit: this fetch must happen to backfill what this
             // notification-derived job is missing (Address/Sector/Tags/...).
+            // Held out of the list/map/alerts until it lands -- see
+            // Job.awaitingFullData.
+            job.awaitingFullData(true);
             job.refreshData({ force: true });
         };
 
@@ -4734,7 +4865,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // trigger, so it shouldn't get swallowed by the cooldown that
         // exists to dedupe redundant timer/click refreshes.
         getSubject('jobUpdated').subscribe((notification) => {
-            const job = admitJobIfInFilter(notification);
+            const job = admitJobIfInFilter(notification, { holdUntilFetched: true });
             job?.refreshData({ force: true });
         });
 

@@ -318,8 +318,8 @@
                                                 <button type="button"
                                                     class="btn btn-link p-0 text-decoration-none pin-btn fa-center"
                                                     title="Pin/unpin team" data-bind="click: t.togglePinned">
-                                                    <i class="fa fa-star fa-center"
-                                                        data-bind="css: { 'is-pinned': t.isPinned(), 'not-pinned': !t.isPinned() }"></i>
+                                                    <i class="fa-star fa-center"
+                                                        data-bind="css: { 'fas is-pinned': t.isPinned(), 'far not-pinned': !t.isPinned() }"></i>
                                                 </button>
                                             </div>
 
@@ -328,10 +328,13 @@
                                                 <span data-bind="text: t.callsign"></span>
                                             </div>
 
-                                            <!-- 3. Status -->
-                                            <div class="team-cell" data-bind="flashTextOnChange: t.statusName, attr: { title: t.statusName }">
-                                                <span class="team-status-full" data-bind="text: t.statusName"></span>
-                                                <span class="team-status-short" data-bind="text: t.statusShort"></span>
+                                            <!-- 3. Status (+ time in it) -->
+                                            <div class="team-cell team-cell--status">
+                                                <span data-bind="flashTextOnChange: t.statusName, attr: { title: t.statusName }">
+                                                    <span class="team-status-full" data-bind="text: t.statusName"></span>
+                                                    <span class="team-status-short" data-bind="text: t.statusShort"></span>
+                                                </span>
+                                                <span class="eta-chip" data-bind="visible: t.statusAgeLabel, css: t.statusAgeClass, fastTooltip: t.statusAgeTitle"><i class="fa fa-clock"></i><span data-bind="text: t.statusAgeLabel"></span></span>
                                             </div>
 
                                             <!-- 4. HQ -->
@@ -544,6 +547,14 @@
                                                                         Team has no matching assets.
                                                                     </div>
                                                                 </fieldset>
+                                                                </div>
+
+                                                                <div class="col-12">
+                                                                    <button type="button"
+                                                                        class="btn btn-sm btn-outline-secondary w-100 team-history-button"
+                                                                        data-bind="click: t.openHistory, clickBubble: false">
+                                                                        <i class="fas fa-history me-1"></i>Team History
+                                                                    </button>
                                                                 </div>
                                                             </div><!-- /col-md-4 -->
                                                         </div>
@@ -1060,8 +1071,8 @@
                                                 <button type="button"
                                                     class="btn btn-link p-0 text-decoration-none pin-btn fa-center"
                                                     title="Pin/unpin incident" data-bind="click: j.togglePinned">
-                                                    <i class="fa fa-star fa-center"
-                                                        data-bind="css: { 'is-pinned': j.isPinned(), 'not-pinned': !j.isPinned() }"></i>
+                                                    <i class="fa-star fa-center"
+                                                        data-bind="css: { 'fas is-pinned': j.isPinned(), 'far not-pinned': !j.isPinned() }"></i>
                                                 </button>
                                             </div>
 
@@ -1111,8 +1122,8 @@
                                             </div>
 
                                             <!-- 6. Situation -->
-                                            <div class="job-cell job-cell--situation">
-                                                <span data-bind="text: j.situationOnScene, flashTextOnChange: j.situationOnScene"></span>
+                                            <div class="job-cell job-cell--situation" data-bind="situationTooltip: j">
+                                                <div class="situation-text" data-bind="text: j.situationOnScene, flashTextOnChange: j.situationOnScene"></div>
                                             </div>
 
                                             <!-- 7. Status -->
@@ -1121,7 +1132,7 @@
                                                 <div class="dropdown">
                                                     <button class="jobstatus-dropdown-btn" type="button"
                                                         data-bs-toggle="dropdown"
-                                                        data-bind="click: j.onStatusNameClick, attr: { title: j.statusName }">
+                                                        data-bind="click: j.onStatusNameClick, taskingsTooltip: j">
                                                         <span class="job-status-full" data-bind="text: j.statusNameAndCount, flashOnChange: j.statusNameAndCount"></span>
                                                         <span class="job-status-short" data-bind="text: j.statusShortAndCount, flashOnChange: j.statusNameAndCount"></span>
                                                         <span class="caret"></span>
@@ -1959,7 +1970,7 @@
                                                                 <span class="badge bg-primary me-2"
                                                                     data-bind="text: config.teamFilters().length"></span>
                                                                 <button id="clearTeams" class="btn btn-sm btn-outline-secondary"
-                                                                    data-bind="click: config.clearTeams, holdToConfirm: { action: config.allUnitsTeams }, enable: config.teamsClearEnabled">Clear</button>
+                                                                    data-bind="click: config.clearTeams, holdToConfirm: { action: config.allUnitsTeams }, enable: config.teamsClearEnabled">Reset</button>
                                                             </div>
                                                         </div>
                                                         <div data-bind="if: config.teamFilters().length === 0">
@@ -1995,7 +2006,7 @@
                                                                 <span class="badge bg-success me-2"
                                                                     data-bind="text: config.incidentFilters().length"></span>
                                                                 <button id="clearIncidents" class="btn btn-sm btn-outline-secondary"
-                                                                    data-bind="click: config.clearIncidents, holdToConfirm: { action: config.allUnitsIncidents }, enable: config.incidentsClearEnabled">Clear</button>
+                                                                    data-bind="click: config.clearIncidents, holdToConfirm: { action: config.allUnitsIncidents }, enable: config.incidentsClearEnabled">Reset</button>
                                                             </div>
                                                         </div>
                                                         <div data-bind="if: config.incidentFilters().length === 0">
@@ -3561,6 +3572,47 @@
                                                 <div class="d">New alerts start collapsed in the Alerts panel.</div>
                                             </div>
                                             <div class="cfg-field">
+                                                <label for="incidentAlertSoundToggle">Sound on new incidents</label>
+                                                <div class="ctl">
+                                                    <div class="form-check form-switch">
+                                                        <input class="form-check-input" type="checkbox" role="switch"
+                                                            id="incidentAlertSoundToggle" data-bind="checked: config.incidentAlertSound">
+                                                    </div>
+                                                    <span class="cfg-live-pill"
+                                                        data-bind="text: config.incidentAlertLabel,
+                                                                   css: { on: config.incidentAlertSound(), off: !config.incidentAlertSound() }"></span>
+                                                </div>
+                                                <div class="d">Plays a tone when a new incident arrives. Stops after 30 minutes in a background tab.</div>
+                                                <div class="mt-2" data-bind="visible: config.incidentAlertSound">
+                                                    <!-- ko foreach: config.incidentAlertRows -->
+                                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                                        <span class="small" style="width: 5.5rem" data-bind="text: priority"></span>
+                                                        <div class="cfg-seg" role="group" data-bind="attr: { 'aria-label': priority + ' tone', 'data-priority': priority }, foreach: choices">
+                                                            <button type="button" class="cfg-seg-btn"
+                                                                data-bind="text: label, css: { active: active() }, click: choose"></button>
+                                                        </div>
+                                                    </div>
+                                                    <!-- /ko -->
+                                                    <div class="d-flex align-items-center gap-2 mt-2" style="max-width: 19.4rem">
+                                                        <label class="small mb-0" style="width: 5.5rem" for="incidentAlertVolumeRange">Volume</label>
+                                                        <input type="range" class="form-range flex-grow-1" id="incidentAlertVolumeRange"
+                                                            min="10" max="100" step="10"
+                                                            data-bind="value: config.incidentAlertVolume, valueUpdate: 'input'">
+                                                        <span class="small text-muted text-end" style="width: 2.75rem"
+                                                            data-bind="text: config.incidentAlertVolume() + '%'"></span>
+                                                    </div>
+                                                    <div class="d-flex gap-2 mt-2">
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                            id="testGeneralToneBtn" data-bind="click: config.testGeneralTone">
+                                                            <i class="fa fa-volume-up me-1"></i>Test General</button>
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                            id="testEmergencyToneBtn" data-bind="click: config.testEmergencyTone">
+                                                            <i class="fa fa-volume-up me-1"></i>Test Emergency</button>
+                                                    </div>
+                                                    <div class="d">At most one tone every 10 seconds, though an Emergency still plays straight after a General.</div>
+                                                </div>
+                                            </div>
+                                            <div class="cfg-field">
                                                 <label for="taskingCountActiveOnlyToggle">Count active taskings only</label>
                                                 <div class="ctl">
                                                     <div class="form-check form-switch">
@@ -3572,6 +3624,29 @@
                                                                    css: { on: config.taskingCountActiveOnly(), off: !config.taskingCountActiveOnly() }"></span>
                                                 </div>
                                                 <div class="d">Incident tasking count excludes Complete, CalledOff &amp; Untasked.</div>
+                                            </div>
+                                            <div class="cfg-field">
+                                                <label>Team row colours</label>
+                                                <div class="ctl flex-wrap">
+                                                    <div class="input-group input-group-sm cfg-row-colour">
+                                                        <label class="input-group-text row-team-green" for="teamRowGreenFrom">Green from</label>
+                                                        <input type="number" min="1" step="1" class="form-control" id="teamRowGreenFrom"
+                                                            data-bind="value: config.teamRowGreenFrom, attr: { max: config.teamRowThresholdMax }">
+                                                    </div>
+                                                    <div class="input-group input-group-sm cfg-row-colour">
+                                                        <label class="input-group-text row-team-yellow" for="teamRowYellowFrom">Yellow from</label>
+                                                        <input type="number" min="1" step="1" class="form-control" id="teamRowYellowFrom"
+                                                            data-bind="value: config.teamRowYellowFrom, attr: { max: config.teamRowThresholdMax }">
+                                                    </div>
+                                                    <div class="input-group input-group-sm cfg-row-colour">
+                                                        <label class="input-group-text row-team-red" for="teamRowRedFrom">Red from</label>
+                                                        <input type="number" min="1" step="1" class="form-control" id="teamRowRedFrom"
+                                                            data-bind="value: config.teamRowRedFrom, attr: { max: config.teamRowThresholdMax }">
+                                                    </div>
+                                                    <button type="button" class="btn btn-link btn-sm"
+                                                        data-bind="click: config.resetTeamRowThresholds">Reset</button>
+                                                </div>
+                                                <div class="d">How many active taskings a team needs for its Team Register row to turn each colour. Below the green number the row isn't coloured.</div>
                                             </div>
                                             <div class="cfg-field">
                                                 <label for="spotlightHotkeyBtn">Spotlight hotkey</label>
@@ -4118,6 +4193,77 @@
         </div>
     </div>
 
+    <!-- Team History Modal -->
+    <div class="modal fade" id="teamTimelineModal" tabindex="-1" aria-labelledby="teamTimelineModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content" data-bind="with: teamTimelineVM">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title" id="teamTimelineModalLabel">
+                        Team History — <span data-bind="text: callsign"></span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div data-bind="visible: loading" class="text-center my-3">
+                        <div class="spinner-border" role="status"></div>
+                    </div>
+
+                    <div class="alert alert-danger py-2 small" data-bind="visible: failed">
+                        Couldn't load this team's history. Your session may have expired. Close this and try again.
+                    </div>
+
+                    <div class="alert alert-info py-2 small" data-bind="visible: showEmpty">
+                        No history has been recorded for this team yet.
+                    </div>
+
+                    <div class="job-history-timeline" data-bind="foreach: timelineBuckets">
+                        <div class="job-history-row row gx-3 mb-3">
+                            <!-- LEFT: time axis -->
+                            <div class="col-3 col-md-2 d-flex flex-column align-items-center text-center">
+                                <div class="job-history-rail">
+                                    <div class="job-history-dot"></div>
+                                    <div class="job-history-line"></div>
+                                </div>
+                                <div class="small text-muted mt-1" data-bind="text: label"></div>
+                                <div class="small text-muted" data-bind="text: rel"></div>
+                            </div>
+
+                            <!-- RIGHT: entries -->
+                            <div class="col-9 col-md-10" data-bind="foreach: history">
+                                <div class="card shadow-sm job-history-card mb-2 job-history-card-history">
+                                    <div class="card-body p-2">
+                                        <div class="d-flex justify-content-between align-items-start mb-1">
+                                            <div>
+                                                <strong data-bind="text: name"></strong>
+                                            </div>
+                                            <div class="small text-muted ms-2 text-end">
+                                                <i class="fa fa-user me-1"></i>
+                                                <span data-bind="text: createdByDisplay"></span>
+                                            </div>
+                                        </div>
+                                        <div class="small text-muted mb-1">
+                                            <span data-bind="text: timeStamp"></span>
+                                            <span class="mx-1">•</span>
+                                            <span data-bind="text: timeStampAgo"></span>
+                                        </div>
+                                        <div data-bind="text: description"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Job Timeline Modal -->
     <div class="modal fade" id="jobTimelineModal" tabindex="-1" aria-labelledby="jobTimelineModalLabel"
         aria-hidden="true">
@@ -4485,7 +4631,7 @@
                     <!-- Message body -->
                     <div class="mb-3">
                         <label for="SMSMessageInput" class="form-label fw-semibold">Message</label>
-                        <textarea class="modal-textarea-full" id="SMSMessageInput" rows="6" maxlength="4000"
+                        <textarea class="modal-textarea-full" id="SMSMessageInput" rows="6" maxlength="500"
                             data-bind="textInput: text"></textarea>
                         <div class="small text-muted mt-1" data-bind="text: messageLengthInfo"></div>
                     </div>
@@ -4637,6 +4783,23 @@
                     <textarea class="modal-textarea-full" id="OpsLogTextInput" rows="8" maxlength="4000"
                         data-bind="textInput: text"></textarea>
 
+                    <!-- Off: the log is stamped with the time Submit is clicked. -->
+                    <div class="mt-3">
+                        <input class="btn-check" type="checkbox" id="OpsLogBackdate" autocomplete="off"
+                            data-bind="checked: backdate">
+                        <label class="btn btn-outline-primary" for="OpsLogBackdate">
+                            <i class="fa fa-history me-2" aria-hidden="true"></i>Backdate Entry
+                        </label>
+                    </div>
+                    <!-- ko if: backdate -->
+                    <div class="row align-items-center mt-2 ops-log-backdate">
+                        <label class="col-3 col-form-label col-form-label-sm">Time Received</label>
+                        <div class="col-9">
+                            <div data-bind="dateTime24: timeLogged, dt24Invalid: backdateTimeInvalid"></div>
+                        </div>
+                    </div>
+                    <!-- /ko -->
+
                     <!-- Team status change details (only for statuses that need them).
                          Nothing is sent until Submit. -->
                     <!-- ko if: showStatusDetails -->
@@ -4646,7 +4809,7 @@
                         <!-- ko if: pendingNeedsTime -->
                         <div class="form-check mb-2">
                             <input class="form-check-input" type="checkbox" id="OpsLogStatusTimeOverride"
-                                data-bind="checked: statusTimeOverride">
+                                data-bind="checked: statusTimeOverrideInput">
                             <label class="form-check-label" for="OpsLogStatusTimeOverride">
                                 Override set time for this status
                             </label>
@@ -4655,7 +4818,7 @@
                         <div class="row align-items-center mb-2">
                             <label class="col-3 col-form-label col-form-label-sm">Time</label>
                             <div class="col-9">
-                                <div data-bind="dateTime24: statusTime"></div>
+                                <div data-bind="dateTime24: statusTimeInput"></div>
                             </div>
                         </div>
                         <!-- /ko -->
@@ -4926,13 +5089,12 @@
 
                     <div class="row g-3 incident-images-row">
                         <!-- thumbs -->
-                        <div class="col-12 col-lg-4 d-flex flex-column align-items-center justify-content-center">
+                        <div class="col-12 col-lg-4 d-flex flex-column align-items-center incident-images-side">
                             <div class="text-muted" data-bind="visible: showNoImages">No images.</div>
 
                             <div class="incident-images-thumb-rail d-flex flex-wrap gap-2 justify-content-center ms-2"
                                 data-bind="foreach: images">
                                 <button type="button" class="btn p-0 border rounded overflow-hidden incident-images-thumb"
-                                    style="width: 140px; height: 105px;"
                                     data-bind="click: $parent.selectImage,
                                         css: { 'incident-images-thumb--active': $parent.selectedImage() === $data },
                                         attr: { title: imageName, 'aria-current': $parent.selectedImage() === $data }">
@@ -4946,6 +5108,35 @@
                                         <i class="fa fa-spinner fa-spin"></i>
                                     </div>
                                 </button>
+                            </div>
+
+                            <!-- The selected photo's EXIF details -->
+                            <div class="incident-photo-details w-100 mt-3" data-bind="visible: selectedFullReady">
+                                <div class="incident-photo-details__title">Photo details</div>
+                                <!-- ko if: exifLoading -->
+                                <div class="small text-muted"><i class="fa fa-spinner fa-spin"></i> Reading photo details…</div>
+                                <!-- /ko -->
+                                <!-- ko if: hasExif -->
+                                <dl class="incident-photo-details__list" data-bind="foreach: exifRows">
+                                    <dt data-bind="text: label"></dt>
+                                    <dd>
+                                        <span data-bind="text: value"></span>
+                                        <!-- ko if: note -->
+                                        <span class="incident-photo-details__note" data-bind="text: note"></span>
+                                        <!-- /ko -->
+                                    </dd>
+                                </dl>
+                                <!-- /ko -->
+                                <!-- ko if: hasPhotoMap -->
+                                <div class="incident-photo-map" data-bind="photoLocationMap: photoMapData"></div>
+                                <div class="incident-photo-map-key">
+                                    <span><i class="incident-photo-map-key__camera"></i>Where it was taken</span>
+                                    <span><i class="incident-photo-map-key__incident"></i>Incident</span>
+                                </div>
+                                <!-- /ko -->
+                                <!-- ko if: exifGapText -->
+                                <div class="incident-photo-details__gap" data-bind="text: exifGapText"></div>
+                                <!-- /ko -->
                             </div>
                         </div>
 
@@ -5059,19 +5250,23 @@
                         </span>
                         <!-- Unmatched badges after -->
                         <!-- TEAM badge (show for orderless or single input commands) -->
-                        <span data-bind="visible: !matchedTeamText()">
+                        <span data-bind="visible: !matchedTeamText() && optionalSide() !== 'team'">
                             <span class="badge bg-secondary"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyTeam()) && commandStage() === 'team'">team…</span>
-                            <span class="badge bg-light text-dark border"
+                            <span class="badge spotlight-chip-pending"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyTeam()) && commandStage() !== 'team'">team</span>
                         </span>
                         <!-- INCIDENT badge (show for orderless or single input commands) -->
-                        <span data-bind="visible: !matchedJobText()">
+                        <span data-bind="visible: !matchedJobText() && optionalSide() !== 'incident'">
                             <span class="badge bg-secondary"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyJob()) && commandStage() === 'incident'">incident…</span>
-                            <span class="badge bg-light text-dark border"
+                            <span class="badge spotlight-chip-pending"
                                 data-bind="visible: (isOrderlessCommand() || commandNeedsOnlyJob()) && commandStage() !== 'incident'">incident</span>
                         </span>
+
+                        <span class="badge spotlight-chip-optional"
+                            data-bind="visible: optionalSide, text: optionalSide() + ' (optional)'"></span>
+                        <span class="badge" data-bind="visible: minutesChip, text: minutesChip, css: minutesChipCss"></span>
 
                         <span class="text-muted small ms-1" data-bind="text: commandHint"></span>
                     </div>
@@ -5083,8 +5278,11 @@
                                 <div class="me-2 text-start">
                                     <div class="fw-semibold" data-bind="html: primaryHtml"></div>
                                     <div class="small text-muted spotlight-secondary" data-bind="html: secondaryHtml"></div>
+                                    <div class="d-flex flex-wrap gap-1 mt-1" data-bind="visible: pills.length, foreach: pills">
+                                        <span class="badge" data-bind="text: text, css: css"></span>
+                                    </div>
                                 </div>
-                                <span class="badge bg-secondary" data-bind="text: (badge || kind)"></span>
+                                <span class="badge" data-bind="text: (badge || kind), css: badgeClass"></span>
                             </button>
                         </div>
                     </div>
@@ -5120,13 +5318,16 @@
                     <p class="small mt-2 mb-0">
                         After a command, type part of a team's callsign or an incident's ID or address until its badge
                         turns green, or pick it from the list. Callsigns with spaces can be put in quotes.
+                        Finish <code>task</code>, <code>enroute</code>, <code>onsite</code>, <code>offsite</code>,
+                        <code>complete</code> or <code>calloff</code> with <code>? radio</code> to open a radio log
+                        for the same team and incident afterwards.
                     </p>
 
                     <div class="row mt-4 g-4">
                         <div class="col-md-6">
                             <h6>Search</h6>
                             <p class="small mb-0">
-                                Anything that isn't a command searches incidents (ID, type, status, HQ, LGA, sector,
+                                Anything that isn't a command searches incidents (ID, type, status, HQ, LGA,
                                 address, tags, situation, caller) and teams (callsign, HQ, team leader, members). Every
                                 word must match.
                             </p>
@@ -5186,7 +5387,7 @@
         <!-- ko if: statusPageVisible -->
         <div class="tsm">
             <!-- ko if: cannotUpdateStatus -->
-            <p class="mb-0 small text-muted">You cannot change statuses.</p>
+            <p class="mb-0 small text-muted">This tasking has finished, so its status can't change.</p>
             <!-- /ko -->
             <!-- ko ifnot: cannotUpdateStatus -->
             <div class="tsm-track">

@@ -8,32 +8,37 @@ nav_order: 5
 The Team Register is in the top left of LAD. It lists all filtered teams. Each row displays:
 
 - Callsign
-- Status
+- Status, with a pill showing how many whole hours the team has been in it, e.g. **<1h** or **3h**. For **Activated** teams it turns yellow at 10 hours and red at 12. Hover over it to see when the status started.
 - HQ (assigned HQ)
 - Tasking: current active taskings (Tasked, Enroute, Onsite and Offsite), with the team's soonest [ETA or ETC](tasking.md#arrival-and-completion-times) underneath
 - Members: the team leader and how many others are on the team, e.g. Alex Nguyen + 4
 
 Sort by Callsign, Status, HQ or Tasking by clicking the column heading; click again to swap between ascending and descending. The order updates as teams change, so a team moves when its status or number of taskings changes.
 
-![Team Register](images/team-register.png)
+![Team Register with a white, green, yellow and red row](images/team-register.png)
+
+If a team can't be matched to a radio asset, a car icon with a red no-entry badge <img class="icon" src="images/icon-unmatched-team.png" alt="Unmatched" height="24"> takes the place of its **Focus on map** button. See [Setting up a Team for Radio Tracking](assets.md#setting-up-a-team-for-radio-tracking).
+
+## Row Colours
+
+Each row's background colour shows the team's current tasking load, so you can quickly spot teams that are (or will soon be) available, teams that may be overloaded, or teams yet to complete their taskings in Beacon:
+
+| Colour | Active taskings |
+| --- | --- |
+| White (dark grey in dark mode) | None |
+| Green | 1–2 |
+| Yellow | 3 |
+| Red | 4 or more |
+
+These are the defaults. To change how many taskings each colour starts from, use **Team row colours** in the [Appearance](configuration.md#appearance) settings.
+
+> **Note:** The task count includes taskings to incidents outside your LAD incident filters (e.g. local storm incidents when your filter is set to flood rescues only).
 
 ## Searching
 
 Type in the **Search teams…** box above the register to list only matching teams. It matches anywhere in the callsign (e.g. `n13` finds BAN13) or in the name, number plate or radio ID of an asset matched to the team, and the start of a team member's first or last name, or their member number. Each word you type has to match, so `ban alex` finds BAN teams with an Alex in them. Suggestions (callsigns, members, assets and plates) appear as you type: use the arrow keys and <kbd>Enter</kbd>, or click one, to fill it in, and <kbd>Esc</kbd> to close the list. Click **×** to clear the search.
 
 The search only narrows what's shown within your LAD team filters. [Spotlight](spotlight.md) also searches teams (including by HQ) and takes you straight to the one you pick.
-
-Each row's background colour shows the team's current tasking load, so you can quickly spot teams that are (or will soon be) available, teams that may be overloaded, or teams yet to complete their taskings in Beacon:
-
-| Colour | Active taskings |
-| --- | --- |
-| Green | None |
-| Yellow | 1–2 |
-| Red | More than 2 |
-
-> **Note:** The task count includes taskings to incidents outside your LAD incident filters (e.g. local storm incidents when your filter is set to flood rescues only).
-
-If a team can't be matched to a radio asset, a car icon with a red no-entry badge <img class="icon" src="images/icon-unmatched-team.png" alt="Unmatched" height="24"> takes the place of its **Focus on map** button. See [Setting up a Team for Radio Tracking](assets.md#setting-up-a-team-for-radio-tracking).
 
 ## Team Row Actions
 
@@ -56,6 +61,7 @@ Click anywhere on a team row (or the **+** at its left) to expand it; click agai
 - [Team Capabilities](#team-capabilities), how many members hold each one
 - [Matched Assets](#matched-assets), the radios and satellite trackers tracked against the team
 - [Team Taskings](#team-taskings), with actions for each tasking
+- [Team History](#team-history), a button under Matched Assets
 
 To collapse every team at once, use the **collapse all** button in the [register controls](interface.md#register-controls).
 
@@ -101,6 +107,12 @@ A team with only one matched asset has no stars, and that asset is always used.
 - An asset can be the chosen default for only one team. Choosing it for another team clears it from the first.
 
 The team's **Zoom to** button flies to the default asset first. Click it again while that asset's popup is open to move on to the team's other matched assets in turn. [In Map View](interface.md#listing-only-whats-in-the-map-view) still uses all of a team's matched assets.
+
+### Team History
+
+Click **Team History**, under Matched Assets, to see everything Beacon has recorded for the team, such as when it was activated, who was added to it and what it was tasked to. Entries are listed newest first, each with the time and who made it. While the dialog is open it checks Beacon for new entries every 30 seconds.
+
+![Team History](images/team-history.png)
 
 ### Team Taskings
 

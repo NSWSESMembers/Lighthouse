@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ko from 'knockout';
 
 vi.mock('../utils/chromeRunTime.js', () => ({ openURLInBeacon: vi.fn() }));
@@ -329,10 +329,11 @@ describe('reorder mode', () => {
 
 describe('taskingRowColour', () => {
   it.each([
-    [0, 'row-team-green'],
-    [1, 'row-team-yellow'],
-    [2, 'row-team-yellow'],
-    [3, 'row-team-red'],
+    [0, 'row-team-white'],
+    [1, 'row-team-green'],
+    [2, 'row-team-green'],
+    [3, 'row-team-yellow'],
+    [4, 'row-team-red'],
   ])('%i taskedJobCount -> %s', (count, expected) => {
     const t = new Team({ TaskedJobCount: count });
     expect(t.taskingRowColour()).toBe(expected);
@@ -690,5 +691,53 @@ describe('updateFromJson', () => {
     t.updateFromJson({ TeamStatusStartDate: '2026-01-02T00:00:00.000Z' });
     expect(t.statusDate()).not.toBe(before);
     expect(t.statusDate().toISOString()).toBe('2026-01-02T00:00:00.000Z');
+  });
+});
+
+describe('time in status', () => {
+  const HOUR = 3600000;
+  const team = (hoursAgo, status = 'Activated', deps) => new Team({
+    TeamStatusStartDate: new Date(Date.now() - hoursAgo * HOUR).toISOString(),
+    TeamStatusType: { Id: 3, Name: status },
+  }, deps);
+
+  beforeEach(() => vi.useFakeTimers({ now: new Date('2026-10-15T10:00:00') }));
+  afterEach(() => vi.useRealTimers());
+
+  it('counts whole hours, rounded down', () => {
+    expect(team(0.9).statusAgeLabel()).toBe('<1h');
+    expect(team(2.9).statusAgeLabel()).toBe('2h');
+    expect(team(50).statusAgeLabel()).toBe('50h');
+  });
+
+  it('turns an Activated team yellow at 10h and red at 12h', () => {
+    expect(team(9.9).statusAgeClass()).toBe('');
+    expect(team(10).statusAgeClass()).toBe('eta-chip--soon');
+    expect(team(11.9).statusAgeClass()).toBe('eta-chip--soon');
+    expect(team(12).statusAgeClass()).toBe('eta-chip--late');
+    expect(team(30, 'Standby').statusAgeClass()).toBe('');
+  });
+
+  it('says since when', () => {
+    expect(team(2).statusAgeTitle()).toBe('Activated since 15/10/2026 08:00');
+  });
+
+  it('has nothing to show without a date, including one a push clears', () => {
+    expect(new Team({}).statusAgeLabel()).toBe('');
+    const t = team(2);
+    t.updateFromJson({ TeamStatusStartDate: null });
+    expect(t.statusDate()).toBe(null);
+    expect(t.statusAgeLabel()).toBe('');
+  });
+
+  it('moves on with the shared tick', () => {
+    const tick = ko.observable(0);
+    const t = team(0.5, 'Activated', { relativeUpdateTick: tick });
+    const seen = [];
+    t.statusAgeLabel.subscribe((v) => seen.push(v));
+    expect(t.statusAgeLabel()).toBe('<1h');
+    vi.advanceTimersByTime(HOUR);
+    tick(1);
+    expect(seen).toEqual(['1h']);
   });
 });

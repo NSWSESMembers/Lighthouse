@@ -124,6 +124,12 @@ async function openSpotlight(page, query) {
 const spotlightBox = (page) => unionOf(page,
   '#SpotlightSearchModal .input-group, #SpotlightSearchModal .modal-body > .d-flex.flex-wrap, #spotlightResults button', 6);
 
+// just the search box and the command bar under it
+const spotlightBar = (page) => unionOf(page,
+  '#SpotlightSearchModal .input-group, #SpotlightSearchModal .modal-body > .d-flex.flex-wrap', 6);
+
+const spotlightShot = (query, target = spotlightBar) => ({ run: (page) => openSpotlight(page, query), target });
+
 /*
   Fake overlay feeds. Transport NSW, HazardWatch and RFS Fires Near Me reach LAD through the
   extension's background page (chrome.runtime.sendMessage), which the
@@ -248,6 +254,25 @@ function mapCrop(page, width, height, [dx, dy] = [0, 0]) {
   };
 }
 
+// One starred row, with a red box around its star.
+const starredRow = (row) => ({
+  run: async (page) => {
+    await closeConfigAndLoad(page);
+    const button = page.locator(row).first().locator('.pin-btn');
+    await button.click();
+    await page.mouse.move(5, 995);
+    await settle(page, 2500); // let the row stop flashing
+    // Drawn over the page: the cell clips an outline on the button itself.
+    await button.evaluate((el) => {
+      const r = el.querySelector('i').getBoundingClientRect();
+      const box = document.body.appendChild(document.createElement('div'));
+      box.style.cssText = `position:fixed;z-index:99999;border:3px solid #e03e3e;border-radius:4px;`
+        + `left:${r.x + r.width / 2 - 15}px;top:${r.y + r.height / 2 - 15}px;width:30px;height:30px;box-sizing:border-box`;
+    });
+  },
+  target: (page) => page.locator(row).first(),
+});
+
 const SHOTS = {
   'config-data': configTab('data'),
   'config-incident-filters': configTab('filters'),
@@ -291,7 +316,18 @@ const SHOTS = {
   'config-collab-layers': configTab('collab'),
   'config-layout': configTab('sidebar'),
   'config-starred': configTab('starred'),
-  'config-appearance': configTab('appearance'),
+  // With the new-incident sound on, so its choices show.
+  'config-appearance': {
+    run: async (page) => {
+      await configTab('appearance').run(page);
+      await page.locator('#incidentAlertSoundToggle').check();
+      // The choices make the pane scroll: grow it to show the whole tab.
+      await page.setViewportSize({ width: page.viewportSize().width, height: 1350 });
+      await page.addStyleTag({ content: '#configModal .config-settings, #configModal #configForm, #configModal .config-panes { height: auto !important; }' });
+      await settle(page, 300);
+    },
+    target: configTab('appearance').target,
+  },
   'config-instant-task': configTab('suggest'),
 
   main: { run: closeConfigAndLoad },
@@ -321,8 +357,19 @@ const SHOTS = {
     target: (page) => page.locator('.legend-container'),
   },
 
+  // One team row of each colour: DEM03 and DEM04 get enough taskings to turn
+  // yellow and red (the fake teams have two at most).
   'team-register': {
-    run: closeConfigAndLoad,
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const counts = { DEM03: 3, DEM04: 4 };
+        window.ko.dataFor(document.body).teams().forEach((t) => {
+          if (counts[t.callsign()]) t.taskedJobCount(counts[t.callsign()]);
+        });
+      });
+      await settle(page, 2500); // let the changed counts stop flashing
+    },
     target: (page) => page.locator('#paneTop'),
   },
 
@@ -334,6 +381,17 @@ const SHOTS = {
       await settle(page, 800);
     },
     target: (page) => page.locator('#paneTop'),
+  },
+
+  'team-history': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.locator('tr.team-row').first().locator('[data-bind*="toggleAndExpand"]').first().click();
+      await settle(page, 800);
+      await page.locator('.team-history-button').first().click();
+      await settle(page, 1200);
+    },
+    target: (page) => page.locator('#teamTimelineModal .modal-content'),
   },
 
   'incident-expanded': {
@@ -350,6 +408,9 @@ const SHOTS = {
     },
     target: (page) => page.locator('tr.job-row .job-details:visible'),
   },
+
+  'starred-incident-row': starredRow('tr.job-row[data-job-id="70005"]'),
+  'starred-team-row': starredRow('tr.team-row'),
 
   // Team register's toolbar buttons (star -> gear), without the search box.
   'register-controls': {
@@ -414,6 +475,31 @@ const SHOTS = {
   'incident-photos': {
     run: openPhotos,
     target: (page) => page.locator('#incidentImagesModal .modal-content'),
+  },
+  // The viewer's Photo details for photo 1: when and where it was taken,
+  // and the tiny map (the harness gives photos 1 and 2 fake EXIF).
+  'incident-photo-details': {
+    run: openPhotos,
+    // Its contents: the panel itself stretches to the bottom of the column.
+    target: (page) => unionOf(page, '#incidentImagesModal .incident-photo-details > *', 8),
+  },
+  // The Incident Photos layer: 2610-1207's photo pin over its marker,
+  // hovered so its three photos fan out with the tooltip above.
+  'map-incident-photos': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await page.evaluate(() => {
+        const vm = window.ko.dataFor(document.body);
+        const job = vm.filteredJobs().find((j) => j.id() === 70006);
+        window.__shotCentre = { lat: job.address.latitude(), lng: job.address.longitude() };
+        vm.mapVM.map.setView(window.__shotCentre, 17, { animate: false });
+        vm.mapVM.setOverlayVisible('incidentPhotos', true);
+      });
+      await settle(page, 2000);
+      await page.locator('.lh-photo-pin').first().hover();
+      await settle(page, 600);
+    },
+    target: (page) => mapCrop(page, 360, 240, [0, -50]),
   },
   'incident-photos-zoomed': {
     run: async (page) => {
@@ -956,6 +1042,44 @@ const SHOTS = {
   'spotlight-msg': {
     run: async (page) => {
       await openSpotlight(page, 'msg dem02');
+    },
+    target: spotlightBox,
+  },
+
+  // The steps of the task, radio and log commands.
+  'spotlight-task-1': spotlightShot('task '),
+  'spotlight-task-2': spotlightShot('task dem02'),
+  'spotlight-task-3': spotlightShot('task dem02 2610-1201', spotlightBox),
+  'spotlight-radio-1': spotlightShot('radio '),
+  // team only: the Radio Log row and the first two incidents, not the whole list
+  'spotlight-radio-2': spotlightShot('radio dem02', (page) => unionOf(page,
+    '#SpotlightSearchModal .input-group, #SpotlightSearchModal .modal-body > .d-flex.flex-wrap, #spotlightResults button:nth-of-type(-n+3)', 6)),
+  'spotlight-radio-3': spotlightShot('radio dem02 2610-1208', spotlightBox),
+  'spotlight-log-1': spotlightShot('log '),
+  'spotlight-log-2': spotlightShot('log 2610-1201', spotlightBox),
+
+  // The teams hint on the Status cell of the incident with the most taskings.
+  'incident-status-hint': {
+    run: async (page) => {
+      await closeConfigAndLoad(page);
+      await settle(page, 1500);
+      const id = await page.evaluate(() => [...document.querySelectorAll('tr.job-row')]
+        .map(row => ko.dataFor(row))
+        .sort((a, b) => b.taskings().length - a.taskings().length)[0].identifier());
+      await page.locator('tr.job-row', { hasText: id }).locator('.jobstatus-dropdown-btn').hover();
+      await settle(page, 600);
+    },
+    target: (page) => unionOf(page, '.fast-tooltip-bubble, .jobstatus-dropdown-btn:hover', 8),
+  },
+
+  'spotlight-status': {
+    run: async (page) => {
+      await openSpotlight(page, 'onsite dem02');
+      await page.locator('#spotlightResults button').first().click(); // the team's tasked incident
+      await settle(page, 600);
+      await page.locator('#spotlightSearchInput').press('End');
+      await page.locator('#spotlightSearchInput').pressSequentially(' 45');
+      await settle(page, 600);
     },
     target: spotlightBox,
   },

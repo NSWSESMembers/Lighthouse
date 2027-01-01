@@ -221,3 +221,18 @@ body > :has(> .lh-page-footer) {
 .lh-overlay .progress-bar {
   background: var(--lh-env-color);
 }
+
+/* "Get Support" (IAP and SITREP Generators). */
+.lh-support {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 1rem;
+  overflow-wrap: anywhere;
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+}
+
+.lh-support::backdrop {
+  background: rgba(0, 0, 0, .5);
+}

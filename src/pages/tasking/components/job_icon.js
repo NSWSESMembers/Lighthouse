@@ -213,7 +213,7 @@ function withRings(svg, { shape, radius, c, pulse, ring }) {
         const gap = 4;                                 // clear of the shape edge
         // Sharp shapes (triangle, star) push their outline out up to ~2× gap.
         const size = Math.ceil((radius + gap * 2 + 3) * 2);
-        html += box(size, buildStatusRingSvg(shape, size, radius, gap));
+        html += box(size, statusRingHtml(shape, size, radius, gap));
     }
     html += svg;
     if (pulse) {
@@ -223,23 +223,68 @@ function withRings(svg, { shape, radius, c, pulse, ring }) {
     return html;
 }
 
+// The Active ring's dash pattern (dash + gap = one period) and how many steps
+// it takes to march the dashes along by one period. Keep RING_STEPS in step
+// with .status-ring-strip in tasking.css (width 800%, steps(8)).
+const RING_DASH = "4 3.5";
+const RING_DASH_PERIOD = 7.5;
+export const RING_STEPS = 8;
+
 /**
- * SVG for the Active "marching ring" — a dashed outline of the marker's shape,
- * `gap` px clear of its edge.  `shapeR` is the shape's outer radius.
- * Circles spin a <g> (compositor-only, cheap); any other shape would visibly
- * rotate, so those march the dashes along the outline via stroke-dashoffset.
+ * The Active "marching ring" sprite: RING_STEPS frames of a dashed outline of
+ * the marker's shape, `gap` px clear of its edge, side by side in one SVG
+ * (`box` px square each). Frame k has its dashes k/RING_STEPS of a period
+ * further along. `shapeR` is the shape's outer radius.
+ *
+ * The marker shows one frame at a time and slides the strip a frame along
+ * each step (see .status-ring-strip). Only transform animates, which Chrome
+ * runs on the GPU from a layer drawn once. Animating the dash offset (or
+ * rotating an element inside an SVG) runs style, layout and paint on the
+ * main thread every frame for as long as any ring is on screen.
  */
-export function buildStatusRingSvg(shape, box, shapeR, gap, colour = ACTIVE_RING_COLOUR) {
+export function buildStatusRingSprite(shape, box, shapeR, gap, colour = ACTIVE_RING_COLOUR) {
     const c = box / 2;
-    const isCircle = !SHAPED_OUTLINES.has(shape);
-    const cls = isCircle ? "status-ring-spin" : "status-ring-march";
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${box}" height="${box}" viewBox="0 0 ${box} ${box}">
-              <g class="${cls}" style="transform-box:fill-box;transform-origin:center"
-                 fill="none" stroke="${colour}" stroke-width="2.75" stroke-linecap="round"
-                 stroke-linejoin="round" stroke-dasharray="4 3.5">
-                ${shapeOutlineSvg(shape, c, c, shapeR, gap)}
-              </g>
-            </svg>`;
+    const outline = shapeOutlineSvg(shape, c, c, shapeR, gap);
+    const width = box * RING_STEPS;
+    let frames = "";
+    for (let k = 0; k < RING_STEPS; k++) {
+        const offset = -(k * RING_DASH_PERIOD) / RING_STEPS;
+        frames += `<g transform="translate(${box * k} 0)" stroke-dashoffset="${+offset.toFixed(4)}">${outline}</g>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${box}" viewBox="0 0 ${width} ${box}">` +
+        `<g fill="none" stroke="${colour}" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="${RING_DASH}">${frames}</g>` +
+        `</svg>`;
+}
+
+const ringSpriteUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+
+// One class per distinct sprite, its image set by a rule added once, so each
+// marker's HTML stays small and Chrome decodes each sprite once.
+const ringSpriteClasses = new Map();
+let ringSpriteSheet = null;
+
+function ringSpriteClass(svg) {
+    let cls = ringSpriteClasses.get(svg);
+    if (cls) return cls;
+    if (!ringSpriteSheet) {
+        const el = document.createElement("style");
+        el.id = "lh-status-ring-sprites";
+        document.head.appendChild(el);
+        ringSpriteSheet = el.sheet;
+    }
+    cls = `status-ring-sprite-${ringSpriteClasses.size}`;
+    ringSpriteSheet.insertRule(`.status-ring-strip.${cls}{background-image:${ringSpriteUrl(svg)}}`, ringSpriteSheet.cssRules.length);
+    ringSpriteClasses.set(svg, cls);
+    return cls;
+}
+
+/** HTML for the Active marching ring: a one-frame window onto the sliding sprite. */
+export function statusRingHtml(shape, box, shapeR, gap, colour = ACTIVE_RING_COLOUR) {
+    const svg = buildStatusRingSprite(shape, box, shapeR, gap, colour);
+    const strip = typeof document === "undefined"
+        ? `class="status-ring-strip" style='background-image:${ringSpriteUrl(svg)}'` // no DOM (unit tests)
+        : `class="status-ring-strip ${ringSpriteClass(svg)}"`;
+    return `<span class="status-ring-clip"><span ${strip}></span></span>`;
 }
 
 // Build icon style for a given job
@@ -286,10 +331,6 @@ export function buildPulseRingSvg(shape, w, h) {
                 </g>
             </svg>`;
 }
-
-// Shapes with their own outline; anything else (circle, wave, unknown) falls
-// back to a circle.
-const SHAPED_OUTLINES = new Set(["square", "diamond", "triangle", "hex", "star", "pentagon", "teardrop", "cross"]);
 
 /**
  * Unstyled outline element for `shape`, centred on (cx, cy), radius `r`

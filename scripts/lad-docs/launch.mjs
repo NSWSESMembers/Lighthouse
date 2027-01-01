@@ -82,15 +82,18 @@ export function installChromeStub({ tokenKey, token, manifest, config, remoteTab
  *        "open in Beacon" requests: success, no Remote tab registered, or the Remote tab closed
  * @param {boolean} [opts.verbose]  log mock traffic and page errors
  * @param {number} [opts.scale=1]  device pixel ratio (e.g. 3 for crisp small inline icons)
+ * @param {number} [opts.jobCount]  total incidents, for benchmarks (see buildScenario)
+ * @param {number} [opts.teamCount]  total teams (see buildScenario)
+ * @param {number} [opts.assetCount]  total radio assets (see buildScenario; prod has about 2,300)
  */
 export async function launchLad(opts = {}) {
-  const { headless = true, viewport = { width: 1600, height: 1000 }, config, verbose = false, remoteTab = 'ok', scale = 1, jobCount } = opts;
+  const { headless = true, viewport = { width: 1600, height: 1000 }, config, verbose = false, remoteTab = 'ok', scale = 1, jobCount, teamCount, assetCount } = opts;
   if (!fs.existsSync(path.join(DIST, 'pages/tasking.html'))) {
     throw new Error('dist/pages/tasking.html not found -- run `npm run dev` first');
   }
   const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.json'), 'utf8'));
   const now = opts.now ? new Date(opts.now) : new Date();
-  const scenario = buildScenario(now, { jobCount });
+  const scenario = buildScenario(now, { jobCount, teamCount, assetCount });
   const log = verbose ? (m) => console.log(m) : () => {};
 
   const browser = await chromium.launch({ channel: 'chrome', headless });
@@ -156,4 +159,45 @@ export async function closeConfigAndLoad(page) {
 export async function settle(page, ms = 1200) {
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(ms);
+}
+
+/**
+ * How big the page is and where: for spotting a part of LAD that holds far
+ * more DOM than it shows (the closed asset library once kept a card for
+ * every asset). Returns
+ *  - elements: elements in the document;
+ *  - closedModalElements: elements inside modals that aren't open, which
+ *    should be close to the bare markup (a few hundred in total);
+ *  - regions / panes: the biggest top-level containers and map panes,
+ *    [label, elements];
+ *  - nodes, listeners, documents: Chrome's own counters (DevTools'
+ *    Performance monitor). nodes also counts text nodes and detached nodes
+ *    not yet garbage-collected, so compare it across runs of the same
+ *    scenario rather than with elements; a climb that a GC doesn't undo is
+ *    a leak.
+ * @param {import('playwright').Page} page
+ * @param {{ gc?: boolean }} [opts]  gc: collect garbage first (default true)
+ */
+export async function pageFootprint(page, { gc = true } = {}) {
+  const cdp = await page.context().newCDPSession(page);
+  if (gc) await cdp.send('HeapProfiler.collectGarbage');
+  const { documents, nodes, jsEventListeners } = await cdp.send('Memory.getDOMCounters');
+  await cdp.detach();
+  const dom = await page.evaluate(() => {
+    const count = (el) => el.getElementsByTagName('*').length;
+    const label = (el) => {
+      if (el.id) return `#${el.id}`;
+      const cls = [...el.classList].filter((c) => c !== 'leaflet-pane' && c !== 'leaflet-zoom-animated');
+      return `${el.tagName.toLowerCase()}${cls.length ? `.${cls.slice(0, 2).join('.')}` : ''}`;
+    };
+    const top = (els, n = 8) => [...els].map((el) => [label(el), count(el)])
+      .filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).slice(0, n);
+    return {
+      elements: count(document),
+      closedModalElements: [...document.querySelectorAll('.modal:not(.show)')].reduce((sum, m) => sum + count(m), 0),
+      regions: top(document.body.children),
+      panes: top(document.querySelectorAll('.leaflet-map-pane .leaflet-pane')),
+    };
+  });
+  return { ...dom, nodes, listeners: jsEventListeners, documents };
 }

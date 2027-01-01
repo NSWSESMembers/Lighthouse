@@ -40,7 +40,7 @@ export function TrackableAssetsModalVM(mainVM) {
     });
 
     self.filteredAssets = ko.pureComputed(() => {
-        if (!self.isOpen) return [];
+        if (!self.isOpen()) return [];
         const query = self.searchQuery().toLowerCase();
         const tg = self.selectedTalkgroup();
         const type = self.selectedType();

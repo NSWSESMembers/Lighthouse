@@ -73,6 +73,12 @@ export function Job(data = {}, deps = {}) {
     } = deps;
 
     self.isFilteredIn = ko.observable(false);
+    // Set while a job built from a push notification (no type, sector or
+    // address yet) waits for its first full GET. The config filters let a
+    // job with unknown type/sector through, so without this it showed up --
+    // and fired the New/ungeocoded alerts -- for the length of that fetch,
+    // then vanished once the real type/sector put it out of filter.
+    self.awaitingFullData = ko.observable(false);
 
     // pinning
     self.isPinned = ko.pureComputed(() => {
@@ -996,6 +1002,8 @@ export function Job(data = {}, deps = {}) {
             //update the timestamp via the json parse function somewhere in here
             //dont do it here
             self.dataLoading(false);
+            // Success or failure: never hide a job indefinitely.
+            self.awaitingFullData(false);
         });
         fetchSuppliersForJob(self.id()).then(suppliers => {
             self.suppliers(suppliers);

@@ -1,0 +1,8 @@
+{
+  "name": "ses-boundaries",
+  "private": true,
+  "description": "Build-time tools for the hosted SES unit, cluster and zone boundary layers",
+  "dependencies": {
+    "@turf/turf": "^7.3.0"
+  }
+}

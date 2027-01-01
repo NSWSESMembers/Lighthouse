@@ -9,6 +9,9 @@
  * change that, so the time is a plain text box instead. It accepts 1045,
  * 10:45 or 10.45; an invalid time is outlined red and isn't written. With a
  * time but no date, the date defaults to today.
+ *
+ * Optional `dt24Invalid: observable` is set true while the time box holds
+ * something unreadable (the value keeps the last good one meanwhile).
  */
 import ko from 'knockout';
 import moment from 'moment';
@@ -24,8 +27,9 @@ export function parseTime24(text) {
 }
 
 ko.bindingHandlers.dateTime24 = {
-    init: function (element, valueAccessor) {
+    init: function (element, valueAccessor, allBindings) {
         const target = valueAccessor();
+        const invalid = allBindings.get('dt24Invalid');
         element.classList.add('dt24');
 
         const date = document.createElement('input');
@@ -47,6 +51,7 @@ ko.bindingHandlers.dateTime24 = {
         const write = () => {
             const t = parseTime24(time.value);
             time.classList.toggle('is-invalid', !!time.value && !t);
+            if (invalid) invalid(!!time.value && !t);
             if (!t) {
                 if (!time.value && !date.value && ko.isWriteableObservable(target)) target(null);
                 return;
