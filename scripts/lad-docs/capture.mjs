@@ -254,6 +254,25 @@ function mapCrop(page, width, height, [dx, dy] = [0, 0]) {
   };
 }
 
+// One starred row, with a red box around its star.
+const starredRow = (row) => ({
+  run: async (page) => {
+    await closeConfigAndLoad(page);
+    const button = page.locator(row).first().locator('.pin-btn');
+    await button.click();
+    await page.mouse.move(5, 995);
+    await settle(page, 2500); // let the row stop flashing
+    // Drawn over the page: the cell clips an outline on the button itself.
+    await button.evaluate((el) => {
+      const r = el.querySelector('i').getBoundingClientRect();
+      const box = document.body.appendChild(document.createElement('div'));
+      box.style.cssText = `position:fixed;z-index:99999;border:3px solid #e03e3e;border-radius:4px;`
+        + `left:${r.x + r.width / 2 - 15}px;top:${r.y + r.height / 2 - 15}px;width:30px;height:30px;box-sizing:border-box`;
+    });
+  },
+  target: (page) => page.locator(row).first(),
+});
+
 const SHOTS = {
   'config-data': configTab('data'),
   'config-incident-filters': configTab('filters'),
@@ -389,6 +408,9 @@ const SHOTS = {
     },
     target: (page) => page.locator('tr.job-row .job-details:visible'),
   },
+
+  'starred-incident-row': starredRow('tr.job-row[data-job-id="70005"]'),
+  'starred-team-row': starredRow('tr.team-row'),
 
   // Team register's toolbar buttons (star -> gear), without the search box.
   'register-controls': {
