@@ -1,0 +1,22 @@
+/* The extra column squeezes the table; stop incident numbers wrapping. */
+#jobRegisterTable td.job-reg-jobid {
+  white-space: nowrap;
+}
+
+#jobRegisterTable .lh-job-teams {
+  min-width: 130px;
+}
+
+#jobRegisterTable .lh-job-teams .team-status-container {
+  padding-bottom: 0;
+}
+
+/* Beacon fixes this at 20px, so long callsigns that wrap overlap the next team. */
+#jobRegisterTable .lh-job-teams .team-status-inner-span {
+  height: auto;
+  min-height: 20px;
+}
+
+#jobRegisterTable .lh-job-teams .team-status-index {
+  flex-shrink: 0;
+}
